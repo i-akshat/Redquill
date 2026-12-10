@@ -56,11 +56,13 @@ test('deployment config has no serverless functions or API key setup', () => {
   assert.match(config, /publish = "."/);
 });
 
-test('the page promotes the local reviewer and credits its creator', () => {
-  assert.match(html, /class="promo-banner"[\s\S]*?id="promo-title"/);
-  assert.match(html, /class="promo-cta" href="#review"/);
-  assert.match(html, /MADE WITH CARE <span>BY AKSHAT VERMA<\/span>/);
-  assert.match(html, /aria-labelledby="credit-title"/);
+test('the page moves directly from one sample to one local code desk', () => {
+  assert.match(html, /class="spec"/);
+  assert.match(html, /id="specimen"/);
+  assert.equal((html.match(/<section id="review">/g) || []).length, 1);
+  assert.doesNotMatch(html, /class="cards"|class="story"|class="promo-banner"|id="mq"/);
+  assert.match(html, /endTrigger:'#review'/);
+  assert.match(html, /Three\.js<\/span><span><small>Scroll choreography<\/small>GSAP ScrollTrigger/);
 });
 
 test('the browser keeps its native cursor without a competing custom cursor', () => {
@@ -71,7 +73,7 @@ test('the app identity is Redquill in its metadata and reviewer engine', () => {
   const manifest = JSON.parse(readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8'));
   assert.match(html, /<title>Redquill — your code, annotated<\/title>/);
   assert.match(html, /name="author" content="Akshat Verma"/);
-  assert.match(html, /code-review desk by Akshat Verma/);
+  assert.match(html, /Created by <strong>Akshat Verma<\/strong>/);
   assert.doesNotMatch(html, /Marginalia|VIBE CODED/i);
   assert.equal(manifest.name, 'Redquill — your code, annotated');
   assert.equal(manifest.short_name, 'Redquill');
