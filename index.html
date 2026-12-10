@@ -217,7 +217,7 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:4px;padding:0 5px;ba
   <h1><span class="l"><span>Every line,</span></span><span class="l"><span><em class="ann">annotated.<svg viewBox="0 0 520 120" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M14 66C8 26 140 6 272 8c150 2 244 28 238 64-6 38-150 46-264 42C118 112 4 102 14 58"/></svg></em></span></span></h1>
   <p class="lede">Paste code or drop a file. Redquill checks it here, marks common risky patterns, and shows where to look next. Your source stays in this browser.</p>
   <div class="hero-actions"><a class="btn" href="#review">Review code</a><a class="btn ghost" href="#specimen">See an example</a></div>
-  <ul class="proof"><li><b id="rule-count">25</b> local pattern checks</li><li>no API or upload</li><li>works offline after first visit</li></ul>
+  <ul class="proof"><li><b id="rule-count">45</b> local checks</li><li>no API or upload</li><li>works offline after first visit</li></ul>
   <span class="cue">scroll</span>
 </section>
 <section class="spec"><div class="specwrap">
@@ -237,7 +237,7 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:4px;padding:0 5px;ba
   <p class="sub">Paste code or drop a supported file. Redquill checks it in this browser and does not send it anywhere. Limit: 40,000 characters or 10,000 lines.</p>
   <div class="desk" id="desk">
     <div class="bar">
-      <select id="lang" aria-label="Language"><option>Auto-detect</option><option>JavaScript</option><option>TypeScript</option><option>Python</option><option>Java</option><option>C / C++</option><option>Go</option><option>PHP</option><option>SQL</option><option>Ruby</option><option>Rust</option><option>C#</option><option>Shell</option></select>
+      <select id="lang" aria-label="Language"><option>Auto-detect</option><option>JavaScript</option><option>TypeScript</option><option>Python</option><option>Java</option><option>C</option><option>C++</option><option>Go</option><option>PHP</option><option>SQL</option><option>Ruby</option><option>Rust</option><option>C#</option><option>Shell</option></select>
       <label class="btn ghost sm" for="file" style="cursor:pointer">Upload a file</label><input id="file" type="file" hidden accept=".js,.jsx,.ts,.tsx,.py,.java,.c,.cpp,.h,.go,.php,.sql,.rb,.rs,.cs,.sh,.md,.txt">
       <button class="btn ghost sm" id="demo" type="button">Load sample code</button>
       <button class="btn ghost sm" id="clr" type="button">Clear</button>
@@ -454,7 +454,6 @@ def run(cmd):
 `;
 const SEV={critical:['var(--red)',25],high:['var(--red)',14],medium:['var(--amber)',7],low:['var(--mute)',3]};
 const CATS=['security','correctness','quality','performance','maintainability'];
-const lvl=s=>s>=80?'var(--green)':s>=55?'var(--amber)':'var(--red)';
 
 function annotated(code,issues){
   const by={};issues.forEach(i=>{if(i.line&&!by[i.line])by[i.line]=i});
@@ -464,7 +463,7 @@ function annotated(code,issues){
     if(i){r.style.setProperty('--c',(SEV[i.severity]||SEV.low)[0]);r.appendChild(h('span','mn','← '+i.title))}
     box.appendChild(r)});
   return box}
-function report(r){return `# Redquill code review — score ${r.score}/100\n\n${r.summary}\n\n`+r.issues.map(i=>`- **[${i.severity}]** ${i.line?'line '+i.line+': ':''}${i.title} — ${i.why} *Fix:* ${i.fix}`).join('\n')}
+function report(r){return `# Redquill local code review\n\n${r.summary}\n\n`+r.issues.map(i=>`- **[${i.severity}]** ${i.line?'line '+i.line+': ':''}${i.title} — ${i.why} *Fix:* ${i.fix}`).join('\n')}
 function save(name,text){try{const a=h('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}catch(e){}}
 
 function diff(a,b){
@@ -478,20 +477,22 @@ function diff(a,b){
   while(i<n){row(A[i++],'dm','−');ch++}while(j<m){row(B[j++],'dp','+');ch++}
   if(!ch)box.prepend(h('div','note2','  No automatic edits were needed. Your source is unchanged.'));
   return box}
-const EXT={JavaScript:'js',TypeScript:'ts',Python:'py',Java:'java','C / C++':'c',Go:'go',PHP:'php',SQL:'sql',Ruby:'rb',Rust:'rs','C#':'cs',Shell:'sh'};
+const EXT={JavaScript:'js',TypeScript:'ts',Python:'py',Java:'java',C:'c','C++':'cpp',Go:'go',PHP:'php',SQL:'sql',Ruby:'rb',Rust:'rs','C#':'cs',Shell:'sh'};
 function dlfile(n,t){save(n,t);toast('Downloaded '+n)}
 function render(r,code){
   const out=$('#out');out.textContent='';
-  const sc=Math.max(0,Math.min(100,Math.round(+r.score||0))),col=lvl(sc);
+  const count=r.issues.length,progress=Math.min(1,count/Math.max(1,r.checksRun||r.issues.length));
+  const col=r.issues.some(i=>i.severity==='critical'||i.severity==='high')?'var(--red)':r.issues.some(i=>i.severity==='medium')?'var(--amber)':r.issues.length?'var(--mute)':'var(--line)';
   const top=h('div','top'),ring=h('div','ring');
-  ring.innerHTML=`<svg width="170" height="170" viewBox="0 0 150 150"><circle cx="75" cy="75" r="64" fill="none" style="stroke:var(--line)" stroke-width="9"/><circle id="arc" cx="75" cy="75" r="64" fill="none" style="stroke:${col}" stroke-width="9" stroke-linecap="round" stroke-dasharray="402" stroke-dashoffset="402"/></svg>`;
-  const num=h('b',null,'0'),gr=h('span','grade','pattern score');gr.style.color=col;ring.append(num,gr);top.appendChild(ring);
+  ring.setAttribute('role','img');ring.setAttribute('aria-label',`${count} known pattern ${count===1?'match':'matches'}; this is not a correctness score`);
+  ring.innerHTML=`<svg width="170" height="170" viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="64" fill="none" style="stroke:var(--line)" stroke-width="9"/><circle id="arc" cx="75" cy="75" r="64" fill="none" style="stroke:${col}" stroke-width="9" stroke-linecap="round" stroke-dasharray="402" stroke-dashoffset="402"/></svg>`;
+  const num=h('b',null,'0'),gr=h('span','grade',count===1?'known match':'known matches');gr.style.color=col;ring.append(num,gr);top.appendChild(ring);
   const side=h('div');side.appendChild(h('p','sum',r.summary||''));
   const cn={};r.issues.forEach(i=>cn[i.severity]=(cn[i.severity]||0)+1);
   const chips=h('div','chips');['critical','high','medium','low'].forEach(k=>{if(cn[k]){const c=h('span','chip',cn[k]+' '+k);c.style.setProperty('--c',SEV[k][0]);chips.appendChild(c)}});
   if(chips.children.length)side.appendChild(chips);
-  const cats=h('div','cats'),bars=[];
-  CATS.forEach(c=>{const v=Math.max(0,Math.min(100,Math.round((r.categories||{})[c]??100))),d=h('div','cat',c.replace('_',' & ')+' · '+v),b=h('div'),i=h('i');i.style.background=lvl(v);b.appendChild(i);d.appendChild(b);cats.appendChild(d);bars.push([i,v])});
+  const cats=h('div','cats'),bars=[],peak=Math.max(1,...CATS.map(c=>Number((r.categories||{})[c]||0)));
+  CATS.forEach(c=>{const v=Math.max(0,Number((r.categories||{})[c]||0)),d=h('div','cat',c.replace('_',' & ')+' · '+v),b=h('div'),i=h('i');i.style.background=v?'var(--red)':'var(--line)';b.appendChild(i);d.appendChild(b);cats.appendChild(d);bars.push([i,v?100*v/peak:0])});
   side.appendChild(cats);top.appendChild(side);out.appendChild(top);
   const order=['critical','high','medium','low'],list=[...r.issues].sort((a,b)=>order.indexOf(a.severity)-order.indexOf(b.severity));
   const hd=h('div','tabs');hd.appendChild(h('h3',null,list.length?`${list.length} note${list.length>1?'s':''} in the margin`:'Nothing in the margin'));out.appendChild(hd);
@@ -522,8 +523,8 @@ function render(r,code){
   rp.onclick=async()=>{try{await navigator.clipboard.writeText(report(r));rp.textContent='Copied';toast('Report copied')}catch(e){}setTimeout(()=>rp.textContent='Copy report',1600)};
   out.appendChild(h('div','note2',r.changes.length?r.changes.join(' ')+' No other changes were made automatically.':'No automatic code changes were made. Read the notes and apply fixes deliberately.'));
   const dur=reduce?0:1.4,o={n:0};
-  if(window.gsap){gsap.to($('#arc'),{strokeDashoffset:402*(1-sc/100),duration:dur,ease:'power3.out'});gsap.to(o,{n:sc,duration:dur,ease:'power3.out',onUpdate:()=>num.textContent=Math.round(o.n)});
-    gsap.from('.issue',{y:30,opacity:0,stagger:.06,duration:.6,ease:'power3.out'})}else{num.textContent=sc;$('#arc').style.strokeDashoffset=402*(1-sc/100)}
+  if(window.gsap){gsap.to($('#arc'),{strokeDashoffset:402*(1-progress),duration:dur,ease:'power3.out'});gsap.to(o,{n:count,duration:dur,ease:'power3.out',onUpdate:()=>num.textContent=Math.round(o.n)});
+    gsap.from('.issue',{y:30,opacity:0,stagger:.06,duration:.6,ease:'power3.out'})}else{num.textContent=count;$('#arc').style.strokeDashoffset=402*(1-progress)}
   requestAnimationFrame(()=>bars.forEach(([i,v])=>i.style.width=v+'%'));
   goto(out);
 }
@@ -532,7 +533,7 @@ const ta=$('#code'),MAX_CHARS=RedquillReview.maxChars,MAX_LINES=RedquillReview.m
 const upd=()=>{const n=ta.value.length,lines=ta.value?ta.value.split('\n').length:0,cnt=$('#cnt');cnt.textContent=n?`${lines.toLocaleString()} / ${MAX_LINES.toLocaleString()} lines · ${n.toLocaleString()} / ${MAX_CHARS.toLocaleString()} chars`:'';cnt.classList.toggle('over',n>MAX_CHARS||lines>MAX_LINES)};
 ta.addEventListener('input',upd);
 ta.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();$('#go').click()}});
-const BYEXT={js:'JavaScript',jsx:'JavaScript',ts:'TypeScript',tsx:'TypeScript',py:'Python',java:'Java',c:'C / C++',cpp:'C / C++',h:'C / C++',go:'Go',php:'PHP',sql:'SQL',rb:'Ruby',rs:'Rust',cs:'C#',sh:'Shell'};
+const BYEXT={js:'JavaScript',jsx:'JavaScript',ts:'TypeScript',tsx:'TypeScript',py:'Python',java:'Java',c:'C',h:'C',cpp:'C++',cc:'C++',cxx:'C++',hpp:'C++',hh:'C++',go:'Go',php:'PHP',sql:'SQL',rb:'Ruby',rs:'Rust',cs:'C#',sh:'Shell'};
 let sourceExtension='txt';
 function loadFile(f){if(!f)return;if(f.size>MAX_CHARS){$('#msg').textContent='Keep files under 40 KB and 10,000 lines.';return}sourceExtension=(f.name.split('.').pop()||'txt').toLowerCase().replace(/[^a-z0-9]/g,'')||'txt';
   const fr=new FileReader();fr.onload=()=>{const source=String(fr.result||''),lineCount=source?source.split('\n').length:0;if(source.length>MAX_CHARS||lineCount>MAX_LINES){$('#msg').textContent='Keep files under 40,000 characters and 10,000 lines.';return}ta.value=source;upd();const l=BYEXT[(f.name.split('.').pop()||'').toLowerCase()];$('#lang').value=l||'Auto-detect';$('#msg').textContent='Loaded '+f.name+'. Press Annotate.'};fr.onerror=()=>{$('#msg').textContent='Could not read that file. Try another text file.'};fr.readAsText(f)}

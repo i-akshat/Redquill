@@ -7,12 +7,12 @@ A private, browser-only code review by Akshat Verma, with a warm paper-and-ink i
 ## What it does
 
 - Paste code, choose a language, or drop a text file.
-- Run 25 transparent pattern checks for common security, correctness, performance and maintainability issues.
+- Run 45 local checks for common security, correctness, performance and maintainability issues, including targeted C and C++ diagnostics.
 - Filter notes by severity, jump from a note to its line, then copy or download the code and a Markdown report.
 - See a conservative Python bare-exception cleanup and a final newline where applicable. Other behavior-changing edits are left for you to review.
 - Toggle light and dark themes; respect reduced-motion settings.
 
-The score summarizes matched patterns. It is not a quality grade, compiler, security audit or substitute for running project tests. Automatic language detection focuses on Python, JavaScript and TypeScript; choose another language to run cross-language checks.
+Redquill reports heuristic findings; it does not assign a code quality score or replace a compiler, security audit or project tests. Automatic language detection covers common Python, JavaScript, TypeScript, C and C++ cues. Select a language when detection is uncertain. No source is sent to an API.
 
 ## Run locally
 

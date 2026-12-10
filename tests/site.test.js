@@ -46,7 +46,7 @@ test('offline cache contains only local app assets and excludes source entries',
   const worker = readFileSync(path.join(root, 'sw.js'), 'utf8');
   assert.match(worker, /request\.method !== 'GET'/);
   assert.match(worker, /new URL\(path, self\.registration\.scope\)/);
-  assert.match(worker, /const CACHE = 'redquill-static-v2'/);
+  assert.match(worker, /const CACHE = 'redquill-static-v3'/);
   assert.match(worker, /await cache\.put\(page, response\.clone\(\)\)/);
   assert.match(worker, /return \(await caches\.match\(page\)\) \|\| new Response/);
   assert.doesNotMatch(worker, /https?:\/\//);
@@ -66,6 +66,9 @@ test('the page moves directly from one sample to one local code desk', () => {
   assert.doesNotMatch(html, /class="cards"|class="story"|class="promo-banner"|id="mq"/);
   assert.match(html, /endTrigger:'#review'/);
   assert.match(html, /Three\.js<\/span><span><small>Scroll choreography<\/small>GSAP ScrollTrigger/);
+  assert.match(html, /known matches/);
+  assert.doesNotMatch(html, /r\.score|pattern score/);
+  assert.match(html, /<option>C<\/option><option>C\+\+<\/option>/);
 });
 
 test('the browser keeps its native cursor without a competing custom cursor', () => {
@@ -83,7 +86,7 @@ test('the app identity is Redquill in its metadata and reviewer engine', () => {
   assert.equal(manifest.short_name, 'Redquill');
   assert.match(readFileSync(path.join(root, 'package.json'), 'utf8'), /"name": "redquill-static"/);
   assert.match(readFileSync(path.join(root, 'review-engine.js'), 'utf8'), /root\.RedquillReview = api/);
-  assert.match(readFileSync(path.join(root, 'sw.js'), 'utf8'), /redquill-static-v2/);
+  assert.match(readFileSync(path.join(root, 'sw.js'), 'utf8'), /redquill-static-v3/);
   assert.match(readFileSync(path.join(root, 'scripts/build.ps1'), 'utf8'), /redquill-static\.zip/);
   assert.match(readFileSync(path.join(root, 'icon.svg'), 'utf8'), />R<\/text>/);
 });

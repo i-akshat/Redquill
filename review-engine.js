@@ -4,8 +4,8 @@
 
   const MAX_CHARS = 40000;
   const MAX_LINES = 10000;
+  const CPP_DIAGNOSTIC_COUNT = 11;
   const CATEGORIES = ['security', 'correctness', 'quality', 'performance', 'maintainability', 'docs_tests'];
-  const SEVERITY_WEIGHT = { critical: 25, high: 14, medium: 7, low: 3 };
   const RULES = [
     { pattern: /\beval\s*\(|\bnew\s+Function\s*\(/, severity: 'critical', category: 'security', title: 'Dynamic code execution', why: 'A string is being executed as code. If any part comes from user input, it can become arbitrary code execution.', fix: 'Replace it with a parser, a lookup table or JSON.parse.' },
     { pattern: /(?:api[_-]?key|secret|passwd|password|token)\w*\s*[:=]\s*['"][^'"\s]{8,}['"]/i, severity: 'critical', category: 'security', title: 'Hard-coded credential', why: 'Credentials in source can leak through version history, logs and screenshots.', fix: 'Load the value from a secret store and rotate any real credential that was committed.', includeComments: true },
@@ -34,11 +34,23 @@
     { pattern: /\b(?:assert\s+False|throw\s+new\s+Error\s*\(\s*['"]TODO)/i, severity: 'medium', category: 'correctness', title: 'Placeholder failure path', why: 'This path deliberately fails and may still be reachable in a real run.', fix: 'Implement the behavior or return an explicit unsupported result.' }
   ];
 
+  const CPP_RULES = [
+    { pattern: /^\s*using\s+namespace\s+[\w:]+\s*$/m, severity: 'high', category: 'correctness', title: 'Missing semicolon after using directive', why: 'A C++ using directive must end with a semicolon, otherwise compilation stops here.', fix: 'Add a semicolon after the namespace name.', languages: ['cpp'] },
+    { pattern: /^\s*(?:(?:const|volatile|unsigned|signed|long|short|static|constexpr)\s+)*(?:(?:std::)?(?:string|bool|char|int|float|double)|[A-Za-z_]\w*(?:::\w+)*)\s*(?:[*&]+\s*)?\s+[A-Za-z_]\w*(?:\s*=\s*[^;{}]+)?\s*$/m, severity: 'high', category: 'correctness', title: 'Possible missing semicolon on declaration', why: 'This looks like a C++ variable declaration without its required terminating semicolon.', fix: 'Add a semicolon, then compile to confirm the declaration is valid.', languages: ['cpp'] },
+    { pattern: /\b([A-Za-z_]\w*)\s*=\s*new\s+[\w:]+\s*\[[^\]]+\]\s*;[\s\S]*?\bdelete\s+(?!\[\s*\])\1\s*;/, severity: 'high', category: 'correctness', title: 'Array allocation uses scalar delete', why: 'Memory allocated with new[] must be released with delete[]. Using delete is undefined behavior.', fix: 'Pair the allocation with delete[] or use an owning container such as std::vector.', languages: ['cpp'] },
+    { pattern: /^\s*(?:int|double|float|char)\s+[A-Za-z_]\w*\s*\[\s*[A-Za-z_]\w*\s*\]\s*;/m, severity: 'high', category: 'correctness', title: 'Variable-length array is not standard C++', why: 'Standard C++ requires array sizes to be compile-time constants; this declaration is a compiler extension at best.', fix: 'Use std::vector<T> for a runtime-sized array.', languages: ['cpp'] },
+    { pattern: /\b(?:index|i|j|k)\s*<=\s*(?:\w*(?:count|length|size)|(?:\w+\.)?size\s*\(\s*\))/i, severity: 'high', category: 'correctness', title: 'Likely off-by-one array bound', why: 'A count or size is usually the first invalid zero-based index, so <= can access one element past the end.', fix: 'Check whether this should use < instead of <=.', languages: ['cpp'] },
+    { pattern: /\bif\s*\(\s*[A-Za-z_]\w*\s*(?<![=!<>])=(?!=)/, severity: 'medium', category: 'correctness', title: 'Assignment used as a condition', why: 'This assigns to the variable and then tests the assigned value; it does not compare values.', fix: 'Use == if comparison was intended, or make the assignment explicit outside the condition.', languages: ['cpp'] },
+    { pattern: /\bfor\s*\(\s*auto\s+(\w+)\s*=\s*(\w+)\.begin\(\)\s*;(?:(?:[^()]|\([^()]*\))*)\s*;\s*\+\+\1\s*\)[\s\S]{0,600}?\b\2\.erase\(\s*\1\s*\)/, severity: 'high', category: 'correctness', title: 'Iterator used after erase', why: 'Erasing a vector element invalidates that iterator; the loop then increments an invalid iterator.', fix: 'Assign the iterator returned by erase and do not increment it again for that iteration.', languages: ['cpp'] },
+    { pattern: /\b(?:int|double|float|char)\s*\*\s*(\w+)\s*;[\s\S]{0,300}?\*\s*\1\s*=/, severity: 'high', category: 'correctness', title: 'Pointer may be used before initialization', why: 'This pointer declaration has no initial value before it is dereferenced.', fix: 'Initialize the pointer to a valid object, or use a value type or smart pointer.', languages: ['cpp'] },
+  ];
+  const LANGUAGE_NAMES = { cpp: 'C++', c: 'C', javascript: 'JavaScript', typescript: 'TypeScript', python: 'Python' };
+
   const ALIASES = new Map([
     ['js', 'javascript'], ['javascript', 'javascript'], ['jsx', 'javascript'],
     ['ts', 'typescript'], ['typescript', 'typescript'], ['tsx', 'typescript'],
     ['py', 'python'], ['python', 'python'], ['python 3', 'python'],
-    ['c', 'c'], ['c/c++', 'c'], ['c++', 'c'], ['cpp', 'c'],
+    ['c', 'c'], ['c/c++', 'cpp'], ['c / c++', 'cpp'], ['c++', 'cpp'], ['cpp', 'cpp'],
     ['c#', 'csharp'], ['csharp', 'csharp'], ['cs', 'csharp'],
     ['bash', 'shell'], ['shell', 'shell'], ['sh', 'shell'],
     ['auto-detect', null], ['auto', null], ['text', null], ['unknown', null]
@@ -51,9 +63,199 @@
 
   function detectLanguage(code) {
     if (/^\s*(?:from\s+\w+\s+import|import\s+(?:sqlite3|hashlib|pickle|os)\b|def\s+\w+\s*\()/m.test(code)) return 'python';
+    if (/^\s*#\s*include\s*[<"](?:iostream|string|vector|memory|map|set|array|algorithm|utility)\b/m.test(code) || /\bstd::[A-Za-z_]\w*|\btemplate\s*<\s*(?:typename|class)\b|\busing\s+namespace\s+std\b|\bclass\s+\w+\s*[:{]/.test(code)) return 'cpp';
+    if (/^\s*#\s*include\s*[<"](?:stdio\.h|stdlib\.h|string\.h|stdint\.h|stdbool\.h)\s*[>"]/m.test(code) || /\bint\s+main\s*\(/.test(code)) return 'c';
     if (/\binterface\s+\w+|\btype\s+\w+\s*=|:\s*(?:string|number|boolean)\b/.test(code)) return 'typescript';
     if (/\b(?:const|let|var)\s+[\w$]+|=>|\bfunction\s+[\w$]+\s*\(/.test(code)) return 'javascript';
     return null;
+  }
+
+  function maskCpp(code, keepStrings) {
+    const chars = code.split('');
+    let state = 'code';
+    let escaped = false;
+    for (let i = 0; i < code.length; i++) {
+      const ch = code[i], next = code[i + 1];
+      if (state === 'line') {
+        if (ch === '\n') state = 'code';
+        else if (ch !== '\r') chars[i] = ' ';
+        continue;
+      }
+      if (state === 'block') {
+        if (ch === '*' && next === '/') { chars[i] = chars[i + 1] = ' '; i++; state = 'code'; }
+        else if (ch !== '\n' && ch !== '\r') chars[i] = ' ';
+        continue;
+      }
+      if (state === 'single' || state === 'double') {
+        if (!keepStrings && ch !== '\n' && ch !== '\r') chars[i] = ' ';
+        if (escaped) escaped = false;
+        else if (ch === '\\') escaped = true;
+        else if ((state === 'single' && ch === "'") || (state === 'double' && ch === '"')) state = 'code';
+        continue;
+      }
+      if (ch === '/' && next === '/') { chars[i] = chars[i + 1] = ' '; i++; state = 'line'; }
+      else if (ch === '/' && next === '*') { chars[i] = chars[i + 1] = ' '; i++; state = 'block'; }
+      else if (ch === "'") { if (!keepStrings) chars[i] = ' '; state = 'single'; escaped = false; }
+      else if (ch === '"') { if (!keepStrings) chars[i] = ' '; state = 'double'; escaped = false; }
+    }
+    return chars.join('');
+  }
+
+  function cppDiagnostics(code, lineAt) {
+    const masked = maskCpp(code);
+    const visible = maskCpp(code, true);
+    const findings = [];
+    const add = (offset, severity, category, title, why, fix) => findings.push({ line: lineAt(offset), severity, category, title, why, fix });
+    const braceStack = [], bracePairs = new Map();
+    for (let i = 0; i < masked.length; i++) {
+      if (masked[i] === '{') braceStack.push(i);
+      else if (masked[i] === '}' && braceStack.length) bracePairs.set(braceStack.pop(), i);
+    }
+
+    const classes = [];
+    const classPattern = /\bclass\s+([A-Za-z_]\w*)[^;{}]*\{/g;
+    let classMatch;
+    while ((classMatch = classPattern.exec(masked)) !== null) {
+      const open = classPattern.lastIndex - 1;
+      const close = bracePairs.get(open);
+      if (close === undefined) continue;
+      const body = masked.slice(open + 1, close);
+      const header = masked.slice(classMatch.index, open);
+      const after = masked.slice(close + 1).trimStart();
+      if (/^(?:class|struct|template|using|namespace|int\s+main\b|void\s+\w+\s*\(|double\s+\w+\s*\(|float\s+\w+\s*\(|bool\s+\w+\s*\(|char\s+\w+\s*\()/.test(after)) {
+        add(close, 'high', 'correctness', 'Missing semicolon after class definition', 'A C++ class definition must end with a semicolon.', 'Add a semicolon after the closing brace.');
+      }
+      const base = header.match(/:\s*(?!(?:public|protected|private)\b)([A-Za-z_]\w*)/);
+      if (base) add(classMatch.index, 'medium', 'correctness', 'Class inheritance defaults to private', `class ${classMatch[1]} inherits ${base[1]} privately unless an access level is written.`, 'Use public inheritance for an “is-a” relationship, or state the intended access level explicitly.');
+      classes.push({ name: classMatch[1], start: classMatch.index, open, close, body });
+      classPattern.lastIndex = close + 1;
+    }
+
+    for (const cls of classes) {
+      const methodAccess = new Map();
+      const methodPattern = /\b(?:void|bool|char|short|int|long|float|double|auto|[A-Za-z_]\w*(?:::\w*)?(?:<[^>\n]+>)?)\s+(\w+)\s*\([^;{}]*\)\s*(const\s*)?\{/g;
+      let method;
+      while ((method = methodPattern.exec(cls.body)) !== null) methodAccess.set(method[1], Boolean(method[2]));
+
+      const constObjectPattern = new RegExp(`\\bconst\\s+${cls.name}\\s+(\\w+)\\b`, 'g');
+      let object;
+      while ((object = constObjectPattern.exec(masked)) !== null) {
+        const callPattern = new RegExp(`\\b${object[1]}\\s*\\.\\s*(\\w+)\\s*\\(`, 'g');
+        let call;
+        while ((call = callPattern.exec(masked)) !== null) {
+          if (methodAccess.has(call[1]) && !methodAccess.get(call[1])) add(call.index, 'high', 'correctness', 'Non-const method called on a const object', `${object[1]} is const, but ${call[1]} is not declared const and cannot be called on it.`, 'Mark the method const if it does not change the object, or remove const from the object if mutation is required.');
+        }
+      }
+
+      const rawPointerPattern = /\b[A-Za-z_]\w*\s*\*\s*(\w+)\s*;/g;
+      let pointer;
+      while ((pointer = rawPointerPattern.exec(cls.body)) !== null) {
+        const fieldName = pointer[1];
+        if (!new RegExp(`\\b${fieldName}\\s*=\\s*new\\b`).test(cls.body)) continue;
+        const copySpecialized = new RegExp(`\\b${cls.name}\\s*\\(\\s*const\\s+${cls.name}\\s*&|operator\\s*=\\s*\\(\\s*const\\s+${cls.name}\\s*&`).test(cls.body);
+        if (copySpecialized) continue;
+        const copyPattern = new RegExp(`\\b${cls.name}\\s+(\\w+)\\s*=\\s*(\\w+)\\s*;`, 'g');
+        let copy;
+        while ((copy = copyPattern.exec(masked)) !== null) add(copy.index, 'high', 'correctness', 'Owning raw pointer is copied shallowly', `A copy of ${cls.name} duplicates its allocated pointer; both objects can modify or free the same memory.`, 'Use an owning container such as std::vector, or define safe copy/move behavior for the class.');
+      }
+    }
+
+    for (const child of classes) {
+      const childHeader = masked.slice(child.start, child.open);
+      const baseMatch = childHeader.match(/:\s*(?:(public|protected|private)\s+)?([A-Za-z_]\w*)/);
+      if (!baseMatch) continue;
+      const parent = classes.find((candidate) => candidate.name === baseMatch[2]);
+      if (!parent) continue;
+      const inheritanceAccess = baseMatch[1] || 'private';
+      let access = 'private';
+      for (const part of parent.body.split(/\b(public|protected|private)\s*:/)) {
+        if (part === 'public' || part === 'protected' || part === 'private') { access = part; continue; }
+        if (access !== 'private') continue;
+        const fieldPattern = /^\s*(?:(?:std::)?[A-Za-z_]\w*(?:::\w*)?(?:<[^>\n]+>)?)(?:\s*[*&]+)?\s+([A-Za-z_]\w*)\s*;/gm;
+        let field;
+        while ((field = fieldPattern.exec(part)) !== null) {
+          const use = new RegExp(`\\b${field[1]}\\b`).exec(child.body);
+          if (use) add(child.open + 1 + use.index, 'high', 'correctness', 'Derived class accesses a private base member', `${field[1]} is private in ${parent.name}, so ${child.name} cannot access it directly.`, 'Expose the value through a suitable protected or public member function.');
+        }
+      }
+      if (inheritanceAccess === 'private') {
+        const publicMethods = new Set();
+        access = 'private';
+        const methodPattern = /\b(?:void|bool|char|short|int|long|float|double|auto|[A-Za-z_]\w*(?:::\w*)?(?:<[^>\n]+>)?)\s+(\w+)\s*\([^;{}]*\)\s*(?:const\s*)?(?:;|\{)/g;
+        for (const part of parent.body.split(/\b(public|protected|private)\s*:/)) {
+          if (part === 'public' || part === 'protected' || part === 'private') { access = part; continue; }
+          if (access !== 'public') continue;
+          let method;
+          while ((method = methodPattern.exec(part)) !== null) publicMethods.add(method[1]);
+        }
+        const objectPattern = new RegExp(`\\b${child.name}\\s+(\\w+)\\s*(?:\\([^;{}]*\\))?`, 'g');
+        let instance;
+        while ((instance = objectPattern.exec(masked)) !== null) {
+          for (const methodName of publicMethods) {
+            const callPattern = new RegExp(`\\b${instance[1]}\\s*\\.\\s*${methodName}\\s*\\(`, 'g');
+            const call = callPattern.exec(masked);
+            if (call) add(call.index, 'high', 'correctness', 'Base method is inaccessible through private inheritance', `${methodName} is public on ${parent.name}, but ${child.name} inherits privately, so callers cannot use it through a ${child.name} object.`, 'Use public inheritance if the derived type should expose the base interface.');
+          }
+        }
+      }
+    }
+
+    const localArrayPattern = /\b(?:int|double|float|char)\s+(\w+)\s*\[[^\]]+\]\s*;/g;
+    const functionPattern = /\b([A-Za-z_]\w*)\s*\([^;{}]*\)\s*\{/g;
+    const skipped = new Set(['if', 'for', 'while', 'switch', 'catch']);
+    let fn;
+    while ((fn = functionPattern.exec(masked)) !== null) {
+      if (skipped.has(fn[1])) continue;
+      const open = functionPattern.lastIndex - 1, close = bracePairs.get(open);
+      if (close === undefined) continue;
+      const body = masked.slice(open + 1, close);
+      const bodyVisible = visible.slice(open + 1, close);
+      localArrayPattern.lastIndex = 0;
+      let local;
+      while ((local = localArrayPattern.exec(body)) !== null) {
+        const returned = new RegExp(`\\breturn\\s+${local[1]}\\s*;`).exec(body);
+        if (returned) add(open + 1 + returned.index, 'critical', 'correctness', 'Function returns a local array', 'This returns a pointer to an array whose lifetime ends when the function returns, leaving a dangling pointer.', 'Return an owning container such as std::vector<int> instead of a local array.');
+      }
+      if (fn[1] === 'main') {
+        const textReturn = /\breturn\s+["']/.exec(bodyVisible);
+        if (textReturn) add(open + 1 + textReturn.index, 'high', 'correctness', 'main returns text instead of an integer', 'The C++ main function must return an integer status code, not a string literal.', 'Return an integer such as 0, and print any message separately.');
+      }
+    }
+
+    const templatePattern = /template\s*<\s*typename\s+(\w+)\s*>\s*\1\s+(\w+)\s*\(\s*\1\s+\w+\s*,\s*\1\s+\w+\s*\)/g;
+    let template;
+    while ((template = templatePattern.exec(masked)) !== null) {
+      const callPattern = new RegExp(`\\b${template[2]}\\s*\\(\\s*(-?\\d+(?:\\.\\d+)?)[fFlLuU]*\\s*,\\s*(-?\\d+(?:\\.\\d+)?)[fFlLuU]*\\s*\\)`, 'g');
+      let call;
+      while ((call = callPattern.exec(visible)) !== null) {
+        const firstIsFloat = call[1].includes('.'), secondIsFloat = call[2].includes('.');
+        if (firstIsFloat !== secondIsFloat) add(call.index, 'high', 'correctness', 'Template arguments have conflicting types', `${template[2]} requires both arguments to deduce the same type, but these numeric literals have different types.`, 'Convert both values to the intended common type, or change the template parameters to accept separate types.');
+      }
+    }
+
+    const referencePattern = /\b(?:void|bool|char|short|int|long|float|double|auto|[A-Za-z_]\w*(?:::\w*)?)\s+(\w+)\s*\(([^;{}]*&[^;{}]*)\)\s*\{/g;
+    let reference;
+    while ((reference = referencePattern.exec(masked)) !== null) {
+      if (/\bconst\b[^,)]*&/.test(reference[2])) continue;
+      const callPattern = new RegExp(`\\b${reference[1]}\\s*\\(\\s*(?:[-+]?\\d+(?:\\.\\d+)?[fF]?|["'])`, 'g');
+      const call = callPattern.exec(visible);
+      if (call) add(call.index, 'high', 'correctness', 'Temporary passed to a non-const reference', `${reference[1]} takes a non-const lvalue reference, which cannot bind to this temporary value.`, 'Pass a named variable, or accept a const reference/value if mutation is not needed.');
+    }
+
+    const switchPattern = /\bswitch\s*\([^)]*\)\s*\{/g;
+    let switchMatch;
+    while ((switchMatch = switchPattern.exec(masked)) !== null) {
+      const open = switchPattern.lastIndex - 1, close = bracePairs.get(open);
+      if (close === undefined) continue;
+      const body = masked.slice(open + 1, close);
+      const declarationPattern = /\bcase\s+[^:]+:\s*(?:(?:const|unsigned|signed|long|short|static)\s+)*(?:int|double|float|char|bool|std::\w+)\s+\w+\s*=[^;]+;/g;
+      let declaration;
+      while ((declaration = declarationPattern.exec(body)) !== null) {
+        if (/\bcase\s+[^:]+:/.test(body.slice(declaration.index + declaration[0].length))) add(open + 1 + declaration.index, 'high', 'correctness', 'Switch case jumps over a variable initialization', 'A later case label can jump past this initialized variable, which is not allowed in standard C++.', 'Wrap this case body in braces to give the variable its own scope.');
+      }
+    }
+
+    return findings;
   }
 
   function isCommentOnly(line, language) {
@@ -104,9 +306,10 @@
       return Math.max(1, low);
     };
 
-    for (const rule of RULES) {
-      if (rule.languages && (!language || !rule.languages.includes(language))) continue;
-      const flags = rule.pattern.flags.includes('i') ? 'ig' : 'g';
+    const rules = language === 'cpp' ? RULES.concat(CPP_RULES) : RULES;
+    const activeRules = rules.filter((rule) => !rule.languages || (language && (rule.languages.includes(language) || (language === 'cpp' && rule.languages.includes('c')))));
+    for (const rule of activeRules) {
+      const flags = [...new Set((rule.pattern.flags.replace(/[gy]/g, '') + 'g').split(''))].join('');
       const matcher = new RegExp(rule.pattern.source, flags);
       const seenLines = new Set();
       let match;
@@ -121,29 +324,28 @@
       }
     }
 
+    if (language === 'cpp') issues.push(...cppDiagnostics(code, lineAt));
+
     lines.forEach((line, index) => {
       if (line.length > 140) issues.push({ line: index + 1, severity: 'low', category: 'quality', title: 'Very long line', why: 'Long lines are harder to scan and review.', fix: 'Break the expression into named steps.' });
     });
-    issues.sort((a, b) => SEVERITY_WEIGHT[b.severity] - SEVERITY_WEIGHT[a.severity] || a.line - b.line || a.title.localeCompare(b.title));
+    const severityOrder = { critical: 0, high: 1, medium: 2, low: 3 };
+    issues.sort((a, b) => severityOrder[a.severity] - severityOrder[b.severity] || a.line - b.line || a.title.localeCompare(b.title));
 
-    const categories = Object.fromEntries(CATEGORIES.map((category) => [category, 100]));
-    let totalPenalty = 0;
-    for (const issue of issues) {
-      const weight = SEVERITY_WEIGHT[issue.severity] || 0;
-      totalPenalty += weight;
-      categories[issue.category] = Math.max(0, categories[issue.category] - weight);
-    }
+    const categories = Object.fromEntries(CATEGORIES.map((category) => [category, 0]));
+    for (const issue of issues) categories[issue.category] = (categories[issue.category] || 0) + 1;
     const edits = safeEdits(code, language);
-    const languageLabel = language ? `Likely language: ${language}. ` : 'Language not detected; only cross-language patterns ran. ';
+    const languageLabel = language ? `Likely language: ${LANGUAGE_NAMES[language] || language}. ` : 'Language not detected; only cross-language patterns ran. ';
+    const checksRun = activeRules.length + (language === 'cpp' ? CPP_DIAGNOSTIC_COUNT : 0) + 1;
     const summary = issues.length
-      ? `${languageLabel}Found ${issues.length} pattern match${issues.length === 1 ? '' : 'es'}. Review each note in context; this local pass cannot prove code safe or correct.`
-      : `${languageLabel}No known patterns matched. This local pass cannot prove code safe or correct.`;
+      ? `${languageLabel}Found ${issues.length} heuristic finding${issues.length === 1 ? '' : 's'} across ${checksRun} applicable local checks. Review each note in context; this is not a compiler or proof of correctness.`
+      : `${languageLabel}No known patterns matched across ${checksRun} applicable local checks. This is not a correctness score, compiler result, or proof of safety.`;
 
     return {
       summary,
-      score: Math.max(0, Math.round(100 - totalPenalty * 0.7)),
       categories,
       issues,
+      checksRun,
       fixed_code: edits.code,
       changes: edits.changes,
       local: true,
@@ -151,7 +353,7 @@
     };
   }
 
-  const api = Object.freeze({ review, ruleCount: RULES.length, maxChars: MAX_CHARS, maxLines: MAX_LINES });
+  const api = Object.freeze({ review, ruleCount: RULES.length + CPP_RULES.length + CPP_DIAGNOSTIC_COUNT + 1, maxChars: MAX_CHARS, maxLines: MAX_LINES });
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.RedquillReview = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -22,7 +22,7 @@ test('finds SQL concatenation and prioritizes critical findings', () => {
   const result = review.review('query = "SELECT * FROM users WHERE name = \'" + user', 'Python');
   assert.ok(result.issues.some((entry) => entry.title === 'Query built from dynamic text'));
   assert.equal(result.issues[0].severity, 'critical');
-  assert.ok(result.score < 100);
+  assert.ok(result.categories.security > 0);
 });
 
 test('reports a credential-like literal but accepts an environment reference', () => {
@@ -60,7 +60,83 @@ test('leaves code unchanged when no safe edit is available', () => {
   const result = review.review(source, 'JavaScript');
   assert.equal(result.fixed_code, source);
   assert.deepEqual(result.changes, []);
-  assert.match(result.summary, /cannot prove code safe or correct/);
+  assert.equal('score' in result, false);
+  assert.match(result.summary, /not a correctness score/);
+});
+
+test('auto-detects broken C++ and reports the defects that a 100 score hid', () => {
+  const source = `#include <iostream>
+#include <string>
+#include <vector>
+using namespace std
+class Student {
+private:
+  std::string name;
+  int age
+  double* grades;
+public:
+  Student(std::string n, int count) { name = n; grades = new double[count]; }
+  ~Student() { delete grades; }
+  void setGrade(int index, double value) { if (index >= 0 && index <= gradeCount) grades[index] = value; }
+  void printInfo() { std::cout << name; }
+}
+class GraduateStudent : Student {
+public:
+  void display() { std::cout << name; }
+};
+int* createArray(int size) {
+  int arr[size];
+  for (int i = 0; i < size; ++i) { arr[i] = i; }
+  return arr;
+}
+void processReference(int& value) { value += 5; }
+template <typename T> T addValues(T a, T b) { return a + b; }
+int main() {
+  Student first("Ada", 3);
+  Student second = first;
+  GraduateStudent graduate;
+  const Student fixed("Lin", 2);
+  fixed.printInfo();
+  graduate.printInfo();
+  graduate.display();
+  processReference(10);
+  double result = addValues(5, 3.5);
+  std::vector<int> numbers = {1, 2, 3};
+  for (auto it = numbers.begin(); it != numbers.end(); ++it) { if (*it == 2) { numbers.erase(it); } }
+  int x = 10;
+  if (x = 5) { std::cout << x; }
+  switch (x) { case 1: int local = 1; break; case 5: break; }
+  int* uninitialized;
+  *uninitialized = 42;
+  char buffer[5];
+  strcpy(buffer, "too long");
+  return "Success";
+}`;
+  const result = review.review(source, 'Auto-detect');
+  const titles = new Set(result.issues.map((entry) => entry.title));
+  assert.equal(result.language, 'cpp');
+  for (const title of [
+    'Missing semicolon after using directive',
+    'Possible missing semicolon on declaration',
+    'Missing semicolon after class definition',
+    'Array allocation uses scalar delete',
+    'Likely off-by-one array bound',
+    'Function returns a local array',
+    'Temporary passed to a non-const reference',
+    'Iterator used after erase',
+    'Assignment used as a condition',
+    'Template arguments have conflicting types',
+    'Non-const method called on a const object',
+    'Base method is inaccessible through private inheritance',
+    'Owning raw pointer is copied shallowly',
+    'Derived class accesses a private base member',
+    'Pointer may be used before initialization',
+    'Unbounded C string operation',
+    'main returns text instead of an integer',
+    'Switch case jumps over a variable initialization'
+  ]) assert.ok(titles.has(title), `missing C++ finding: ${title}`);
+  assert.equal('score' in result, false);
+  assert.ok(result.checksRun > 30);
 });
 
 test('ignores comment-only code for pattern matches while checking secrets in comments', () => {
@@ -72,6 +148,13 @@ test('ignores comment-only code for pattern matches while checking secrets in co
 test('detects Python from syntax when the language is set to auto-detect', () => {
   const result = review.review('import sqlite3\ndef get_user(name):\n    return name', 'Auto-detect');
   assert.equal(result.language, 'python');
+});
+
+test('distinguishes basic C and C++ during auto-detection', () => {
+  const c = review.review('#include <stdio.h>\nint main() { return 0; }', 'Auto-detect');
+  const cpp = review.review('#include <string>\nint main() { return 0; }', 'Auto-detect');
+  assert.equal(c.language, 'c');
+  assert.equal(cpp.language, 'cpp');
 });
 
 test('rejects oversized input before scanning or rendering it', () => {
