@@ -76,6 +76,7 @@ test('the app identity is Redquill in its metadata and reviewer engine', () => {
   const manifest = JSON.parse(readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8'));
   assert.match(html, /<title>Redquill — your code, annotated<\/title>/);
   assert.match(html, /name="author" content="Akshat Verma"/);
+  assert.match(html, /class="creator-lockup" aria-label="Independent project by Akshat Verma"[\s\S]*?class="creator-name">Akshat Verma<\/strong>/);
   assert.match(html, /Created by <strong>Akshat Verma<\/strong>/);
   assert.doesNotMatch(html, /Marginalia|VIBE CODED/i);
   assert.equal(manifest.name, 'Redquill — your code, annotated');
