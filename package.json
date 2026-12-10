@@ -1,5 +1,5 @@
 {
-  "name": "marginalia-static",
+  "name": "redquill-static",
   "version": "2.0.0",
   "private": true,
   "description": "A browser-only, offline-capable code review with local pattern checks.",

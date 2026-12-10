@@ -1,6 +1,6 @@
-# Marginalia
+# Redquill
 
-A private, browser-only code review with a warm paper-and-ink interface. It highlights common risky patterns, explains each match, and offers a conservative safe-edits view.
+A private, browser-only code review by Akshat Verma, with a warm paper-and-ink interface. Redquill highlights common risky patterns, explains each match, and offers a conservative safe-edits view.
 
 **The app has no review API, serverless function, account or analytics. Source code stays in the browser and is not saved.** The Three.js scene, GSAP ScrollTrigger, Lenis, fonts, paper textures and review rules are shipped locally. After the first visit on HTTPS or localhost, the service worker caches the site shell for offline use.
 
@@ -20,11 +20,11 @@ Node.js 20 or newer is enough; there are no npm dependencies to install. Run npm
 
 ## Test and build the deployment ZIP
 
-Run npm test, then npm run build. The build creates release/marginalia-static.zip. It contains only the static site, its bundled libraries and fonts, licenses, and hosting configuration. The archive is ready to upload to Netlify or unpack at the root of a GitHub repository.
+Run npm test, then npm run build. The build creates release/redquill-static.zip. It contains only the static site, its bundled libraries and fonts, licenses, and hosting configuration. The archive is ready to upload to Netlify or unpack at the root of a GitHub repository.
 
 ## Deploy
 
-**Netlify:** import the repository with no build command and publish directory . The included netlify.toml sets security headers and static asset caching. Or upload release/marginalia-static.zip.
+**Netlify:** import the repository with no build command and publish directory . The included netlify.toml sets security headers and static asset caching. Or upload release/redquill-static.zip.
 
 **GitHub Pages:** put the project files at the repository root, enable Pages from the main branch root, and deploy. .nojekyll is included.
 

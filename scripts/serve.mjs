@@ -58,5 +58,5 @@ const server = createServer((request, response) => {
 });
 
 server.listen(port, '127.0.0.1', () => {
-  process.stdout.write('Marginalia preview: http://127.0.0.1:' + server.address().port + '\n');
+  process.stdout.write('Redquill preview: http://127.0.0.1:' + server.address().port + '\n');
 });

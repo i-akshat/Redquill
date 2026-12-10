@@ -1,4 +1,4 @@
-/* Local, dependency-free checks for Marginalia. No source is transmitted. */
+/* Local, dependency-free checks for Redquill. No source is transmitted. */
 (function (root) {
   'use strict';
 
@@ -153,5 +153,5 @@
 
   const api = Object.freeze({ review, ruleCount: RULES.length, maxChars: MAX_CHARS, maxLines: MAX_LINES });
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  root.MarginaliaReview = api;
+  root.RedquillReview = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

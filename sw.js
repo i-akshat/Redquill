@@ -1,4 +1,4 @@
-const CACHE = 'marginalia-static-v1';
+const CACHE = 'redquill-static-v1';
 const SHELL = [
   './',
   './index.html',
@@ -34,7 +34,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const names = await caches.keys();
     await Promise.all(names
-      .filter((name) => name.startsWith('marginalia-static-') && name !== CACHE)
+      .filter((name) => (name.startsWith('redquill-static-') || name.startsWith('marginalia-static-')) && name !== CACHE)
       .map((name) => caches.delete(name)));
     await self.clients.claim();
   })());

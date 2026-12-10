@@ -2,9 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Marginalia — your code, annotated</title>
-<meta name="description" content="A private, browser-only code review. Marginalia checks local patterns and annotates results without uploading your source.">
-<meta property="og:title" content="Marginalia — your code, annotated"><meta property="og:description" content="A private first read for your code. No API, account or upload."><meta property="og:type" content="website"><meta name="theme-color" content="#f1e1c3"><meta name="color-scheme" content="light dark">
+<title>Redquill — your code, annotated</title>
+<meta name="description" content="Redquill is a private, browser-only code review. It checks local patterns and annotates results without uploading your source.">
+<meta name="author" content="Akshat Verma">
+<meta property="og:title" content="Redquill — your code, annotated"><meta property="og:description" content="A private first read for your code. No API, account or upload."><meta property="og:type" content="website"><meta name="theme-color" content="#f1e1c3"><meta name="color-scheme" content="light dark">
 <link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="manifest" href="./manifest.webmanifest">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
@@ -252,15 +253,15 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:4px;padding:0 5px;ba
 <body>
 <noscript><style>#pre{display:none!important}</style></noscript>
 <a class="skip" href="#review">Skip to the reviewer</a><div id="toast" role="status" aria-live="polite"></div>
-<div id="pre"><span>Marginalia</span><i id="pc">000</i></div>
+<div id="pre"><span>Redquill</span><i id="pc">000</i></div>
 <div id="pg"></div>
 <canvas id="gl" aria-hidden="true"></canvas>
-<header><a class="logo" href="#top">margin<i>alia</i></a><div class="hr"><button id="th" type="button" aria-label="Toggle theme">◐ theme</button><a href="#review">annotate my code</a></div></header>
+<header><a class="logo" href="#top" aria-label="Redquill home">Red<i>quill</i></a><div class="hr"><button id="th" type="button" aria-label="Toggle theme">◐ theme</button><a href="#review">annotate my code</a></div></header>
 <main id="top">
 <section class="hero">
   <span class="kicker">code, read the way books are</span>
   <h1><span class="l"><span>Every line,</span></span><span class="l"><span><em class="ann">annotated.<svg viewBox="0 0 520 120" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M14 66C8 26 140 6 272 8c150 2 244 28 238 64-6 38-150 46-264 42C118 112 4 102 14 58"/></svg></em></span></span></h1>
-  <p class="lede">A careful first read for your code. Marginalia checks it in this browser, marks the risky lines, and suggests what to inspect next. Your source never leaves this device.</p>
+  <p class="lede">A careful first read for your code. Redquill checks it in this browser, marks the risky lines, and suggests what to inspect next. Your source never leaves this device.</p>
   <div><a class="btn" href="#review">Annotate a file</a> &nbsp; <a class="btn ghost" href="#story">Watch it work</a></div>
   <ul class="proof"><li><b id="rule-count">25</b> local pattern checks</li><li>no API or upload</li><li>works offline after first visit</li></ul>
   <span class="cue">scroll</span>
@@ -310,9 +311,9 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:4px;padding:0 5px;ba
   <div id="out"></div>
 </div></section>
 <div class="mq"><div id="mq"></div></div>
-<section class="credit-section" aria-labelledby="credit-title"><aside class="credit-banner"><p class="credit-label">A little love behind the lines</p><h2 class="credit-heading" id="credit-title">VIBE CODED <span>BY AKSHAT VERMA</span></h2><p class="credit-note">Made with curiosity, care, and a belief that thoughtful tools should feel as good to use as they are useful.</p><hr class="credit-rule"></aside></section>
+<section class="credit-section" aria-labelledby="credit-title"><aside class="credit-banner"><p class="credit-label">A little love behind the lines</p><h2 class="credit-heading" id="credit-title">MADE WITH CARE <span>BY AKSHAT VERMA</span></h2><p class="credit-note">Made with curiosity, care, and a belief that thoughtful tools should feel as good to use as they are useful.</p><hr class="credit-rule"></aside></section>
 </main>
-<footer><div class="ft"><a class="logo" href="#top">margin<i>alia</i></a><p>Your code stays in this browser. Pattern checks are a starting point; run your tests and review the changes yourself.</p><p class="ftm">Three.js · GSAP ScrollTrigger · Lenis · offline review</p><button class="btn ghost sm" id="up" type="button">Back to top ↑</button></div></footer>
+<footer><div class="ft"><a class="logo" href="#top" aria-label="Redquill home">Red<i>quill</i></a><p>A thoughtful little code-review desk by Akshat Verma. Your code stays in this browser. Pattern checks are a starting point; run your tests and review the changes yourself.</p><p class="ftm">Three.js · GSAP ScrollTrigger · Lenis · offline review</p><button class="btn ghost sm" id="up" type="button">Back to top ↑</button></div></footer>
 
 <script src="./vendor/gsap.min.js"></script>
 <script src="./vendor/ScrollTrigger.min.js"></script>
@@ -324,7 +325,7 @@ window.THREE = THREE;
 window.Lenis = Lenis;
 const $=s=>document.querySelector(s);
 const h=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(c==='code')e.setAttribute('data-lenis-prevent','');if(x!=null)e.textContent=x;return e};
-$('#rule-count').textContent=MarginaliaReview.ruleCount;
+$('#rule-count').textContent=RedquillReview.ruleCount;
 const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const U={m:{value:0}},I={v:reduce?1:0};let lenis=null,tto;
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tto);tto=setTimeout(()=>t.classList.remove('on'),2200)};
@@ -541,7 +542,7 @@ function annotated(code,issues){
     if(i){r.style.setProperty('--c',(SEV[i.severity]||SEV.low)[0]);r.appendChild(h('span','mn','← '+i.title))}
     box.appendChild(r)});
   return box}
-function report(r){return `# Marginalia review — score ${r.score}/100\n\n${r.summary}\n\n`+r.issues.map(i=>`- **[${i.severity}]** ${i.line?'line '+i.line+': ':''}${i.title} — ${i.why} *Fix:* ${i.fix}`).join('\n')}
+function report(r){return `# Redquill code review — score ${r.score}/100\n\n${r.summary}\n\n`+r.issues.map(i=>`- **[${i.severity}]** ${i.line?'line '+i.line+': ':''}${i.title} — ${i.why} *Fix:* ${i.fix}`).join('\n')}
 function save(name,text){try{const a=h('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}catch(e){}}
 
 function diff(a,b){
@@ -594,8 +595,8 @@ function render(r,code){
     else{paintF();view.appendChild(F)}}
   t1.onclick=()=>showTab(0);t2.onclick=()=>showTab(1);t3.onclick=()=>showTab(2);showTab(0);
   cp.onclick=async()=>{try{await navigator.clipboard.writeText(fixed);cp.textContent='Copied';toast('Safe edits copied')}catch(e){cp.textContent='Select it manually'}setTimeout(()=>cp.textContent='Copy safe edits',1600)};
-  dl.onclick=()=>dlfile('marginalia-safe-edits.'+(EXT[$('#lang').value]||sourceExtension),fixed);
-  dr.onclick=()=>dlfile('marginalia-report.md',report(r));
+  dl.onclick=()=>dlfile('redquill-safe-edits.'+(EXT[$('#lang').value]||sourceExtension),fixed);
+  dr.onclick=()=>dlfile('redquill-report.md',report(r));
   rp.onclick=async()=>{try{await navigator.clipboard.writeText(report(r));rp.textContent='Copied';toast('Report copied')}catch(e){}setTimeout(()=>rp.textContent='Copy report',1600)};
   out.appendChild(h('div','note2',r.changes.length?r.changes.join(' ')+' No other changes were made automatically.':'No automatic code changes were made. Read the notes and apply fixes deliberately.'));
   const dur=reduce?0:1.4,o={n:0};
@@ -605,7 +606,7 @@ function render(r,code){
   goto(out);
 }
 
-const ta=$('#code'),MAX_CHARS=MarginaliaReview.maxChars,MAX_LINES=MarginaliaReview.maxLines;
+const ta=$('#code'),MAX_CHARS=RedquillReview.maxChars,MAX_LINES=RedquillReview.maxLines;
 const upd=()=>{const n=ta.value.length,lines=ta.value?ta.value.split('\n').length:0,cnt=$('#cnt');cnt.textContent=n?`${lines.toLocaleString()} / ${MAX_LINES.toLocaleString()} lines · ${n.toLocaleString()} / ${MAX_CHARS.toLocaleString()} chars`:'';cnt.classList.toggle('over',n>MAX_CHARS||lines>MAX_LINES)};
 ta.addEventListener('input',upd);
 ta.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();$('#go').click()}});
@@ -630,7 +631,7 @@ $('#go').onclick=async()=>{
   let r;
   try{
     await new Promise(resolve=>requestAnimationFrame(resolve));
-    r=MarginaliaReview.review(code,lang);
+    r=RedquillReview.review(code,lang);
   }catch(e){msg.textContent=e&&e.message?e.message:'Could not review that input.';$('#desk').classList.remove('busy');btn.disabled=false;return}
   msg.textContent='Review complete · source stayed in your browser.';
   $('#desk').classList.remove('busy');btn.disabled=false;

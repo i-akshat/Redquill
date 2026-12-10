@@ -59,10 +59,25 @@ test('deployment config has no serverless functions or API key setup', () => {
 test('the page promotes the local reviewer and credits its creator', () => {
   assert.match(html, /class="promo-banner"[\s\S]*?id="promo-title"/);
   assert.match(html, /class="promo-cta" href="#review"/);
-  assert.match(html, /VIBE CODED <span>BY AKSHAT VERMA<\/span>/);
+  assert.match(html, /MADE WITH CARE <span>BY AKSHAT VERMA<\/span>/);
   assert.match(html, /aria-labelledby="credit-title"/);
 });
 
 test('the browser keeps its native cursor without a competing custom cursor', () => {
   assert.doesNotMatch(html, /id="cur"|#cur\s*\{|quickTo\(c,'x'/);
+});
+
+test('the app identity is Redquill in its metadata and reviewer engine', () => {
+  const manifest = JSON.parse(readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8'));
+  assert.match(html, /<title>Redquill — your code, annotated<\/title>/);
+  assert.match(html, /name="author" content="Akshat Verma"/);
+  assert.match(html, /code-review desk by Akshat Verma/);
+  assert.doesNotMatch(html, /Marginalia|VIBE CODED/i);
+  assert.equal(manifest.name, 'Redquill — your code, annotated');
+  assert.equal(manifest.short_name, 'Redquill');
+  assert.match(readFileSync(path.join(root, 'package.json'), 'utf8'), /"name": "redquill-static"/);
+  assert.match(readFileSync(path.join(root, 'review-engine.js'), 'utf8'), /root\.RedquillReview = api/);
+  assert.match(readFileSync(path.join(root, 'sw.js'), 'utf8'), /redquill-static-v1/);
+  assert.match(readFileSync(path.join(root, 'scripts/build.ps1'), 'utf8'), /redquill-static\.zip/);
+  assert.match(readFileSync(path.join(root, 'icon.svg'), 'utf8'), />R<\/text>/);
 });

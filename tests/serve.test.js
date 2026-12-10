@@ -30,7 +30,7 @@ test('local preview serves the static site and exposes no review endpoint', asyn
   const page = await fetch('http://127.0.0.1:' + port + '/');
   assert.equal(page.status, 200);
   assert.match(page.headers.get('content-type'), /text\/html/);
-  assert.match(await page.text(), /Marginalia/);
+  assert.match(await page.text(), /Redquill/);
 
   const engine = await fetch('http://127.0.0.1:' + port + '/review-engine.js');
   assert.equal(engine.status, 200);

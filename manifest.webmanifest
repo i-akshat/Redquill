@@ -1,7 +1,7 @@
 {
-  "name": "Marginalia — your code, annotated",
-  "short_name": "Marginalia",
-  "description": "A private, browser-only code review with local pattern checks.",
+  "name": "Redquill — your code, annotated",
+  "short_name": "Redquill",
+  "description": "A private, browser-only code review with local pattern checks by Akshat Verma.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <rect width="64" height="64" rx="14" fill="#1f1a17"/>
   <path d="M17 12v40" stroke="#ee6c55" stroke-width="2" opacity=".8"/>
-  <text x="34" y="48" fill="#f1e1c3" font-family="Georgia,serif" font-size="44" font-weight="700" text-anchor="middle">m</text>
+  <text x="34" y="48" fill="#f1e1c3" font-family="Georgia,serif" font-size="42" font-weight="700" text-anchor="middle">R</text>
 </svg>
