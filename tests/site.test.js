@@ -55,3 +55,14 @@ test('deployment config has no serverless functions or API key setup', () => {
   assert.doesNotMatch(config, /functions|ANTHROPIC_API_KEY|api\/review/i);
   assert.match(config, /publish = "."/);
 });
+
+test('the page promotes the local reviewer and credits its creator', () => {
+  assert.match(html, /class="promo-banner"[\s\S]*?id="promo-title"/);
+  assert.match(html, /class="promo-cta" href="#review"/);
+  assert.match(html, /VIBE CODED <span>BY AKSHAT VERMA<\/span>/);
+  assert.match(html, /aria-labelledby="credit-title"/);
+});
+
+test('the browser keeps its native cursor without a competing custom cursor', () => {
+  assert.doesNotMatch(html, /id="cur"|#cur\s*\{|quickTo\(c,'x'/);
+});

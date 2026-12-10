@@ -36,8 +36,6 @@ main,header,footer{position:relative;z-index:1}
 #pre span{position:relative;display:inline-block}
 #pre span::after{content:"";position:absolute;left:0;right:0;bottom:2px;height:.07em;background:var(--red);transform:scaleX(0);transform-origin:left;animation:ul 1s .2s forwards cubic-bezier(.7,0,.2,1)}
 @keyframes ul{to{transform:scaleX(1)}}
-#cur{position:fixed;left:0;top:0;width:16px;height:16px;border-radius:50%;background:var(--red);mix-blend-mode:multiply;pointer-events:none;z-index:98;opacity:0;transition:width .25s,height .25s,opacity .3s}
-#cur.big{width:54px;height:54px;opacity:.35!important}
 header{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:14px clamp(18px,5vw,56px) 14px calc(var(--mx) + clamp(14px,2.5vw,34px));background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .logo{font:800 24px Fraunces,serif;letter-spacing:-.03em;text-decoration:none;color:var(--ink)}
 .logo i{color:var(--red);font-style:normal}
@@ -145,7 +143,6 @@ footer{padding:34px clamp(18px,5vw,56px) 44px;font:500 13px 'JetBrains Mono',mon
 .row.dp{background:color-mix(in srgb,var(--green) 18%,transparent);border-left-color:var(--green)}
 .row.dm{background:color-mix(in srgb,var(--red) 16%,transparent);border-left-color:var(--red)}
 .row.dm .tx{opacity:.75}
-@media(hover:none){#cur{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation-duration:.01s!important}.mq div{animation:none!important}}
 /* Lenis */
 html.lenis,html.lenis body{height:auto}
@@ -217,13 +214,46 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:4px;padding:0 5px;ba
 /* footer */
 .ft{display:flex;flex-direction:column;align-items:center;gap:10px;max-width:520px;margin:0 auto}
 .ft p{margin:0}.ftm{letter-spacing:.18em;text-transform:uppercase;font-size:11px;opacity:.8}
+/* Product spotlight and creator appreciation */
+.promo-section{padding-top:42px;padding-bottom:52px}
+.promo-banner{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:36px;max-width:1320px;min-height:330px;margin:0 auto;padding:clamp(30px,6vw,72px);border:1px solid color-mix(in srgb,var(--red) 36%,var(--line));border-radius:28px;background:radial-gradient(ellipse at 88% 14%,color-mix(in srgb,var(--amber) 36%,transparent),transparent 35%),radial-gradient(ellipse at 76% 100%,color-mix(in srgb,var(--red) 35%,transparent),transparent 43%),var(--ink);color:var(--bg);box-shadow:0 34px 90px -46px color-mix(in srgb,var(--ink) 72%,transparent)}
+.promo-banner::before{content:"";position:absolute;z-index:-1;width:330px;height:330px;right:12%;top:50%;border:1px solid color-mix(in srgb,var(--bg) 18%,transparent);border-radius:50%;transform:translateY(-50%);box-shadow:0 0 0 26px color-mix(in srgb,var(--bg) 4%,transparent),0 0 0 54px color-mix(in srgb,var(--bg) 3%,transparent)}
+.promo-banner::after{content:"";position:absolute;inset:0;z-index:-1;opacity:.24;pointer-events:none;background:repeating-linear-gradient(135deg,transparent 0 22px,color-mix(in srgb,var(--bg) 7%,transparent) 23px 24px)}
+.promo-copy{max-width:700px}.promo-label,.credit-label{display:flex;align-items:center;gap:10px;font:500 11px 'JetBrains Mono',monospace;letter-spacing:.19em;text-transform:uppercase}
+.promo-label::before{content:"";width:28px;height:1px;background:var(--red)}
+.promo-banner h2{max-width:700px;margin:18px 0 12px;font:800 clamp(38px,6.4vw,78px)/.94 Fraunces,serif;letter-spacing:-.055em}
+.promo-banner p{max-width:620px;margin:0;color:color-mix(in srgb,var(--bg) 78%,transparent);font-size:clamp(16px,1.6vw,19px)}
+.promo-points{display:flex;flex-wrap:wrap;gap:9px;margin:24px 0 0;padding:0;list-style:none}
+.promo-points li{padding:7px 11px;border:1px solid color-mix(in srgb,var(--bg) 23%,transparent);border-radius:999px;color:var(--bg);font:500 11px 'JetBrains Mono',monospace;letter-spacing:.02em}
+.promo-cta{position:relative;z-index:1;flex:none;display:inline-flex;align-items:center;gap:22px;padding:17px 20px;border-radius:999px;background:var(--red);color:#fff;text-decoration:none;font:500 13px 'JetBrains Mono',monospace;box-shadow:0 12px 28px -12px color-mix(in srgb,var(--red) 80%,transparent);transition:transform .25s,box-shadow .25s}
+.promo-cta span{font-size:20px;line-height:.8}.promo-cta:hover{transform:translateY(-3px);box-shadow:0 18px 34px -12px color-mix(in srgb,var(--red) 88%,transparent)}
+.promo-cta:focus-visible{outline:2px solid var(--bg);outline-offset:4px}
+.credit-section{padding-top:34px;padding-bottom:clamp(70px,11vw,140px)}
+.credit-banner{position:relative;isolation:isolate;overflow:hidden;max-width:1320px;margin:0 auto;padding:clamp(32px,7vw,86px);border:1px solid color-mix(in srgb,var(--red) 28%,var(--line));border-radius:26px;background:linear-gradient(135deg,color-mix(in srgb,var(--paper) 92%,var(--red) 8%),var(--paper) 58%,color-mix(in srgb,var(--paper) 90%,var(--amber) 10%));box-shadow:var(--shadow);text-align:center}
+.credit-banner::before{content:"✳";position:absolute;z-index:-1;top:-.28em;right:clamp(-16px,3vw,42px);color:color-mix(in srgb,var(--red) 12%,transparent);font:400 clamp(190px,33vw,460px)/1 Fraunces,serif;transform:rotate(12deg)}
+.credit-label{justify-content:center;color:var(--red)}
+.credit-heading{margin:22px 0 18px;font:800 clamp(38px,9vw,112px)/.88 Fraunces,serif;letter-spacing:-.065em;text-wrap:balance}
+.credit-heading span{display:block;color:var(--red)}
+.credit-note{max-width:560px;margin:0 auto;color:var(--mute);font-size:clamp(16px,2vw,20px)}
+.credit-rule{width:min(140px,35%);height:3px;margin:28px auto 0;border:0;border-radius:999px;background:linear-gradient(90deg,transparent,var(--red),var(--amber),transparent)}
+/* A calmer, roomier workspace */
+.cards{gap:clamp(18px,2.5vw,30px);padding-top:84px;padding-bottom:100px}
+.card{border-radius:16px;padding:clamp(24px,3vw,34px);box-shadow:0 24px 50px -34px color-mix(in srgb,var(--ink) 65%,transparent)}
+.card h2{max-width:13ch}
+.desk{border-radius:20px;padding:clamp(16px,2.5vw,26px);box-shadow:0 32px 80px -44px color-mix(in srgb,var(--ink) 55%,transparent)}
+.ta textarea{min-height:360px;border-radius:14px;padding:18px;line-height:1.75}
+.bar select,.bar .btn{min-height:42px}
+.issue{border-radius:12px;padding:18px 20px}
+@media(max-width:760px){.promo-section{padding-top:24px;padding-bottom:24px}.promo-banner{align-items:flex-start;flex-direction:column;gap:24px;min-height:0;border-radius:22px}.promo-banner::before{right:-15%;top:23%;width:250px;height:250px}.promo-banner h2{font-size:clamp(40px,11vw,68px)}.credit-banner{border-radius:20px}.ta textarea{min-height:290px}}
+@media(max-width:420px){.promo-banner{padding:25px 21px}.promo-points{gap:7px}.promo-points li{font-size:10px}.credit-heading{font-size:clamp(36px,10.5vw,52px)}.bar .sp{display:none}}
+@media(prefers-reduced-motion:reduce){.promo-cta{transition:none}}
 </style>
 </head>
 <body>
 <noscript><style>#pre{display:none!important}</style></noscript>
 <a class="skip" href="#review">Skip to the reviewer</a><div id="toast" role="status" aria-live="polite"></div>
 <div id="pre"><span>Marginalia</span><i id="pc">000</i></div>
-<div id="cur"></div><div id="pg"></div>
+<div id="pg"></div>
 <canvas id="gl" aria-hidden="true"></canvas>
 <header><a class="logo" href="#top">margin<i>alia</i></a><div class="hr"><button id="th" type="button" aria-label="Toggle theme">◐ theme</button><a href="#review">annotate my code</a></div></header>
 <main id="top">
@@ -235,6 +265,10 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:4px;padding:0 5px;ba
   <ul class="proof"><li><b id="rule-count">25</b> local pattern checks</li><li>no API or upload</li><li>works offline after first visit</li></ul>
   <span class="cue">scroll</span>
 </section>
+<section class="promo-section" aria-labelledby="promo-title"><div class="promo-banner">
+  <div class="promo-copy"><span class="promo-label">A calmer way to review code</span><h2 id="promo-title">Your next good catch is one click away.</h2><p>Bring a snippet or a file. Get a thoughtful local first pass, with every finding explained right beside the line.</p><ul class="promo-points"><li>25 transparent checks</li><li>Private by design</li><li>Free to use</li></ul></div>
+  <a class="promo-cta" href="#review">Try the reviewer <span aria-hidden="true">↗</span></a>
+</div></section>
 <section><div class="cards">
   <div class="card"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><circle cx="14" cy="14" r="8"/><path d="M20 20l8 8"/></svg><b>01</b><h2>A useful first pass.</h2><p>Local checks flag risky patterns in security, correctness, performance and maintainability. They are deliberately transparent, not a compiler or a full audit.</p></div>
   <div class="card"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 6h22v15H14l-6 5v-5H5z"/></svg><b>02</b><h2>Every note explains why.</h2><p>See the line, severity, plain-language risk and a concrete next step. Filter the notes and jump straight to the code.</p></div>
@@ -276,6 +310,7 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:4px;padding:0 5px;ba
   <div id="out"></div>
 </div></section>
 <div class="mq"><div id="mq"></div></div>
+<section class="credit-section" aria-labelledby="credit-title"><aside class="credit-banner"><p class="credit-label">A little love behind the lines</p><h2 class="credit-heading" id="credit-title">VIBE CODED <span>BY AKSHAT VERMA</span></h2><p class="credit-note">Made with curiosity, care, and a belief that thoughtful tools should feel as good to use as they are useful.</p><hr class="credit-rule"></aside></section>
 </main>
 <footer><div class="ft"><a class="logo" href="#top">margin<i>alia</i></a><p>Your code stays in this browser. Pattern checks are a starting point; run your tests and review the changes yourself.</p><p class="ftm">Three.js · GSAP ScrollTrigger · Lenis · offline review</p><button class="btn ghost sm" id="up" type="button">Back to top ↑</button></div></footer>
 
@@ -350,11 +385,6 @@ try{
       .to(caps[1],{opacity:0,y:-40,duration:.1},.62).fromTo(caps[2],{opacity:0,y:40},{opacity:1,y:0,duration:.1},.68)
       .to(U.m,{value:1,duration:.34,ease:'none'},.3).set({},{},1);
 
-    if(matchMedia('(pointer:fine)').matches){
-      const c=$('#cur'),qx=gsap.quickTo(c,'x',{duration:.25}),qy=gsap.quickTo(c,'y',{duration:.25});
-      addEventListener('pointermove',e=>{c.style.opacity=.9;qx(e.clientX-8);qy(e.clientY-8)});
-      document.querySelectorAll('a,button,.issue,.card').forEach(e=>{e.addEventListener('pointerenter',()=>c.classList.add('big'));e.addEventListener('pointerleave',()=>c.classList.remove('big'))});
-    }
   }
 }catch(e){kill();showInk();I.v=1;lenis&&lenis.start()}
 

@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $release = Join-Path $root 'release'
-$stage = Join-Path $release 'site'
+$stage = Join-Path $release ('site-' + [guid]::NewGuid().ToString('N'))
 $archive = Join-Path $release 'marginalia-static.zip'
 
 New-Item -ItemType Directory -Force -Path $release | Out-Null
@@ -9,9 +9,6 @@ $stageFull = [IO.Path]::GetFullPath($stage)
 $releaseFull = [IO.Path]::GetFullPath($release)
 if (-not $stageFull.StartsWith($releaseFull + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
   throw 'Build staging path escaped the release directory.'
-}
-if (Test-Path -LiteralPath $stageFull) {
-  Remove-Item -LiteralPath $stageFull -Recurse -Force
 }
 New-Item -ItemType Directory -Path $stageFull | Out-Null
 
@@ -41,3 +38,8 @@ foreach ($directory in @('img', 'vendor', 'assets')) {
 if (Test-Path -LiteralPath $archive) { Remove-Item -LiteralPath $archive -Force }
 Compress-Archive -Path (Join-Path $stageFull '*') -DestinationPath $archive -CompressionLevel Optimal
 Get-Item -LiteralPath $archive | Select-Object FullName, Length
+try {
+  Remove-Item -LiteralPath $stageFull -Recurse -Force -ErrorAction Stop
+} catch {
+  Write-Warning "Build succeeded; temporary staging folder could not be removed: $stageFull"
+}
