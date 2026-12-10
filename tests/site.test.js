@@ -1,0 +1,57 @@
+const assert = require('node:assert/strict');
+const { existsSync, readFileSync } = require('node:fs');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+const test = require('node:test');
+const review = require('../review-engine.js');
+
+const root = path.resolve(__dirname, '..');
+const html = readFileSync(path.join(root, 'index.html'), 'utf8');
+
+test('every runtime dependency is bundled in the project', () => {
+  for (const asset of [
+    'vendor/gsap.min.js',
+    'vendor/ScrollTrigger.min.js',
+    'vendor/three.module.js',
+    'vendor/three.core.js',
+    'vendor/lenis.mjs',
+    'review-engine.js',
+    'img/paper-light.jpg',
+    'img/paper-dark.jpg',
+    'manifest.webmanifest',
+    'sw.js'
+  ]) assert.ok(existsSync(path.join(root, asset)), 'missing ' + asset);
+  assert.match(html, /id="rule-count">\d+</);
+  assert.equal(Number(html.match(/id="rule-count">(\d+)</)[1]), review.ruleCount);
+});
+
+test('the page makes no remote or review API request', () => {
+  assert.doesNotMatch(html, /<(?:script|link)[^>]+(?:src|href)=["']https?:\/\//i);
+  assert.doesNotMatch(html, /fonts\.googleapis|fonts\.gstatic|api\/review|window\.claude|claude\.use/);
+  assert.doesNotMatch(html, /\bfetch\s*\(/);
+  assert.match(readFileSync(path.join(root, 'netlify.toml'), 'utf8'), /connect-src 'self'/);
+});
+
+test('the in-page module has valid JavaScript syntax', () => {
+  const module = html.match(/<script type="module">([\s\S]*?)<\/script>/);
+  assert.ok(module, 'main module script is present');
+  const result = spawnSync(process.execPath, ['--check', '--input-type=module'], {
+    input: module[1],
+    encoding: 'utf8'
+  });
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+});
+
+test('offline cache contains only local app assets and excludes source entries', () => {
+  const worker = readFileSync(path.join(root, 'sw.js'), 'utf8');
+  assert.match(worker, /request\.method !== 'GET'/);
+  assert.match(worker, /new URL\(path, self\.registration\.scope\)/);
+  assert.doesNotMatch(worker, /https?:\/\//);
+  assert.doesNotMatch(worker, /api\/review/);
+});
+
+test('deployment config has no serverless functions or API key setup', () => {
+  const config = readFileSync(path.join(root, 'netlify.toml'), 'utf8');
+  assert.doesNotMatch(config, /functions|ANTHROPIC_API_KEY|api\/review/i);
+  assert.match(config, /publish = "."/);
+});

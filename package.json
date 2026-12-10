@@ -1,0 +1,14 @@
+{
+  "name": "marginalia-static",
+  "version": "2.0.0",
+  "private": true,
+  "description": "A browser-only, offline-capable code review with local pattern checks.",
+  "scripts": {
+    "build": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build.ps1",
+    "dev": "node scripts/serve.mjs",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
