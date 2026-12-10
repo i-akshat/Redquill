@@ -1,4 +1,4 @@
-const CACHE = 'redquill-static-v1';
+const CACHE = 'redquill-static-v2';
 const SHELL = [
   './',
   './index.html',
@@ -47,7 +47,19 @@ self.addEventListener('fetch', (event) => {
   if (request.mode === 'navigate') {
     event.respondWith((async () => {
       const page = new URL('./index.html', self.registration.scope);
-      return (await caches.match(page)) || fetch(request);
+      try {
+        const response = await fetch(request);
+        if (response.ok) {
+          const cache = await caches.open(CACHE);
+          await cache.put(page, response.clone());
+        }
+        return response;
+      } catch {
+        return (await caches.match(page)) || new Response('Redquill is not available offline yet.', {
+          status: 503,
+          headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+        });
+      }
     })());
     return;
   }

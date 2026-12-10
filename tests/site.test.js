@@ -46,6 +46,9 @@ test('offline cache contains only local app assets and excludes source entries',
   const worker = readFileSync(path.join(root, 'sw.js'), 'utf8');
   assert.match(worker, /request\.method !== 'GET'/);
   assert.match(worker, /new URL\(path, self\.registration\.scope\)/);
+  assert.match(worker, /const CACHE = 'redquill-static-v2'/);
+  assert.match(worker, /await cache\.put\(page, response\.clone\(\)\)/);
+  assert.match(worker, /return \(await caches\.match\(page\)\) \|\| new Response/);
   assert.doesNotMatch(worker, /https?:\/\//);
   assert.doesNotMatch(worker, /api\/review/);
 });
@@ -79,7 +82,7 @@ test('the app identity is Redquill in its metadata and reviewer engine', () => {
   assert.equal(manifest.short_name, 'Redquill');
   assert.match(readFileSync(path.join(root, 'package.json'), 'utf8'), /"name": "redquill-static"/);
   assert.match(readFileSync(path.join(root, 'review-engine.js'), 'utf8'), /root\.RedquillReview = api/);
-  assert.match(readFileSync(path.join(root, 'sw.js'), 'utf8'), /redquill-static-v1/);
+  assert.match(readFileSync(path.join(root, 'sw.js'), 'utf8'), /redquill-static-v2/);
   assert.match(readFileSync(path.join(root, 'scripts/build.ps1'), 'utf8'), /redquill-static\.zip/);
   assert.match(readFileSync(path.join(root, 'icon.svg'), 'utf8'), />R<\/text>/);
 });
