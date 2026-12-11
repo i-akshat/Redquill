@@ -96,7 +96,7 @@ test('the app identity is Redquill in its metadata and reviewer engine', () => {
   assert.equal(manifest.short_name, 'Redquill');
   const pkg = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
   assert.equal(pkg.name, '@i-akshat/redquill');
-  assert.equal(pkg.version, '2.1.0');
+  assert.equal(pkg.version, '2.1.1');
   assert.equal(pkg.publishConfig.registry, 'https://npm.pkg.github.com');
   assert.equal(pkg.repository.url, 'https://github.com/i-akshat/Redquill.git');
   assert.match(readFileSync(path.join(root, 'review-engine.js'), 'utf8'), /root\.RedquillReview = api/);
@@ -113,5 +113,7 @@ test('version tags create a tested GitHub release and publish the static package
   assert.match(workflow, /npm run build/);
   assert.match(workflow, /npm publish/);
   assert.match(workflow, /redquill-static\.zip/);
-  assert.match(workflow, /softprops\/action-gh-release/);
+  assert.match(workflow, /softprops\/action-gh-release@v3/);
+  assert.match(readFileSync(path.join(root, 'README.md'), 'utf8'), /is public/);
+  assert.match(readFileSync(path.join(root, 'README.md'), 'utf8'), /still need a token/);
 });
