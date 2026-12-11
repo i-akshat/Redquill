@@ -1,10 +1,13 @@
-const CACHE = 'redquill-static-v7';
+const CACHE = 'redquill-static-v8';
 const SHELL = [
   './',
   './index.html',
   './review-engine.js',
   './manifest.webmanifest',
   './icon.svg',
+  './icons/icon-180.png',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
   './img/paper-light.jpg',
   './img/paper-dark.jpg',
   './vendor/gsap.min.js',

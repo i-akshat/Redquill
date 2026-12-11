@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <title>Redquill — your code, annotated</title>
 <meta name="description" content="Redquill is a private, browser-only code review. It checks local patterns and annotates results without uploading your source.">
-<meta name="author" content="Akshat Verma">
+<meta name="author" content="Akshat Verma"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Redquill"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta property="og:title" content="Redquill — your code, annotated"><meta property="og:description" content="A private first read for your code. No server, account or source sent off device."><meta property="og:type" content="website"><meta name="theme-color" content="#f1e1c3"><meta name="color-scheme" content="light dark">
-<link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./icons/icon-180.png"><link rel="manifest" href="./manifest.webmanifest">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>try{var t=localStorage.getItem("rq-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
@@ -56,6 +56,13 @@ h1 em{font-style:italic;font-weight:400;color:var(--red)}
 .btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}
 .btn.ghost:hover{color:#fff;border-color:var(--red)}
 .btn.sm{padding:8px 16px;font-size:13px}
+.hr #install-app{background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:6px 10px;color:var(--ink)}
+.hr #install-app:hover{border-color:var(--red);color:var(--red)}
+#install-app[hidden]{display:none!important}
+.install-help{width:min(460px,calc(100vw - 32px));max-width:none;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);padding:clamp(22px,5vw,34px);box-shadow:var(--shadow);font:400 17px/1.6 Fraunces,Georgia,serif}
+.install-help::backdrop{background:rgba(20,16,12,.58);backdrop-filter:blur(6px)}
+.install-help h2{font:800 clamp(27px,7vw,38px)/1.05 Fraunces,Georgia,serif;letter-spacing:-.035em;margin:0 0 10px}
+.install-help p{margin:0 0 22px;color:var(--mute)}
 .btn:disabled{opacity:.5;cursor:wait}
 .mq{overflow:hidden;white-space:nowrap;background:var(--ink);color:var(--bg);padding:16px 0;font:500 14px 'JetBrains Mono',monospace;letter-spacing:.16em;transform:rotate(-1.2deg) scale(1.03);margin:34px 0;box-shadow:var(--shadow)}
 .mq div{display:inline-block;animation:mq 40s linear infinite}
@@ -142,7 +149,7 @@ footer{padding:34px clamp(18px,5vw,56px) 44px;font:500 13px 'JetBrains Mono',mon
 .credit-heading span{display:block;color:var(--red)}
 .credit-note{max-width:560px;margin:0 auto;color:var(--mute);font-size:clamp(16px,2vw,20px)}
 .credit-rule{width:min(140px,35%);height:3px;margin:28px auto 0;border:0;border-radius:999px;background:linear-gradient(90deg,transparent,var(--red),var(--amber),transparent)}
-@media(max-width:640px){header{grid-template-columns:1fr auto;gap:8px 12px;padding-top:10px;padding-bottom:10px}.creator-lockup{grid-column:1/-1;grid-row:2;display:flex;align-items:baseline;gap:9px;padding:5px 0 2px;border:0;border-top:1px solid var(--line)}.creator-note{font-size:7px;letter-spacing:.16em}.creator-name{font-size:18px}.top{grid-template-columns:1fr}.issue{grid-template-columns:1fr;gap:4px}.mn{display:none}.card:nth-child(n){transform:none}}
+@media(max-width:640px){header{grid-template-columns:1fr auto;gap:8px 12px;padding-top:10px;padding-bottom:10px}.creator-lockup{grid-column:1/-1;grid-row:2;display:flex;align-items:baseline;gap:9px;padding:5px 0 2px;border:0;border-top:1px solid var(--line)}.creator-note{font-size:7px;letter-spacing:.16em}.creator-name{font-size:18px}.top{grid-template-columns:1fr}.issue{grid-template-columns:1fr;gap:4px}.mn{display:none}.card:nth-child(n){transform:none}.hr{gap:9px}.hr #install-app{font-size:12px;padding:5px 8px}}
 @media(max-width:380px){.logo{font-size:21px}.hr{gap:10px}.hr a,.hr button{font-size:12px}.creator-name{font-size:16px}.creator-note{font-size:6px}}
 .ann{position:relative;display:inline-block}.ann svg{position:absolute;left:-3%;top:-6%;width:106%;height:112%;overflow:visible;pointer-events:none}.ann path{fill:none;stroke:var(--red);stroke-width:3.2;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1}
 @media(prefers-reduced-motion:reduce){.ann path{stroke-dashoffset:0}}
@@ -339,7 +346,8 @@ h3:focus{outline:none}
 </script>
 <div id="pg"></div>
 <canvas id="gl" aria-hidden="true"></canvas><canvas id="ink" aria-hidden="true"></canvas>
-<header><a class="logo" href="#top" aria-label="Redquill home">Red<i>quill</i></a><div class="creator-lockup" aria-label="Independent project by Akshat Verma"><span class="creator-note">An independent project by</span><strong class="creator-name">Akshat Verma</strong></div><div class="hr"><button id="th" type="button" aria-label="Toggle theme">◐ theme</button><a href="#review">review code</a></div></header>
+<header><a class="logo" href="#top" aria-label="Redquill home">Red<i>quill</i></a><div class="creator-lockup" aria-label="Independent project by Akshat Verma"><span class="creator-note">An independent project by</span><strong class="creator-name">Akshat Verma</strong></div><div class="hr"><button id="th" type="button" aria-label="Toggle theme">◐ theme</button><button id="install-app" type="button">Install</button><a href="#review">review code</a></div></header>
+<dialog id="install-help" class="install-help" aria-labelledby="install-title"><h2 id="install-title">Keep Redquill close.</h2><p id="install-instructions">Open your browser’s menu and choose “Install app” or “Add to Home Screen”.</p><button id="install-close" class="btn sm ghost" type="button">Continue browsing</button></dialog>
 <main id="top">
 <section class="hero">
   <span class="kicker">local code review</span>
@@ -810,6 +818,24 @@ $('#go').onclick=async()=>{
   render(r,code);
 };
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+<script>
+(()=>{
+const button=document.getElementById('install-app'),guide=document.getElementById('install-help'),instructions=document.getElementById('install-instructions');let promptEvent=null;
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+if(standalone())button.hidden=true;
+addEventListener('beforeinstallprompt',event=>{event.preventDefault();promptEvent=event});
+addEventListener('appinstalled',()=>{promptEvent=null;button.hidden=true});
+button.addEventListener('click',async()=>{
+  if(promptEvent){const event=promptEvent;promptEvent=null;try{await event.prompt();const choice=await event.userChoice;if(choice.outcome==='accepted')button.hidden=true;return}catch(_){}}
+  if(!isSecureContext){instructions.textContent='Open Redquill from its HTTPS address (or localhost) before installing.'}
+  else if(/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)){instructions.textContent='In Safari, tap Share, then choose “Add to Home Screen”.'}
+  else{instructions.textContent='Open your browser’s menu and choose “Install app” or “Add to Home Screen”.'}
+  guide.showModal();
+});
+document.getElementById('install-close').addEventListener('click',()=>guide.close());
+guide.addEventListener('click',event=>{if(event.target===guide)guide.close()});
+})();
 </script>
 <script>
 (()=>{

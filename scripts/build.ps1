@@ -29,7 +29,7 @@ foreach ($file in $files) {
   Copy-Item -LiteralPath $source -Destination (Join-Path $stageFull $file)
 }
 
-foreach ($directory in @('img', 'vendor', 'assets')) {
+foreach ($directory in @('img', 'vendor', 'assets', 'icons')) {
   $source = Join-Path $root $directory
   if (-not (Test-Path -LiteralPath $source -PathType Container)) { throw "Missing deployment directory: $directory" }
   Copy-Item -LiteralPath $source -Destination (Join-Path $stageFull $directory) -Recurse

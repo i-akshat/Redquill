@@ -61,7 +61,7 @@ test('offline cache contains only local app assets and excludes source entries',
   const worker = readFileSync(path.join(root, 'sw.js'), 'utf8');
   assert.match(worker, /request\.method !== 'GET'/);
   assert.match(worker, /new URL\(path, self\.registration\.scope\)/);
-  assert.match(worker, /const CACHE = 'redquill-static-v7'/);
+  assert.match(worker, /const CACHE = 'redquill-static-v8'/);
   assert.match(worker, /await cache\.put\(page, response\.clone\(\)\)/);
   assert.match(worker, /return \(await caches\.match\(page\)\) \|\| new Response/);
   assert.doesNotMatch(worker, /https?:\/\//);
@@ -90,6 +90,32 @@ test('deployment config has no serverless functions or API key setup', () => {
   const vercel = JSON.parse(readFileSync(path.join(root, 'vercel.json'), 'utf8'));
   assert.equal(vercel.buildCommand, 'npm run build');
   assert.equal(vercel.outputDirectory, 'dist');
+});
+
+test('Redquill is installable with PNG icons and its own browser install flow', () => {
+  const manifest = JSON.parse(readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8'));
+  assert.equal(manifest.display, 'standalone');
+  assert.equal(manifest.start_url, './');
+  assert.ok(manifest.icons.some(icon => icon.sizes === '192x192'));
+  assert.ok(manifest.icons.some(icon => icon.sizes === '512x512' && icon.purpose.includes('maskable')));
+  for (const size of [180, 192, 512]) {
+    const file=path.join(root, 'icons', `icon-${size}.png`), data=readFileSync(file);
+    assert.equal(data.readUInt32BE(16),size);assert.equal(data.readUInt32BE(20),size);
+  }
+  assert.match(html, /rel="apple-touch-icon" href="\.\/icons\/icon-180\.png"/);
+  assert.match(html, /id="install-app"/);
+  assert.match(html, /id="install-help"/);
+  assert.match(html, /beforeinstallprompt/);
+  assert.match(html, /Add to Home Screen/);
+});
+
+test('cross-platform deployment build includes the PWA shell and icons', () => {
+  const pkg = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
+  assert.equal(pkg.scripts.build, 'node scripts/build.js');
+  execFileSync(process.execPath, ['scripts/build.js'], { cwd: root, stdio: 'pipe' });
+  for (const file of ['index.html', 'manifest.webmanifest', 'sw.js', 'review-engine.js', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'vendor/three.module.js', 'assets/fonts']) {
+    assert.ok(existsSync(path.join(root, 'dist', file)), `dist/${file} is deployable`);
+  }
 });
 
 test('Linux-compatible build emits a complete, self-contained static site', () => {
@@ -182,11 +208,11 @@ test('the app identity is Redquill in its metadata and reviewer engine', () => {
   assert.equal(manifest.short_name, 'Redquill');
   const pkg = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
   assert.equal(pkg.name, '@i-akshat/redquill');
-  assert.equal(pkg.version, '2.2.1');
+  assert.equal(pkg.version, '2.2.2');
   assert.equal(pkg.publishConfig.registry, 'https://npm.pkg.github.com');
   assert.equal(pkg.repository.url, 'https://github.com/i-akshat/Redquill.git');
   assert.match(readFileSync(path.join(root, 'review-engine.js'), 'utf8'), /root\.RedquillReview = api/);
-  assert.match(readFileSync(path.join(root, 'sw.js'), 'utf8'), /redquill-static-v7/);
+  assert.match(readFileSync(path.join(root, 'sw.js'), 'utf8'), /redquill-static-v8/);
   assert.match(readFileSync(path.join(root, 'scripts/build.ps1'), 'utf8'), /redquill-static\.zip/);
   assert.match(readFileSync(path.join(root, 'icon.svg'), 'utf8'), />R<\/text>/);
 });

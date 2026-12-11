@@ -1,17 +1,25 @@
 {
   "name": "Redquill — your code, annotated",
   "short_name": "Redquill",
+  "id": "./",
   "description": "A private, browser-only code review with local pattern checks by Akshat Verma.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f1e1c3",
   "theme_color": "#f1e1c3",
+  "categories": ["developer", "productivity"],
   "icons": [
     {
-      "src": "./icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ]

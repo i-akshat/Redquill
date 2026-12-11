@@ -1,6 +1,6 @@
 {
   "name": "@i-akshat/redquill",
-  "version": "2.2.1",
+  "version": "2.2.2",
   "description": "Redquill — a browser-only, offline-capable code review desk.",
   "repository": {
     "type": "git",
@@ -16,6 +16,7 @@
     "sw.js",
     "manifest.webmanifest",
     "icon.svg",
+    "icons/",
     ".nojekyll",
     "README.md",
     "THIRD-PARTY-LICENSES.md",
