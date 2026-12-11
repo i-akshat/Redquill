@@ -1,4 +1,4 @@
-const CACHE = 'redquill-static-v6';
+const CACHE = 'redquill-static-v7';
 const SHELL = [
   './',
   './index.html',
@@ -65,7 +65,8 @@ self.addEventListener('fetch', (event) => {
   }
 
   event.respondWith((async () => {
-    const cached = await caches.match(request);
+    const own = /\.(?:html|js|webmanifest)$/.test(new URL(request.url).pathname) && !request.url.includes('/vendor/');
+    const cached = own ? null : await caches.match(request);
     if (cached) return cached;
     try {
       const response = await fetch(request);
@@ -75,6 +76,8 @@ self.addEventListener('fetch', (event) => {
       }
       return response;
     } catch {
+      const stale = await caches.match(request);
+      if (stale) return stale;
       return new Response('This local asset is not available offline.', {
         status: 503,
         headers: { 'Content-Type': 'text/plain; charset=utf-8' }

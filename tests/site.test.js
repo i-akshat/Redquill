@@ -61,7 +61,7 @@ test('offline cache contains only local app assets and excludes source entries',
   const worker = readFileSync(path.join(root, 'sw.js'), 'utf8');
   assert.match(worker, /request\.method !== 'GET'/);
   assert.match(worker, /new URL\(path, self\.registration\.scope\)/);
-  assert.match(worker, /const CACHE = 'redquill-static-v6'/);
+  assert.match(worker, /const CACHE = 'redquill-static-v7'/);
   assert.match(worker, /await cache\.put\(page, response\.clone\(\)\)/);
   assert.match(worker, /return \(await caches\.match\(page\)\) \|\| new Response/);
   assert.doesNotMatch(worker, /https?:\/\//);
@@ -104,7 +104,7 @@ test('the editorial sequence is restored without reviving a duplicate reviewer s
   assert.match(html, /class="credit-banner"/);
   assert.match(html, /id="mq"/);
   assert.doesNotMatch(html, /class="promo-banner"|Your next good catch|Hundreds of lines\. A few of them will hurt you/);
-  assert.match(html, /endTrigger:'#review'/);
+  assert.match(html, /\.to\(U\.m,\{value:1,duration:\.34,ease:'none'\},\.3\)/);
   assert.match(html, /gsap\.utils\.toArray\('\.card'\)/);
   assert.match(html, /trigger:story,start:'top top',end:'bottom bottom',scrub:\.65/);
   assert.match(html, /\[\.\.\.choices\.options\]\.filter\(option=>option\.value&&option\.value!=='Auto-detect'\)/);
@@ -118,6 +118,7 @@ test('the editorial sequence is restored without reviving a duplicate reviewer s
   assert.match(html, /chart\.setAttribute\('role','img'\)/);
   assert.match(html, /aria-valuemax',String\(peak\)/);
   assert.match(html, /Areas of attention/);
+  assert.match(html, /h\('div','severity-profile'\)/);
   assert.match(html, /Suggested edits/);
   assert.doesNotMatch(html, /Safe edits|r\.score|pattern score/);
   assert.match(html, /<option>C<\/option><option>C\+\+<\/option>/);
@@ -136,8 +137,25 @@ test('reduced motion keeps the full story and avoids creating a WebGL renderer',
   assert.match(html, /\.story\.is-pinned \.story-step\{position:relative[\s\S]*?visibility:visible!important/);
 });
 
-test('the browser keeps its native cursor without a competing custom cursor', () => {
-  assert.doesNotMatch(html, /id="cur"|#cur\s*\{|quickTo\(c,'x'/);
+test('the browser uses one quill cursor on precise pointers, with native fallback elsewhere', () => {
+  assert.equal((html.match(/q\.id='q'/g)||[]).length,1);
+  assert.match(html, /@media\(hover:hover\) and \(pointer:fine\)\{html\.qc,html\.qc \*\{cursor:none!important\}\}/);
+  assert.match(html, /@media\(prefers-reduced-motion:reduce\)\{#ink,#q\{display:none\}\}/);
+  assert.doesNotMatch(html, /id="cur"|quickTo\(c,'x'/);
+});
+
+test('the restored cinematic pass has loader recovery, saved themes, live ink and local margin notes', () => {
+  const sw = readFileSync(path.join(root, 'sw.js'), 'utf8');
+  assert.match(html, /id="pre" role="progressbar"/);
+  assert.match(html, /window\.LOAD=\{set:/);
+  assert.match(html, /9s watchdog: never trap the visitor/);
+  assert.match(html, /<canvas id="ink" aria-hidden="true"><\/canvas>/);
+  assert.match(html, /localStorage\.setItem\('rq-theme'/);
+  assert.match(html, /const NOTE=\['SQL injection'/);
+  assert.match(html, /class="story-meter"/);
+  assert.match(html, /startViewTransition/);
+  assert.match(html, /\['dragover','drop'\]\.forEach\(t=>addEventListener\(t,e=>\{if\(e\.dataTransfer/);
+  assert.match(sw, /const own = .*html\|js\|webmanifest/);
 });
 
 test('the app identity is Redquill in its metadata and reviewer engine', () => {
@@ -151,11 +169,11 @@ test('the app identity is Redquill in its metadata and reviewer engine', () => {
   assert.equal(manifest.short_name, 'Redquill');
   const pkg = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
   assert.equal(pkg.name, '@i-akshat/redquill');
-  assert.equal(pkg.version, '2.1.6');
+  assert.equal(pkg.version, '2.2.0');
   assert.equal(pkg.publishConfig.registry, 'https://npm.pkg.github.com');
   assert.equal(pkg.repository.url, 'https://github.com/i-akshat/Redquill.git');
   assert.match(readFileSync(path.join(root, 'review-engine.js'), 'utf8'), /root\.RedquillReview = api/);
-  assert.match(readFileSync(path.join(root, 'sw.js'), 'utf8'), /redquill-static-v6/);
+  assert.match(readFileSync(path.join(root, 'sw.js'), 'utf8'), /redquill-static-v7/);
   assert.match(readFileSync(path.join(root, 'scripts/build.ps1'), 'utf8'), /redquill-static\.zip/);
   assert.match(readFileSync(path.join(root, 'icon.svg'), 'utf8'), />R<\/text>/);
 });
