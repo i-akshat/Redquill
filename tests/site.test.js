@@ -61,7 +61,7 @@ test('offline cache contains only local app assets and excludes source entries',
   const worker = readFileSync(path.join(root, 'sw.js'), 'utf8');
   assert.match(worker, /request\.method !== 'GET'/);
   assert.match(worker, /new URL\(path, self\.registration\.scope\)/);
-  assert.match(worker, /const CACHE = 'redquill-static-v4'/);
+  assert.match(worker, /const CACHE = 'redquill-static-v5'/);
   assert.match(worker, /await cache\.put\(page, response\.clone\(\)\)/);
   assert.match(worker, /return \(await caches\.match\(page\)\) \|\| new Response/);
   assert.doesNotMatch(worker, /https?:\/\//);
@@ -113,6 +113,11 @@ test('the editorial sequence is restored without reviving a duplicate reviewer s
   assert.match(html, /known matches/);
   assert.match(html, /mark=h\('div','finding-count'\)/);
   assert.doesNotMatch(html, /id="arc"|strokeDashoffset:402|class="ring"/);
+  assert.match(html, /const LEVELS=\['critical','high','medium','low'\]/);
+  assert.match(html, /Finding distribution: no known patterns matched/);
+  assert.match(html, /chart\.setAttribute\('role','img'\)/);
+  assert.match(html, /aria-valuemax',String\(peak\)/);
+  assert.match(html, /Areas of attention/);
   assert.match(html, /Suggested edits/);
   assert.doesNotMatch(html, /Safe edits|r\.score|pattern score/);
   assert.match(html, /<option>C<\/option><option>C\+\+<\/option>/);
@@ -146,11 +151,11 @@ test('the app identity is Redquill in its metadata and reviewer engine', () => {
   assert.equal(manifest.short_name, 'Redquill');
   const pkg = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
   assert.equal(pkg.name, '@i-akshat/redquill');
-  assert.equal(pkg.version, '2.1.4');
+  assert.equal(pkg.version, '2.1.5');
   assert.equal(pkg.publishConfig.registry, 'https://npm.pkg.github.com');
   assert.equal(pkg.repository.url, 'https://github.com/i-akshat/Redquill.git');
   assert.match(readFileSync(path.join(root, 'review-engine.js'), 'utf8'), /root\.RedquillReview = api/);
-  assert.match(readFileSync(path.join(root, 'sw.js'), 'utf8'), /redquill-static-v4/);
+  assert.match(readFileSync(path.join(root, 'sw.js'), 'utf8'), /redquill-static-v5/);
   assert.match(readFileSync(path.join(root, 'scripts/build.ps1'), 'utf8'), /redquill-static\.zip/);
   assert.match(readFileSync(path.join(root, 'icon.svg'), 'utf8'), />R<\/text>/);
 });
