@@ -30,7 +30,7 @@ Run npm test, then npm run build. The build creates release/redquill-static.zip.
 
 ## GitHub releases and package
 
-Push a version tag matching `package.json`, such as `v2.1.1`, to run the release workflow. It runs the test suite, builds `release/redquill-static.zip`, attaches the ZIP and SHA-256 checksum to a GitHub Release, and publishes the same local-only files as [`@i-akshat/redquill`](https://github.com/users/i-akshat/packages/npm/package/redquill) to GitHub Packages. The package is linked to this public repository and is public.
+Push a version tag matching `package.json`, such as `v2.1.2`, to run the release workflow. It runs the test suite, builds `release/redquill-static.zip`, attaches the ZIP and SHA-256 checksum to a GitHub Release, and publishes the same local-only files as [`@i-akshat/redquill`](https://github.com/users/i-akshat/packages/npm/package/redquill) to GitHub Packages. The package is linked to this public repository and is public.
 
 GitHub Packages npm clients still need a token to install public packages. Add this to `.npmrc`:
 
@@ -39,7 +39,7 @@ GitHub Packages npm clients still need a token to install public packages. Add t
 //npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}
 ```
 
-Then download the package with `npm pack @i-akshat/redquill@2.1.1 --registry=https://npm.pkg.github.com` and extract the archive into the static hosting root.
+Then download the package with `npm pack @i-akshat/redquill@2.1.2 --registry=https://npm.pkg.github.com` and extract the archive into the static hosting root.
 
 Serve the site over HTTPS or localhost for offline installation and service worker support. Opening index.html directly as a file URL does not support browser modules.
 

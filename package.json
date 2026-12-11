@@ -1,6 +1,6 @@
 {
   "name": "@i-akshat/redquill",
-  "version": "2.1.1",
+  "version": "2.1.2",
   "description": "Redquill — a browser-only, offline-capable code review desk.",
   "repository": {
     "type": "git",

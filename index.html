@@ -223,6 +223,45 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:4px;padding:0 5px;ba
 @media(max-width:760px){.ta textarea{min-height:290px}.credit-banner{border-radius:20px}}
 @media(max-width:600px){.ft{grid-template-columns:1fr}.ft>#up{grid-column:1;grid-row:auto;justify-self:start}.motion-stack{grid-template-columns:1fr;gap:12px}.bar .sp{display:none}.credit-heading{font-size:clamp(36px,10.5vw,52px)}}
 @media(prefers-reduced-motion:reduce){.mq div{animation:none!important}}
+
+/* The restored index and pinned reading interlude */
+.language-index{padding-top:clamp(58px,9vw,120px);padding-bottom:clamp(74px,11vw,142px)}
+.index-inner{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:minmax(250px,.8fr) minmax(0,1.2fr);gap:clamp(32px,7vw,92px);align-items:center}
+.index-copy{position:relative;isolation:isolate;max-width:520px}
+.index-copy::before{content:"";position:absolute;z-index:-1;inset:-42px -54px;pointer-events:none;background:radial-gradient(ellipse closest-side,color-mix(in srgb,var(--bg) 82%,transparent) 34%,transparent 100%)}
+.index-copy .kicker{font-size:24px}
+.index-title{font:800 clamp(34px,5vw,62px)/.98 Fraunces,serif;letter-spacing:-.05em;margin:2px 0 14px;text-wrap:balance}
+.index-title em{font-weight:400;color:var(--red)}
+.index-copy p{max-width:430px;margin:0;color:var(--mute)}
+.language-chips{display:flex;flex-wrap:wrap;gap:10px 11px;align-content:center}
+.language-chip{font:500 13px 'JetBrains Mono',monospace;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:5px;padding:10px 15px;box-shadow:0 10px 22px -18px color-mix(in srgb,var(--ink) 70%,transparent);cursor:pointer;transition:transform .22s,background .22s,color .22s,border-color .22s}
+.language-chip:nth-child(3n){transform:rotate(.65deg)}
+.language-chip:nth-child(4n+1){transform:rotate(-.55deg)}
+.language-chip:hover{transform:translateY(-3px) rotate(0);background:var(--red);border-color:var(--red);color:#fff}
+.index-note{grid-column:2;margin:2px 0 0;color:var(--mute);font:500 10px 'JetBrains Mono',monospace;letter-spacing:.13em;text-transform:uppercase}
+.index-note b{color:var(--red);font-weight:500}
+.story{padding:clamp(32px,5vw,62px) 0}
+.story-frame{position:relative;isolation:isolate;max-width:1480px;margin:0 auto;min-height:360px;padding:clamp(34px,7vw,88px) clamp(24px,9vw,150px);display:flex;align-items:center;border-top:1px solid var(--line);border-bottom:1px solid var(--line);overflow:hidden}
+.story-frame::before{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;background:radial-gradient(ellipse at 70% 50%,color-mix(in srgb,var(--red) 7%,transparent),transparent 52%),linear-gradient(90deg,color-mix(in srgb,var(--paper) 36%,transparent),transparent 72%)}
+.story-copy{position:relative;width:min(720px,calc(100% - 28px));display:grid;gap:24px}
+.story-step{position:relative;max-width:650px;padding:0 0 22px;border-bottom:1px solid var(--line)}
+.story-step:last-child{padding-bottom:0;border-bottom:0}
+.story-step small{display:block;margin-bottom:10px;color:var(--red);font:500 10px 'JetBrains Mono',monospace;letter-spacing:.2em;text-transform:uppercase}
+.story-step h2{margin:0 0 10px;font:800 clamp(34px,6.2vw,82px)/.92 Fraunces,serif;letter-spacing:-.055em;text-wrap:balance}
+.story-step p{max-width:510px;margin:0;color:var(--mute);font-size:clamp(16px,1.9vw,20px)}
+.story-progress{display:none}
+.story.is-pinned{height:320vh;height:320svh;padding:0}
+.story.is-pinned .story-frame{position:sticky;top:0;height:100vh;height:100svh;min-height:520px;padding:0 clamp(24px,9vw,150px);border:0}
+.story.is-pinned .story-copy{display:block;min-height:clamp(280px,45vh,460px)}
+.story.is-pinned .story-step{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:0;border:0;opacity:0;visibility:hidden}
+.story.is-pinned .story-step:first-child{opacity:1;visibility:visible}
+.story.is-pinned .story-progress{position:absolute;right:clamp(18px,5vw,62px);top:50%;display:flex;align-items:center;gap:13px;transform:translateY(-50%);writing-mode:vertical-rl;color:var(--mute);font:500 10px 'JetBrains Mono',monospace;letter-spacing:.16em}
+.story-progress span{opacity:.65}
+.story-progress i{display:block;width:8px;height:8px;border:1px solid var(--mute);border-radius:50%;transition:background .25s,border-color .25s,transform .25s}
+.story-progress i.on{background:var(--red);border-color:var(--red);transform:scale(1.3)}
+@media(max-width:860px){.index-inner{grid-template-columns:1fr;gap:28px}.index-note{grid-column:1}.story-frame{padding-inline:clamp(24px,7vw,70px)}}
+@media(max-width:640px){.language-index{padding-top:60px;padding-bottom:82px}.language-chips{gap:8px}.language-chip{padding:9px 11px;font-size:12px}.story.is-pinned{height:290vh;height:290svh}.story.is-pinned .story-frame{min-height:460px;padding:0 26px}.story.is-pinned .story-copy{width:calc(100% - 26px);min-height:340px}.story.is-pinned .story-step h2{font-size:clamp(38px,10vw,64px)}.story.is-pinned .story-progress{right:14px;font-size:8px;gap:10px}}
+@media(prefers-reduced-motion:reduce){.story.is-pinned{height:auto;padding:32px 0}.story.is-pinned .story-frame{position:relative;top:auto;height:auto;min-height:0;padding:30px 24px}.story.is-pinned .story-copy{display:grid;min-height:0;gap:22px}.story.is-pinned .story-step{position:relative;inset:auto;display:block;padding:0 0 20px;border-bottom:1px solid var(--line);opacity:1!important;visibility:visible!important;transform:none!important}.story.is-pinned .story-progress{display:none}}
 </style>
 </head>
 <body>
@@ -258,6 +297,23 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:4px;padding:0 5px;ba
     <div class="sl"><i>7</i><code>  return ok</code></div>
   </div>
 </div></section>
+<section class="language-index" aria-labelledby="index-title">
+  <div class="index-inner">
+    <div class="index-copy"><span class="kicker">the index</span><h2 class="index-title" id="index-title">Many languages.<br><em>One quiet desk.</em></h2><p>Choose a language to set the review desk. Leave it on Auto-detect to let Redquill make a best effort from the code.</p></div>
+    <div class="language-chips" id="language-chips" role="group" aria-label="Choose a review language"></div>
+    <p class="index-note"><b id="language-count">13</b> languages available · select one to prepare a review</p>
+  </div>
+</section>
+<section class="story" id="story" aria-label="A short passage through the Redquill reading experience">
+  <div class="story-frame">
+    <div class="story-copy">
+      <article class="story-step"><small>01 / the whole page</small><h2>Before the mark, the whole page.</h2><p>A few lines only make sense in the context around them. Take in the shape of the sheet before you settle on a detail.</p></article>
+      <article class="story-step"><small>02 / the turn</small><h2>The margin follows the thought.</h2><p>As the pages move, red ink gives way to a clearer next step. Follow the line from the wider pattern to the place worth a closer read.</p></article>
+      <article class="story-step"><small>03 / the desk</small><h2>Then it is over to you.</h2><p>The page turns stop at the review desk. The observations are yours to weigh, and every change stays yours to make.</p></article>
+    </div>
+    <div class="story-progress" aria-hidden="true"><span>TURN THE PAGE</span><i class="on"></i><i></i><i></i></div>
+  </div>
+</section>
 <section id="review"><div class="wrap">
   <h2 class="t">Review code <span class="ann">locally.<svg viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M4 16C70 10 170 19 296 11"/></svg></span></h2>
   <p class="sub">Paste code or drop a supported file. Redquill checks it in this browser and does not send it anywhere. Limit: 40,000 characters or 10,000 lines.</p>
@@ -294,8 +350,14 @@ $('#rule-count').textContent=RedquillReview.ruleCount;
 const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const U={m:{value:0}},I={v:reduce?1:0};let lenis=null,tto;
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tto);tto=setTimeout(()=>t.classList.remove('on'),2200)};
-const goto=el=>lenis?lenis.scrollTo(el,{offset:-90}):el.scrollIntoView({behavior:'smooth',block:'center'});
+const goto=el=>lenis?lenis.scrollTo(el,{offset:-90}):el.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});
 $('#mq').textContent=('SECURITY  ·  CORRECTNESS  ·  PERFORMANCE  ·  READABILITY  ·  LOCAL FIRST  ·  JAVASCRIPT  ·  PYTHON  ·  C++  ·  SQL  ·  ').repeat(4);
+{const choices=$('#lang'),chips=$('#language-chips');
+ [...choices.options].filter(option=>option.value&&option.value!=='Auto-detect').forEach(option=>{
+   const chip=h('button','language-chip',option.textContent);chip.type='button';
+   chip.addEventListener('click',()=>{choices.value=option.value;toast(option.textContent+' selected');goto($('#review'));$('#lang').focus({preventScroll:true})});
+   chips.appendChild(chip)
+ });$('#language-count').textContent=chips.childElementCount}
 $('#th').onclick=()=>{const d=document.documentElement,dark=getComputedStyle(d).getPropertyValue('--bg').trim()==='#15110d';d.dataset.theme=dark?'light':'dark'};
 
 /* ---------- motion: Lenis + GSAP ScrollTrigger ---------- */
@@ -345,8 +407,19 @@ try{
     /* As the sample leads into the code desk, the 3D pages turn from marked to corrected. */
     gsap.to(U.m,{value:1,ease:'none',scrollTrigger:{trigger:'#specimen',start:'top 68%',endTrigger:'#review',end:'top 68%',scrub:.8}});
 
+    /* A pinned interlude gives the Three.js page turn three editorial beats. */
+    const story=$('#story'),steps=gsap.utils.toArray('.story-step'),dots=document.querySelectorAll('.story-progress i');
+    story.classList.add('is-pinned');
+    gsap.set(steps.slice(1),{autoAlpha:0,y:32});
+    gsap.timeline({scrollTrigger:{trigger:story,start:'top top',end:'bottom bottom',scrub:.65,invalidateOnRefresh:true,
+      onUpdate:self=>{const active=self.progress<.34?0:self.progress<.67?1:2;dots.forEach((dot,index)=>dot.classList.toggle('on',index===active))}}})
+      .to(steps[0],{autoAlpha:0,y:-28,duration:.16},.22)
+      .to(steps[1],{autoAlpha:1,y:0,duration:.16},.33)
+      .to(steps[1],{autoAlpha:0,y:-28,duration:.16},.59)
+      .to(steps[2],{autoAlpha:1,y:0,duration:.16},.69);
+
   }
-}catch(e){kill();showInk();I.v=1;lenis&&lenis.start()}
+}catch(e){const story=$('#story');if(story){story.classList.remove('is-pinned');story.querySelectorAll('.story-step').forEach(step=>{step.style.removeProperty('opacity');step.style.removeProperty('visibility');step.style.removeProperty('transform')})}kill();showInk();I.v=1;lenis&&lenis.start()}
 
 /* ---------- specimen: marks appear one by one ---------- */
 {const bads=[...document.querySelectorAll('.sl.bad')],all=()=>bads.forEach(e=>e.classList.add('on'));
@@ -359,7 +432,8 @@ try{
 
 /* ---------- 3D: pages that get corrected as you scroll ---------- */
 const W={p:0};   // overall scroll progress, scrubbed by ScrollTrigger
-try{
+if(reduce)$('#gl').remove();
+else try{
   const cv=$('#gl'),small=innerWidth<700,clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
   const R=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:!small,powerPreference:'high-performance'});
   R.setPixelRatio(Math.min(devicePixelRatio,small?1.5:2));

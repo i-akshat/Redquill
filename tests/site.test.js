@@ -59,16 +59,27 @@ test('deployment config has no serverless functions or API key setup', () => {
   assert.match(config, /publish = "."/);
 });
 
-test('the editorial interlude is restored while redundant review copy stays removed', () => {
+test('the editorial sequence is restored without reviving a duplicate reviewer section', () => {
   assert.match(html, /class="spec"/);
   assert.match(html, /id="specimen"/);
   assert.equal((html.match(/<section id="review">/g) || []).length, 1);
   assert.match(html, /class="cards"/);
+  assert.match(html, /class="language-index"/);
+  assert.match(html, /id="language-chips"/);
+  assert.match(html, /id="language-count"/);
+  assert.match(html, /\$\('#language-count'\)\.textContent=chips\.childElementCount/);
+  assert.match(html, /class="story" id="story"/);
+  assert.equal((html.match(/class="story-step"/g) || []).length, 3);
+  assert.match(html, /The margin follows the thought\./);
+  assert.match(html, /The observations are yours to weigh/);
   assert.match(html, /class="credit-banner"/);
   assert.match(html, /id="mq"/);
-  assert.doesNotMatch(html, /class="story"|id="story"|class="promo-banner"|Your next good catch/);
+  assert.doesNotMatch(html, /class="promo-banner"|Your next good catch|Hundreds of lines\. A few of them will hurt you/);
   assert.match(html, /endTrigger:'#review'/);
   assert.match(html, /gsap\.utils\.toArray\('\.card'\)/);
+  assert.match(html, /trigger:story,start:'top top',end:'bottom bottom',scrub:\.65/);
+  assert.match(html, /\[\.\.\.choices\.options\]\.filter\(option=>option\.value&&option\.value!=='Auto-detect'\)/);
+  assert.match(html, /choices\.value=option\.value/);
   assert.match(html, /Three\.js<\/span><span><small>Scroll choreography<\/small>GSAP ScrollTrigger/);
   assert.match(html, /known matches/);
   assert.doesNotMatch(html, /r\.score|pattern score/);
@@ -79,6 +90,13 @@ test('the editorial interlude is restored while redundant review copy stays remo
   assert.match(html, /MADE WITH CARE <span>BY AKSHAT VERMA<\/span>/);
   assert.match(html, /SECURITY  ·  CORRECTNESS  ·  PERFORMANCE/);
   assert.match(html, /const mq=\$\('#mq'\);mq\.style\.animation='none'/);
+});
+
+test('reduced motion keeps the full story and avoids creating a WebGL renderer', () => {
+  assert.match(html, /behavior:reduce\?'auto':'smooth'/);
+  assert.match(html, /if\(reduce\)\$\('#gl'\)\.remove\(\)/);
+  assert.match(html, /prefers-reduced-motion:reduce\)\{\.story\.is-pinned\{height:auto/);
+  assert.match(html, /\.story\.is-pinned \.story-step\{position:relative[\s\S]*?visibility:visible!important/);
 });
 
 test('the browser keeps its native cursor without a competing custom cursor', () => {
@@ -96,7 +114,7 @@ test('the app identity is Redquill in its metadata and reviewer engine', () => {
   assert.equal(manifest.short_name, 'Redquill');
   const pkg = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
   assert.equal(pkg.name, '@i-akshat/redquill');
-  assert.equal(pkg.version, '2.1.1');
+  assert.equal(pkg.version, '2.1.2');
   assert.equal(pkg.publishConfig.registry, 'https://npm.pkg.github.com');
   assert.equal(pkg.repository.url, 'https://github.com/i-akshat/Redquill.git');
   assert.match(readFileSync(path.join(root, 'review-engine.js'), 'utf8'), /root\.RedquillReview = api/);
