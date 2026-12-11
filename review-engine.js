@@ -21,7 +21,7 @@
     { pattern: /\b(?:console\.(?:log|debug)|print)\s*\(/, severity: 'low', category: 'quality', title: 'Debug output', why: 'Temporary output can expose data or clutter production logs.', fix: 'Remove it or send useful, redacted events through the application logger.' },
     { pattern: /\b(?:TODO|FIXME|HACK|XXX)\b/i, severity: 'low', category: 'maintainability', title: 'Unfinished marker', why: 'This marker points to work that may not have an owner or a completion check.', fix: 'Resolve it or track it in the project issue list.' },
     { pattern: /\bverify\s*=\s*False|rejectUnauthorized\s*:\s*false|InsecureSkipVerify\s*:\s*true|NODE_TLS_REJECT_UNAUTHORIZED\s*=\s*['"]?0|_create_unverified_context\s*\(/i, severity: 'high', category: 'security', title: 'TLS verification disabled', why: 'Without certificate checks, a connection can be intercepted without detection.', fix: 'Restore certificate verification and configure the correct certificate authority.' },
-    { pattern: /\b(?:gets|strcpy|strcat)\s*\(/, severity: 'high', category: 'security', title: 'Unbounded C string operation', why: 'This operation does not know the destination buffer size and can write past it.', fix: 'Use a bounded API and pass the destination buffer length.', languages: ['c'] },
+    { pattern: /\b(?:gets|strcpy|strcat|sprintf|vsprintf)\s*\(|\bscanf\s*\(\s*["'][^"']*%(?![0-9*])l?(?:s|\[[^\]]+\])/i, severity: 'high', category: 'security', title: 'Unbounded C string operation', why: 'This operation does not know the destination buffer size and can write past it.', fix: 'Use a bounded API and pass the destination buffer length.', languages: ['c'] },
     { pattern: /\b(?:debug\s*=\s*True|DEBUG\s*=\s*True)/, severity: 'medium', category: 'security', title: 'Debug mode enabled', why: 'Debug mode can expose stack traces, internal state or an interactive console.', fix: 'Set debug mode from a development-only configuration.', languages: ['python'] },
     { pattern: /Math\.random\s*\([^)]*\)[^;\n]*(?:token|key|id|secret|pass)|(token|key|secret)[^;\n]*Math\.random\s*\(/i, severity: 'medium', category: 'security', title: 'Predictable secret generation', why: 'Math.random is not designed to generate values that must be hard to guess.', fix: 'Use crypto.getRandomValues or the platform’s cryptographic random API.', languages: ['javascript', 'typescript'] },
     { pattern: /\bchmod\s+(?:-R\s+)?777\b|\b0o?777\b/, severity: 'medium', category: 'security', title: 'World-writable permissions', why: 'These permissions let every local user modify the file or directory.', fix: 'Grant only the read and write permissions the application needs.' },
@@ -35,6 +35,24 @@
     { pattern: /\b(?:assert\s+False|throw\s+new\s+Error\s*\(\s*['"]TODO)/i, severity: 'medium', category: 'correctness', title: 'Placeholder failure path', why: 'This path deliberately fails and may still be reachable in a real run.', fix: 'Implement the behavior or return an explicit unsupported result.' }
   ];
 
+  const LANGUAGE_RULES = [
+    { pattern: /\bObjectInputStream\b[\s\S]{0,240}?\breadObject\s*\(/, severity: 'high', category: 'security', title: 'Java native deserialization', why: 'ObjectInputStream can construct object graphs before application validation; untrusted serialized bytes can trigger unsafe gadget behavior.', fix: 'Avoid native Java deserialization for untrusted data. Prefer a constrained format such as JSON and validate its schema.', languages: ['java'] },
+    { pattern: /\b\w+\s*==\s*["'][^"']*["']|["'][^"']*["']\s*==\s*\w+\b/, severity: 'medium', category: 'correctness', title: 'Java string may be compared by identity', why: 'The == operator compares object references in Java; two equal strings may be different objects.', fix: 'Use String.equals, and handle null explicitly if either value can be null.', languages: ['java'] },
+    { pattern: /\bexec\.Command\s*\(\s*["'](?:sh|bash)["']\s*,\s*["']-c["']/, severity: 'high', category: 'security', title: 'Go launches a shell command string', why: 'Passing a constructed string through sh -c or bash -c can let shell metacharacters change the command.', fix: 'Call the executable directly with separate arguments and validate any user-controlled values.', languages: ['go'] },
+    { pattern: /\bunserialize\s*\(\s*\$_(?:GET|POST|REQUEST|COOKIE)\b/i, severity: 'high', category: 'security', title: 'PHP deserializes request data', why: 'Untrusted serialized PHP objects can invoke magic methods and create object-injection paths.', fix: 'Use JSON for request data, or explicitly disable object creation when decoding legacy serialized input.', languages: ['php'] },
+    { pattern: /(?<![=!<>])==(?!=)|(?<![=!<>])!=(?!=)/, severity: 'medium', category: 'correctness', title: 'PHP loose comparison can coerce types', why: 'PHP can compare values after type conversion, so strings and numbers may compare equal unexpectedly.', fix: 'Use strict comparison (=== or !==) when the types should match as well as the values.', languages: ['php'] },
+    { pattern: /\bEXECUTE\s+IMMEDIATE\b|\bEXEC\s*\(\s*@\w+\s*\)/i, severity: 'high', category: 'security', title: 'SQL executes a dynamic statement', why: 'Dynamically assembled SQL can treat input as executable syntax instead of a value.', fix: 'Use bound parameters for values, and avoid concatenating input into executable SQL text.', languages: ['sql'] },
+    { pattern: /\b(?:UPDATE\s+\w+\s+SET|DELETE\s+FROM\s+\w+)\b(?![^\n]*\bWHERE\b)/i, severity: 'high', category: 'correctness', title: 'SQL changes rows without a visible filter', why: 'An UPDATE or DELETE without a WHERE clause can change every row in the table.', fix: 'Add and verify a selective WHERE clause, then review the affected row count before committing.', languages: ['sql'] },
+    { pattern: /\bMarshal\.load\s*\(|\bYAML\.unsafe_load(?:_file)?\s*\(/, severity: 'high', category: 'security', title: 'Ruby loads unsafe serialized objects', why: 'These loaders can construct arbitrary object graphs from untrusted serialized data.', fix: 'Use JSON or a safe YAML loader for untrusted input and validate the resulting structure.', languages: ['ruby'] },
+    { pattern: /\b(?:system|exec|spawn|popen)\s*(?:\(\s*)?["'][^"']*#\{[^}]*\b(?:params|request|input|user|ARGV)\b/i, severity: 'high', category: 'security', title: 'Ruby interpolates input into a shell command', why: 'Interpolated request or user data can become shell syntax when passed to a command runner.', fix: 'Pass the executable and each argument separately; avoid a shell and validate each value.', languages: ['ruby'] },
+    { pattern: /\.unwrap\s*\(\s*\)/, severity: 'medium', category: 'correctness', title: 'Rust unwrap can panic', why: 'If this Result or Option is empty or an error, unwrap stops the current thread or program with a panic.', fix: 'Propagate the error with ?, or handle the error explicitly when recovery is possible.', languages: ['rust'] },
+    { pattern: /\bCommand::new\s*\(\s*["'](?:sh|bash)["']\s*\)[\s\S]{0,120}?\.arg\s*\(\s*["']-c["']\s*\)/, severity: 'high', category: 'security', title: 'Rust launches a shell command string', why: 'A shell parses the following command text, so untrusted values can alter which commands run.', fix: 'Invoke the intended executable directly and pass validated values as separate arguments.', languages: ['rust'] },
+    { pattern: /\b(?:BinaryFormatter|SoapFormatter)\b[\s\S]{0,200}?\.(?:Deserialize|DeserializeMethodResponse)\s*\(/, severity: 'critical', category: 'security', title: 'C# uses an unsafe object formatter', why: 'Legacy object formatters can instantiate attacker-controlled types while deserializing untrusted data.', fix: 'Replace the formatter with a constrained serializer such as System.Text.Json and validate the input.', languages: ['csharp'] },
+    { pattern: /ServerCertificateCustomValidationCallback\s*=\s*[^;\n]*=>\s*true/, severity: 'high', category: 'security', title: 'C# accepts every TLS certificate', why: 'Accepting any server certificate removes the identity check that protects the connection from interception.', fix: 'Remove the permissive callback and validate the server certificate chain and expected hostname.', languages: ['csharp'] },
+    { pattern: /\brm\s+-[^\n]*\s+\$(?:[A-Za-z_]\w*|\{[A-Za-z_]\w*\})(?![A-Za-z0-9_}])/, severity: 'high', category: 'security', title: 'Shell removal uses an unquoted variable', why: 'Word splitting and glob expansion can make rm target more paths than the variable was meant to name.', fix: 'Quote the variable and validate the resolved path before a destructive operation.', languages: ['shell'] },
+    { pattern: /\b(?:curl|wget)\b[^\n|]*\|\s*(?:sudo\s+)?(?:sh|bash)\b/, severity: 'high', category: 'security', title: 'Shell pipes downloaded content into execution', why: 'This executes remote content immediately without a review or integrity check.', fix: 'Download to a file, inspect it, verify its source and checksum, then run it deliberately.', languages: ['shell'] }
+  ];
+
   const CPP_RULES = [
     { pattern: /^\s*using\s+namespace\s+[\w:]+\s*$/m, severity: 'high', category: 'correctness', title: 'Missing semicolon after using directive', why: 'A C++ using directive must end with a semicolon, otherwise compilation stops here.', fix: 'Add a semicolon after the namespace name.', languages: ['cpp'] },
     { pattern: /^\s*(?:(?:const|volatile|unsigned|signed|long|short|static|constexpr)\s+)*(?:(?:std::)?(?:string|bool|char|int|float|double)|[A-Za-z_]\w*(?:::\w+)*)\s*(?:[*&]+\s*)?\s+[A-Za-z_]\w*(?:\s*=\s*[^;{}]+)?\s*$/m, severity: 'high', category: 'correctness', title: 'Possible missing semicolon on declaration', why: 'This looks like a C++ variable declaration without its required terminating semicolon.', fix: 'Add a semicolon, then compile to confirm the declaration is valid.', languages: ['cpp'] },
@@ -45,7 +63,7 @@
     { pattern: /\bfor\s*\(\s*auto\s+(\w+)\s*=\s*(\w+)\.begin\(\)\s*;(?:(?:[^()]|\([^()]*\))*)\s*;\s*\+\+\1\s*\)[\s\S]{0,600}?\b\2\.erase\(\s*\1\s*\)/, severity: 'high', category: 'correctness', title: 'Iterator used after erase', why: 'Erasing a vector element invalidates that iterator; the loop then increments an invalid iterator.', fix: 'Assign the iterator returned by erase and do not increment it again for that iteration.', languages: ['cpp'] },
     { pattern: /\b(?:int|double|float|char)\s*\*\s*(\w+)\s*;[\s\S]{0,300}?\*\s*\1\s*=/, severity: 'high', category: 'correctness', title: 'Pointer may be used before initialization', why: 'This pointer declaration has no initial value before it is dereferenced.', fix: 'Initialize the pointer to a valid object, or use a value type or smart pointer.', languages: ['cpp'] },
   ];
-  const LANGUAGE_NAMES = { cpp: 'C++', c: 'C', javascript: 'JavaScript', typescript: 'TypeScript', python: 'Python' };
+  const LANGUAGE_NAMES = { cpp: 'C++', c: 'C', javascript: 'JavaScript', typescript: 'TypeScript', python: 'Python', java: 'Java', go: 'Go', php: 'PHP', sql: 'SQL', ruby: 'Ruby', rust: 'Rust', csharp: 'C#', shell: 'Shell' };
 
   const ALIASES = new Map([
     ['js', 'javascript'], ['javascript', 'javascript'], ['jsx', 'javascript'],
@@ -63,7 +81,15 @@
   }
 
   function detectLanguage(code) {
-    if (/^\s*(?:from\s+\w+\s+import|import\s+(?:sqlite3|hashlib|pickle|os)\b|def\s+\w+\s*\()/m.test(code)) return 'python';
+    if (/^\s*(?:from\s+[\w.]+\s+import\b|import\s+[\w.]+(?:\s+as\s+\w+)?\s*$|def\s+\w+\s*\([^)]*\)\s*:\s*(?:#.*)?$|class\s+\w+(?:\([^)]*\))?\s*:\s*(?:#.*)?$)/m.test(code)) return 'python';
+    if (/^\s*<\?php\b|^\s*\$_(?:GET|POST|REQUEST|COOKIE)\b/m.test(code)) return 'php';
+    if (/^\s*(?:SELECT|INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM|CREATE\s+(?:TABLE|VIEW|INDEX)|ALTER\s+TABLE|WITH\s+\w+\s+AS|EXECUTE\s+IMMEDIATE)\b/im.test(code)) return 'sql';
+    if (/^\s*#!.*\b(?:ba|z|k)?sh\b/m.test(code) || /^\s*set\s+-o\s+(?:pipefail|nounset)\b/m.test(code)) return 'shell';
+    if (/^\s*use\s+(?:std|crate)::|\bfn\s+main\s*\(|\bprintln!\s*\(/m.test(code)) return 'rust';
+    if (/^\s*package\s+\w+|\bfunc\s+main\s*\(|:=/m.test(code)) return 'go';
+    if (/^\s*using\s+System(?:\.\w+)*\s*;|\bConsole\.(?:Write|Read)\w*\s*\(|\bstatic\s+void\s+Main\s*\(/m.test(code)) return 'csharp';
+    if (/^\s*import\s+java\.|\bpublic\s+(?:final\s+)?class\s+\w+|\bSystem\.out\.print(?:ln)?\s*\(|\bpublic\s+static\s+void\s+main\s*\(\s*String\s*\[/m.test(code)) return 'java';
+    if (/^\s*require\s*['"]|^\s*puts\s+|\bdef\s+\w+\s*\n[\s\S]*^\s*end\s*$/m.test(code)) return 'ruby';
     if (/^\s*#\s*include\s*[<"](?:iostream|string|vector|memory|map|set|array|algorithm|utility)\b/m.test(code) || /\bstd::[A-Za-z_]\w*|\btemplate\s*<\s*(?:typename|class)\b|\busing\s+namespace\s+std\b|\bclass\s+\w+\s*[:{]/.test(code)) return 'cpp';
     if (/^\s*#\s*include\s*[<"](?:stdio\.h|stdlib\.h|string\.h|stdint\.h|stdbool\.h)\s*[>"]/m.test(code) || /\bint\s+main\s*\(/.test(code)) return 'c';
     if (/\binterface\s+\w+|\btype\s+\w+\s*=|:\s*(?:string|number|boolean)\b/.test(code)) return 'typescript';
@@ -277,7 +303,8 @@
   function isCommentOnly(line, language) {
     const text = line.trimStart();
     if (!text) return false;
-    if (['python', 'shell'].includes(language)) return text.startsWith('#');
+    if (['python', 'shell', 'ruby'].includes(language)) return text.startsWith('#');
+    if (language === 'php' && text.startsWith('#') && !text.startsWith('#[')) return true;
     if (language === 'sql') return text.startsWith('--') || text.startsWith('/*');
     return text.startsWith('//') || text.startsWith('/*') || text.startsWith('*');
   }
@@ -386,7 +413,8 @@
       return Math.max(1, low);
     };
 
-    const rules = language === 'cpp' ? RULES.concat(CPP_RULES) : RULES;
+    const rules = RULES.concat(LANGUAGE_RULES.filter((rule) => rule.languages.includes(language)));
+    if (language === 'cpp') rules.push(...CPP_RULES);
     const activeRules = rules.filter((rule) => !rule.languages || (language && (rule.languages.includes(language) || (language === 'cpp' && rule.languages.includes('c')))));
     for (const rule of activeRules) {
       const flags = [...new Set((rule.pattern.flags.replace(/[gy]/g, '') + 'g').split(''))].join('');
@@ -433,7 +461,7 @@
     };
   }
 
-  const api = Object.freeze({ review, ruleCount: RULES.length + CPP_RULES.length + CPP_DIAGNOSTIC_COUNT + 1, maxChars: MAX_CHARS, maxLines: MAX_LINES, maxFindings: MAX_FINDINGS });
+  const api = Object.freeze({ review, ruleCount: RULES.length + LANGUAGE_RULES.length + CPP_RULES.length + CPP_DIAGNOSTIC_COUNT + 1, maxChars: MAX_CHARS, maxLines: MAX_LINES, maxFindings: MAX_FINDINGS });
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.RedquillReview = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

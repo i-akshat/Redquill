@@ -4,8 +4,8 @@ const path = require('node:path');
 const test = require('node:test');
 const review = require('../review-engine.js');
 
-test('ships more than twenty deterministic local pattern checks', () => {
-  assert.ok(review.ruleCount >= 24);
+test('ships broad deterministic local pattern coverage', () => {
+  assert.ok(review.ruleCount >= 58);
   assert.equal(review.maxChars, 40000);
   const first = review.review('const answer = eval(input);', 'JavaScript');
   const second = review.review('const answer = eval(input);', 'JavaScript');
@@ -202,6 +202,55 @@ test('distinguishes basic C and C++ during auto-detection', () => {
   const cpp = review.review('#include <string>\nint main() { return 0; }', 'Auto-detect');
   assert.equal(c.language, 'c');
   assert.equal(cpp.language, 'cpp');
+});
+
+test('finds a targeted risky pattern in all thirteen supported languages', () => {
+  const cases = [
+    { language: 'JavaScript', detected: 'javascript', risky: 'const value = eval(input);', safe: 'const value = JSON.parse(input);', title: 'Dynamic code execution' },
+    { language: 'TypeScript', detected: 'typescript', risky: 'const input: string = source; eval(input);', safe: 'const input: string = source; JSON.parse(input);', title: 'Dynamic code execution' },
+    { language: 'Python', detected: 'python', risky: 'import pickle\nvalue = pickle.loads(data)', safe: 'import json\nvalue = json.loads(data)', title: 'Unsafe deserialization' },
+    { language: 'Java', detected: 'java', risky: 'import java.io.ObjectInputStream;\nObjectInputStream stream = source;\nObject value = stream.readObject();', safe: 'import java.io.DataInputStream;\nDataInputStream stream = source;\nint value = stream.readInt();', title: 'Java native deserialization' },
+    { language: 'C', detected: 'c', risky: '#include <stdio.h>\nint main() { char name[8]; scanf("%s", name); }', safe: '#include <stdio.h>\nint main() { char name[8]; fgets(name, sizeof name, stdin); }', title: 'Unbounded C string operation' },
+    { language: 'C++', detected: 'cpp', risky: '#include <vector>\nint* values = new int[3];\ndelete values;', safe: '#include <vector>\nstd::vector<int> values(3);', title: 'Array allocation uses scalar delete' },
+    { language: 'Go', detected: 'go', risky: 'package main\nexec.Command("sh", "-c", userCommand)', safe: 'package main\nexec.Command("tool", "--", userValue)', title: 'Go launches a shell command string' },
+    { language: 'PHP', detected: 'php', risky: '<?php\n$value = unserialize($_POST["data"]);', safe: '<?php\n$value = json_decode($_POST["data"], true);', title: 'PHP deserializes request data' },
+    { language: 'SQL', detected: 'sql', risky: 'EXECUTE IMMEDIATE user_statement;', safe: 'SELECT id FROM users WHERE id = ?;', title: 'SQL executes a dynamic statement' },
+    { language: 'Ruby', detected: 'ruby', risky: "require 'yaml'\nvalue = YAML.unsafe_load(data)", safe: "require 'json'\nvalue = JSON.parse(data)", title: 'Ruby loads unsafe serialized objects' },
+    { language: 'Rust', detected: 'rust', risky: 'fn main() { let value = result.unwrap(); }', safe: 'fn main() { let value = result?; }', title: 'Rust unwrap can panic' },
+    { language: 'C#', detected: 'csharp', risky: 'using System.Runtime.Serialization.Formatters.Binary;\nBinaryFormatter formatter = new BinaryFormatter();\nformatter.Deserialize(stream);', safe: 'using System.Text.Json;\nJsonSerializer.Deserialize<Payload>(stream);', title: 'C# uses an unsafe object formatter' },
+    { language: 'Shell', detected: 'shell', risky: '#!/bin/sh\nrm -rf $TARGET', safe: '#!/bin/sh\nrm -rf "$TARGET"', title: 'Shell removal uses an unquoted variable' }
+  ];
+
+  assert.equal(cases.length, 13);
+  for (const fixture of cases) {
+    const risky = review.review(fixture.risky, 'Auto-detect');
+    const safe = review.review(fixture.safe, fixture.language);
+    assert.equal(risky.language, fixture.detected, `auto-detection failed for ${fixture.language}`);
+    assert.ok(risky.issues.some((entry) => entry.title === fixture.title), `missed ${fixture.title}`);
+    assert.ok(!safe.issues.some((entry) => entry.title === fixture.title), `flagged the safe ${fixture.language} example`);
+  }
+});
+
+test('flags Java identity comparison, SQL without a filter, Ruby shell interpolation, Rust shell use, and permissive C# TLS', () => {
+  const cases = [
+    ['Java', 'String name = input; if (name == "admin") {}', 'Java string may be compared by identity'],
+    ['SQL', 'DELETE FROM sessions;', 'SQL changes rows without a visible filter'],
+    ['Ruby', 'system("echo #{params[:name]}")', 'Ruby interpolates input into a shell command'],
+    ['Rust', 'Command::new("sh").arg("-c").arg(user_input);', 'Rust launches a shell command string'],
+    ['C#', 'handler.ServerCertificateCustomValidationCallback = (message, cert, chain, errors) => true;', 'C# accepts every TLS certificate']
+  ];
+  for (const [language, source, title] of cases) {
+    assert.ok(review.review(source, language).issues.some((entry) => entry.title === title), `missed ${title}`);
+  }
+  assert.ok(!review.review('DELETE FROM sessions WHERE expires_at < CURRENT_TIMESTAMP;', 'SQL').issues.some((entry) => entry.title === 'SQL changes rows without a visible filter'));
+  assert.ok(!review.review('system("echo #{safe_value}")', 'Ruby').issues.some((entry) => entry.title === 'Ruby interpolates input into a shell command'));
+});
+
+test('C string checks allow bounded scanf input and bounded formatting APIs', () => {
+  const safe = review.review('#include <stdio.h>\nscanf("%7s", name);\nsnprintf(name, sizeof name, "%s", value);', 'C');
+  assert.ok(!safe.issues.some((entry) => entry.title === 'Unbounded C string operation'));
+  const unsafe = review.review('#include <stdio.h>\nscanf("%s", name);\nstrcpy(name, value);', 'C');
+  assert.ok(unsafe.issues.some((entry) => entry.title === 'Unbounded C string operation'));
 });
 
 test('rejects oversized input before scanning or rendering it', () => {
