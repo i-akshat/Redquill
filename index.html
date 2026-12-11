@@ -279,6 +279,30 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:4px;padding:0 5px;ba
 @media(max-width:860px){.index-inner{grid-template-columns:1fr;gap:28px}.index-note{grid-column:1}.story-frame{padding-inline:clamp(24px,7vw,70px)}}
 @media(max-width:640px){.language-index{padding-top:60px;padding-bottom:82px}.language-chips{gap:8px}.language-chip{padding:9px 11px;font-size:12px}.story.is-pinned{height:290vh;height:290svh}.story.is-pinned .story-frame{min-height:460px;padding:0 26px}.story.is-pinned .story-copy{width:calc(100% - 26px);min-height:340px}.story.is-pinned .story-step h2{font-size:clamp(38px,10vw,64px)}.story.is-pinned .story-progress{right:14px;font-size:8px;gap:10px}}
 @media(prefers-reduced-motion:reduce){.story.is-pinned{height:auto;padding:32px 0}.story.is-pinned .story-frame{position:relative;top:auto;height:auto;min-height:0;padding:30px 24px}.story.is-pinned .story-copy{display:grid;min-height:0;gap:22px}.story.is-pinned .story-step{position:relative;inset:auto;display:block;padding:0 0 20px;border-bottom:1px solid var(--line);opacity:1!important;visibility:visible!important;transform:none!important}.story.is-pinned .story-progress{display:none}}
+
+/* Finishing details: quieter surfaces, stronger focus, and room to read. */
+:root{--measure:1180px;--focus:color-mix(in srgb,var(--red) 68%,var(--ink))}
+::focus-visible{outline:2px solid var(--focus)!important;outline-offset:4px!important;border-radius:4px}
+.hero{max-width:calc(var(--measure) + var(--mx));padding-right:clamp(18px,5vw,56px)}
+.hero .kicker{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.hero .kicker::before{content:"";width:34px;height:1px;background:var(--red);transform:rotate(-2deg)}
+.proof{gap:10px 22px;padding-top:14px;border-top:1px solid var(--line);max-width:790px}
+.proof li{display:flex;align-items:center}
+#review{position:relative}
+#review::before{content:"";position:absolute;top:0;left:calc(var(--mx) + clamp(14px,2.5vw,34px));right:clamp(18px,5vw,56px);height:1px;background:linear-gradient(90deg,var(--red),color-mix(in srgb,var(--line) 80%,transparent) 30%,transparent)}
+.desk{border-color:color-mix(in srgb,var(--ink) 20%,var(--line));background:linear-gradient(145deg,color-mix(in srgb,var(--paper) 97%,white),var(--paper) 65%,color-mix(in srgb,var(--bg) 45%,var(--paper)));}
+.bar{padding-bottom:12px;border-bottom:1px solid var(--line)}
+.bar select,.bar .btn{border-radius:999px}
+.bar select:hover,.bar select:focus-visible{border-color:var(--red)}
+textarea{caret-color:var(--red);transition:border-color .2s,box-shadow .2s}
+textarea:focus{border-color:color-mix(in srgb,var(--red) 65%,var(--line));box-shadow:0 0 0 4px color-mix(in srgb,var(--red) 9%,transparent)}
+.issue{transition:transform .24s cubic-bezier(.2,.8,.2,1),border-color .24s,box-shadow .24s}
+.issue:focus-visible{transform:translateX(3px);box-shadow:0 10px 28px -22px var(--ink)}
+.tabs .btn{transition:transform .2s,background .2s,color .2s,border-color .2s}
+.tabs .btn:hover{transform:translateY(-2px)}
+.story-frame{border-color:color-mix(in srgb,var(--red) 16%,var(--line))}
+@media(max-width:640px){.hero{padding-right:18px}.proof{gap:8px 14px}.proof li{font-size:11px}.bar{padding-bottom:10px}.desk{padding:14px}}
+@media(prefers-reduced-motion:reduce){.issue,.tabs .btn,textarea{transition:none}}
 </style>
 </head>
 <body>
