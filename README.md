@@ -2,6 +2,8 @@
 
 A privacy-first, browser-only code review by Akshat Verma, with a warm paper-and-ink interface. Redquill highlights common risky patterns, explains each match, and offers a conservative safe-edits view.
 
+**Live app:** <https://redquilll.netlify.app/>
+
 **The app has no review API, serverless function, account or analytics. Source code stays in the browser and is not saved.** The Three.js scene, GSAP ScrollTrigger, Lenis, fonts, paper textures and review rules are shipped locally. After the first visit on HTTPS or localhost, the service worker caches the site shell for offline use.
 
 ## What it does
