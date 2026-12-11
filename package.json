@@ -27,7 +27,7 @@
   "scripts": {
     "build": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build.ps1",
     "dev": "node scripts/serve.mjs",
-    "test": "node --test"
+    "test": "node --test tests/review-engine.test.js tests/serve.test.js tests/site.test.js"
   },
   "engines": {
     "node": ">=20"
