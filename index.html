@@ -5,7 +5,7 @@
 <title>Redquill — your code, annotated</title>
 <meta name="description" content="Redquill is a private, browser-only code review. It checks local patterns and annotates results without uploading your source.">
 <meta name="author" content="Akshat Verma">
-<meta property="og:title" content="Redquill — your code, annotated"><meta property="og:description" content="A private first read for your code. No API, account or upload."><meta property="og:type" content="website"><meta name="theme-color" content="#f1e1c3"><meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Redquill — your code, annotated"><meta property="og:description" content="A private first read for your code. No server, account or source sent off device."><meta property="og:type" content="website"><meta name="theme-color" content="#f1e1c3"><meta name="color-scheme" content="light dark">
 <link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="manifest" href="./manifest.webmanifest">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
@@ -89,9 +89,12 @@ textarea:focus,select:focus{outline:2px solid var(--red);outline-offset:1px}
 #msg{font:700 24px Caveat,cursive;color:var(--red);min-height:34px;margin:10px 2px 0}
 #out{margin-top:40px}
 .top{display:grid;grid-template-columns:auto 1fr;gap:30px;align-items:center;margin-bottom:26px}
-.ring{position:relative;width:170px;height:170px}
-.ring svg{transform:rotate(-90deg)}
-.ring b{position:absolute;inset:0;display:grid;place-items:center;font:800 54px Fraunces,serif;letter-spacing:-.04em}
+.finding-count{position:relative;display:grid;align-content:center;justify-items:center;gap:1px;width:170px;height:170px;border:1px solid var(--line);border-radius:50%;background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--paper) 48%,var(--red) 5%),transparent 72%)}
+.finding-count::before,.finding-count::after{content:"";position:absolute;inset:9px;border:1px solid color-mix(in srgb,var(--red) 28%,var(--line));border-radius:50%;pointer-events:none}
+.finding-count::after{inset:15px;border-style:dashed;opacity:.55}
+.finding-count b{z-index:1;font:800 54px/.95 Fraunces,serif;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.count-overline,.count-label{z-index:1;font:500 9px/1.4 'JetBrains Mono',monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+.count-label{color:var(--red);font-size:10px;font-weight:700}
 .sum{font-size:21px;margin:0 0 16px}
 .cats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 20px}
 .cat{font:500 12px 'JetBrains Mono',monospace;color:var(--mute)}
@@ -203,8 +206,6 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:4px;padding:0 5px;ba
 .desk{background-image:linear-gradient(var(--paper),var(--paper))}
 .issue{position:relative}
 .issue.first::after{content:"fix this first";position:absolute;top:-13px;right:16px;font:700 20px Caveat,cursive;background:var(--red);color:#fff;padding:0 12px;border-radius:4px;transform:rotate(2deg)}
-.ring .grade{position:absolute;left:0;right:0;bottom:32px;text-align:center;font:700 18px Caveat,cursive}
-.ring circle#arc{filter:drop-shadow(0 0 6px currentColor)}
 /* toast */
 #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,30px);opacity:0;background:var(--ink);color:var(--bg);font:500 13px 'JetBrains Mono',monospace;padding:10px 18px;border-radius:999px;z-index:95;pointer-events:none;transition:opacity .35s,transform .35s}
 #toast.on{opacity:1;transform:translate(-50%,0)}
@@ -277,13 +278,13 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:4px;padding:0 5px;ba
   <h1><span class="l"><span>Every line,</span></span><span class="l"><span><em class="ann">annotated.<svg viewBox="0 0 520 120" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M14 66C8 26 140 6 272 8c150 2 244 28 238 64-6 38-150 46-264 42C118 112 4 102 14 58"/></svg></em></span></span></h1>
   <p class="lede">Paste code or drop a file. Redquill checks it here, marks common risky patterns, and shows where to look next. Your source stays in this browser.</p>
   <div class="hero-actions"><a class="btn" href="#review">Review code</a><a class="btn ghost" href="#specimen">See an example</a></div>
-  <ul class="proof"><li><b id="rule-count">45</b> local checks</li><li>no API or upload</li><li>works offline after first visit</li></ul>
+  <ul class="proof"><li><b id="rule-count">46</b> local pattern checks across languages</li><li>no API; files stay on device</li><li>works offline after first visit</li></ul>
   <span class="cue">scroll</span>
 </section>
 <section aria-label="What Redquill does"><div class="cards">
   <article class="card"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><circle cx="14" cy="14" r="8"/><path d="M20 20l8 8"/></svg><b>01</b><h2>A useful first pass.</h2><p>Local checks flag known risky patterns across security, correctness, performance and maintainability. Each note points to a line and explains what to inspect.</p></article>
   <article class="card"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 6h22v15H14l-6 5v-5H5z"/></svg><b>02</b><h2>Every note explains why.</h2><p>See the location, severity, risk and a concrete next step. Filter findings and jump straight to the marked code.</p></article>
-  <article class="card"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><path d="M8 3h11l6 6v20H8z"/><path d="M12 18l4 4 6-8"/></svg><b>03</b><h2>Keep control of the file.</h2><p>Copy or download your original, a conservative safe edit where available, or a Markdown report. Nothing is saved or uploaded.</p></article>
+  <article class="card"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><path d="M8 3h11l6 6v20H8z"/><path d="M12 18l4 4 6-8"/></svg><b>03</b><h2>Keep control of the file.</h2><p>Copy or download your original, a suggested edit to inspect, or a Markdown report. Your source is never sent to a server.</p></article>
 </div></section>
 <section class="spec"><div class="specwrap">
   <div class="spt"><span class="kicker">sample findings</span><h2>One line. One finding.</h2><p>This example flags SQL built from user input, a weak hash, and a password in debug output. Each annotation gives a severity, a reason, and a next step.</p></div>
@@ -316,7 +317,7 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:4px;padding:0 5px;ba
 </section>
 <section id="review"><div class="wrap">
   <h2 class="t">Review code <span class="ann">locally.<svg viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M4 16C70 10 170 19 296 11"/></svg></span></h2>
-  <p class="sub">Paste code or drop a supported file. Redquill checks it in this browser and does not send it anywhere. Limit: 40,000 characters or 10,000 lines.</p>
+  <p class="sub">Paste code or drop a supported file. Local pattern coverage varies by language; Redquill does not compile or run your project. Limit: 40,000 characters or 10,000 lines.</p>
   <div class="desk" id="desk">
     <div class="bar">
       <select id="lang" aria-label="Language"><option>Auto-detect</option><option>JavaScript</option><option>TypeScript</option><option>Python</option><option>Java</option><option>C</option><option>C++</option><option>Go</option><option>PHP</option><option>SQL</option><option>Ruby</option><option>Rust</option><option>C#</option><option>Shell</option></select>
@@ -579,7 +580,7 @@ function save(name,text){try{const a=h('a');a.href=URL.createObjectURL(new Blob(
 
 function diff(a,b){
   const A=a.split('\n'),B=b.split('\n'),box=h('div','code'),n=A.length,m=B.length;
-  if(n*m>4e6){box.textContent='File is too large to diff here. View it in Safe edits.';return box}
+  if(n*m>4e6){box.textContent='File is too large to diff here. View it in Suggested edits.';return box}
   const L=Array.from({length:n+1},()=>new Uint16Array(m+1));
   for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=A[i]===B[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
   const row=(t,c,sym)=>{const r=h('div','row '+c);r.append(h('span','ln',sym),h('span','tx',t||' '));box.appendChild(r)};
@@ -592,21 +593,21 @@ const EXT={JavaScript:'js',TypeScript:'ts',Python:'py',Java:'java',C:'c','C++':'
 function dlfile(n,t){save(n,t);toast('Downloaded '+n)}
 function render(r,code){
   const out=$('#out');out.textContent='';
-  const count=r.issues.length,progress=Math.min(1,count/Math.max(1,r.checksRun||r.issues.length));
+  const count=r.issues.length,totalCount=count+(r.omittedFindings||0);
   const col=r.issues.some(i=>i.severity==='critical'||i.severity==='high')?'var(--red)':r.issues.some(i=>i.severity==='medium')?'var(--amber)':r.issues.length?'var(--mute)':'var(--line)';
-  const top=h('div','top'),ring=h('div','ring');
-  ring.setAttribute('role','img');ring.setAttribute('aria-label',`${count} known pattern ${count===1?'match':'matches'}; this is not a correctness score`);
-  ring.innerHTML=`<svg width="170" height="170" viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="64" fill="none" style="stroke:var(--line)" stroke-width="9"/><circle id="arc" cx="75" cy="75" r="64" fill="none" style="stroke:${col}" stroke-width="9" stroke-linecap="round" stroke-dasharray="402" stroke-dashoffset="402"/></svg>`;
-  const num=h('b',null,'0'),gr=h('span','grade',count===1?'known match':'known matches');gr.style.color=col;ring.append(num,gr);top.appendChild(ring);
+  const top=h('div','top'),mark=h('div','finding-count');
+  mark.setAttribute('role','img');mark.setAttribute('aria-label',totalCount+' known pattern '+(totalCount===1?'match':'matches')+' found; this is not a correctness score');
+  mark.append(h('span','count-overline','pattern'),h('b',null,'0'));
+  const num=mark.querySelector('b'),label=h('span','count-label',totalCount===1?'known match':'known matches');label.style.color=col;mark.append(label);top.appendChild(mark);
   const side=h('div');side.appendChild(h('p','sum',r.summary||''));
-  const cn={};r.issues.forEach(i=>cn[i.severity]=(cn[i.severity]||0)+1);
+  const cn=r.severityCounts||{};
   const chips=h('div','chips');['critical','high','medium','low'].forEach(k=>{if(cn[k]){const c=h('span','chip',cn[k]+' '+k);c.style.setProperty('--c',SEV[k][0]);chips.appendChild(c)}});
   if(chips.children.length)side.appendChild(chips);
   const cats=h('div','cats'),bars=[],peak=Math.max(1,...CATS.map(c=>Number((r.categories||{})[c]||0)));
   CATS.forEach(c=>{const v=Math.max(0,Number((r.categories||{})[c]||0)),d=h('div','cat',c.replace('_',' & ')+' · '+v),b=h('div'),i=h('i');i.style.background=v?'var(--red)':'var(--line)';b.appendChild(i);d.appendChild(b);cats.appendChild(d);bars.push([i,v?100*v/peak:0])});
   side.appendChild(cats);top.appendChild(side);out.appendChild(top);
   const order=['critical','high','medium','low'],list=[...r.issues].sort((a,b)=>order.indexOf(a.severity)-order.indexOf(b.severity));
-  const hd=h('div','tabs');hd.appendChild(h('h3',null,list.length?`${list.length} note${list.length>1?'s':''} in the margin`:'Nothing in the margin'));out.appendChild(hd);
+  const hd=h('div','tabs');hd.appendChild(h('h3',null,list.length?list.length+' note'+(list.length>1?'s':'')+' in the margin'+(r.omittedFindings?' · first '+list.length+' shown':''):'Nothing in the margin'));out.appendChild(hd);
   const fl=h('div','fl');['all',...order].forEach(f=>{const b=h('button',f==='all'?'on':'',f);b.type='button';b.onclick=()=>{fl.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));out.querySelectorAll('.issue').forEach(e=>e.style.display=f==='all'||e.dataset.s===f?'':'none')};fl.appendChild(b)});
   if(list.length)out.appendChild(fl);
   list.forEach((i,ix)=>{const s=SEV[i.severity]||SEV.low,d=h('div','issue'+(ix===0&&(i.severity==='critical'||i.severity==='high')?' first':''));d.style.setProperty('--c',s[0]);d.dataset.s=i.severity;
@@ -617,7 +618,7 @@ function render(r,code){
     d.onclick=jump;d.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();jump()}};
     out.appendChild(d)});
   const tb=h('div','tabs');tb.appendChild(h('h3',null,'The pages'));
-  const t1=h('button','btn sm on','Annotated'),t2=h('button','btn sm ghost','Safe edits'),t3=h('button','btn sm ghost','Diff'),sp=h('span','sp'),cp=h('button','btn sm ghost','Copy safe edits'),dl=h('button','btn sm ghost','Download edits'),rp=h('button','btn sm ghost','Copy report'),dr=h('button','btn sm ghost','Report .md');
+  const t1=h('button','btn sm on','Annotated'),t2=h('button','btn sm ghost','Suggested edits'),t3=h('button','btn sm ghost','Diff'),sp=h('span','sp'),cp=h('button','btn sm ghost','Copy suggested edits'),dl=h('button','btn sm ghost','Download edits'),rp=h('button','btn sm ghost','Copy report'),dr=h('button','btn sm ghost','Report .md');
   [t1,t2,t3,cp,dl,rp,dr].forEach(b=>b.type='button');tb.append(t1,t2,t3,sp,cp,dl,rp,dr);let cur=0;out.appendChild(tb);
   const view=h('div');out.appendChild(view);
   let fixed=r.fixed_code??code;
@@ -628,36 +629,54 @@ function render(r,code){
     else if(n===2&&fixed)view.appendChild(diff(code,fixed));
     else{paintF();view.appendChild(F)}}
   t1.onclick=()=>showTab(0);t2.onclick=()=>showTab(1);t3.onclick=()=>showTab(2);showTab(0);
-  cp.onclick=async()=>{try{await navigator.clipboard.writeText(fixed);cp.textContent='Copied';toast('Safe edits copied')}catch(e){cp.textContent='Select it manually'}setTimeout(()=>cp.textContent='Copy safe edits',1600)};
-  dl.onclick=()=>dlfile('redquill-safe-edits.'+(EXT[$('#lang').value]||sourceExtension),fixed);
+  cp.onclick=async()=>{try{await navigator.clipboard.writeText(fixed);cp.textContent='Copied';toast('Suggested edits copied')}catch(e){cp.textContent='Select it manually'}setTimeout(()=>cp.textContent='Copy suggested edits',1600)};
+  dl.onclick=()=>dlfile('redquill-suggested-edits.'+(EXT[$('#lang').value]||sourceExtension),fixed);
   dr.onclick=()=>dlfile('redquill-report.md',report(r));
   rp.onclick=async()=>{try{await navigator.clipboard.writeText(report(r));rp.textContent='Copied';toast('Report copied')}catch(e){}setTimeout(()=>rp.textContent='Copy report',1600)};
   out.appendChild(h('div','note2',r.changes.length?r.changes.join(' ')+' No other changes were made automatically.':'No automatic code changes were made. Read the notes and apply fixes deliberately.'));
   const dur=reduce?0:1.4,o={n:0};
-  if(window.gsap){gsap.to($('#arc'),{strokeDashoffset:402*(1-progress),duration:dur,ease:'power3.out'});gsap.to(o,{n:count,duration:dur,ease:'power3.out',onUpdate:()=>num.textContent=Math.round(o.n)});
-    gsap.from('.issue',{y:30,opacity:0,stagger:.06,duration:.6,ease:'power3.out'})}else{num.textContent=count;$('#arc').style.strokeDashoffset=402*(1-progress)}
+  if(window.gsap){gsap.to(o,{n:totalCount,duration:dur,ease:'power3.out',onUpdate:()=>num.textContent=Math.round(o.n)});
+    gsap.from('.issue',{y:30,opacity:0,stagger:.06,duration:.6,ease:'power3.out'})}else{num.textContent=totalCount}
   requestAnimationFrame(()=>bars.forEach(([i,v])=>i.style.width=v+'%'));
   goto(out);
 }
 
 const ta=$('#code'),MAX_CHARS=RedquillReview.maxChars,MAX_LINES=RedquillReview.maxLines;
-const upd=()=>{const n=ta.value.length,lines=ta.value?ta.value.split('\n').length:0,cnt=$('#cnt');cnt.textContent=n?`${lines.toLocaleString()} / ${MAX_LINES.toLocaleString()} lines · ${n.toLocaleString()} / ${MAX_CHARS.toLocaleString()} chars`:'';cnt.classList.toggle('over',n>MAX_CHARS||lines>MAX_LINES)};
-ta.addEventListener('input',upd);
+const upd=()=>{const n=ta.value.length,lines=ta.value?ta.value.split(/\r\n|\r|\n/).length:0,cnt=$('#cnt');cnt.textContent=n?`${lines.toLocaleString()} / ${MAX_LINES.toLocaleString()} lines · ${n.toLocaleString()} / ${MAX_CHARS.toLocaleString()} chars`:'';cnt.classList.toggle('over',n>MAX_CHARS||lines>MAX_LINES)};
+ta.addEventListener('input',()=>{fileReadId++;sourceExtension='txt';upd()});
 ta.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();$('#go').click()}});
 const BYEXT={js:'JavaScript',jsx:'JavaScript',ts:'TypeScript',tsx:'TypeScript',py:'Python',java:'Java',c:'C',h:'C',cpp:'C++',cc:'C++',cxx:'C++',hpp:'C++',hh:'C++',go:'Go',php:'PHP',sql:'SQL',rb:'Ruby',rs:'Rust',cs:'C#',sh:'Shell'};
-let sourceExtension='txt';
-function loadFile(f){if(!f)return;if(f.size>MAX_CHARS){$('#msg').textContent='Keep files under 40 KB and 10,000 lines.';return}sourceExtension=(f.name.split('.').pop()||'txt').toLowerCase().replace(/[^a-z0-9]/g,'')||'txt';
-  const fr=new FileReader();fr.onload=()=>{const source=String(fr.result||''),lineCount=source?source.split('\n').length:0;if(source.length>MAX_CHARS||lineCount>MAX_LINES){$('#msg').textContent='Keep files under 40,000 characters and 10,000 lines.';return}ta.value=source;upd();const l=BYEXT[(f.name.split('.').pop()||'').toLowerCase()];$('#lang').value=l||'Auto-detect';$('#msg').textContent='Loaded '+f.name+'. Press Annotate.'};fr.onerror=()=>{$('#msg').textContent='Could not read that file. Try another text file.'};fr.readAsText(f)}
-$('#file').onchange=e=>loadFile(e.target.files[0]);
+let sourceExtension='txt',fileReadId=0;
+const fileInput=$('#file');
+function loadFile(f){
+  if(!f)return;
+  const readId=++fileReadId;
+  fileInput.value='';
+  if(f.size>MAX_CHARS*4){$('#msg').textContent='Keep files under 40,000 characters and 10,000 lines.';return}
+  $('#msg').textContent='Reading '+f.name+' locally…';
+  const ext=(f.name.split('.').pop()||'txt').toLowerCase().replace(/[^a-z0-9]/g,'')||'txt';
+  const fr=new FileReader();
+  fr.onload=()=>{
+    if(readId!==fileReadId)return;
+    const source=String(fr.result||''),lineCount=source?source.split(/\r\n|\r|\n/).length:0;
+    if(source.length>MAX_CHARS||lineCount>MAX_LINES){$('#msg').textContent='Keep files under 40,000 characters and 10,000 lines.';return}
+    if(source.includes('\u0000')){$('#msg').textContent='That file does not look like plain text. Choose a text source file.';return}
+    sourceExtension=ext;ta.value=source;upd();
+    const l=BYEXT[(f.name.split('.').pop()||'').toLowerCase()];$('#lang').value=l||'Auto-detect';$('#msg').textContent='Loaded '+f.name+'. Press Annotate.'
+  };
+  fr.onerror=()=>{if(readId===fileReadId)$('#msg').textContent='Could not read that file. Try another text file.'};
+  fr.readAsText(f)
+}
+fileInput.onchange=e=>loadFile(e.target.files[0]);
 const dk=$('#desk');['dragenter','dragover'].forEach(t=>dk.addEventListener(t,e=>{e.preventDefault();dk.classList.add('drag')}));
 ['dragleave','drop'].forEach(t=>dk.addEventListener(t,e=>{e.preventDefault();dk.classList.remove('drag')}));
 dk.addEventListener('drop',e=>loadFile(e.dataTransfer.files[0]));
-$('#demo').onclick=()=>{ta.value=SAMPLE;$('#lang').value='Python';sourceExtension='py';upd();$('#msg').textContent='Example loaded locally. Press Annotate.'};
-$('#clr').onclick=()=>{ta.value='';sourceExtension='txt';upd();$('#out').textContent='';$('#msg').textContent='';ta.focus();toast('Desk cleared')};
+$('#demo').onclick=()=>{fileReadId++;fileInput.value='';ta.value=SAMPLE;$('#lang').value='Python';sourceExtension='py';upd();$('#msg').textContent='Example loaded locally. Press Annotate.'};
+$('#clr').onclick=()=>{fileReadId++;fileInput.value='';ta.value='';sourceExtension='txt';upd();$('#out').textContent='';$('#msg').textContent='';ta.focus();toast('Desk cleared')};
 $('#up').onclick=()=>lenis?lenis.scrollTo(0,{duration:1.8}):scrollTo({top:0,behavior:'smooth'});
 $('#go').onclick=async()=>{
   const code=$('#code').value,lang=$('#lang').value,msg=$('#msg'),btn=$('#go');
-  const lineCount=code?code.split('\n').length:0;
+  const lineCount=code?code.split(/\r\n|\r|\n/).length:0;
   if(!code.trim()){msg.textContent='Paste or drop a little code first.';return}
   if(code.length>MAX_CHARS||lineCount>MAX_LINES){msg.textContent='Keep the review under 40,000 characters and 10,000 lines.';return}
   btn.disabled=true;$('#desk').classList.add('busy');$('#out').textContent='';

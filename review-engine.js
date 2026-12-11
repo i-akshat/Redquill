@@ -4,7 +4,8 @@
 
   const MAX_CHARS = 40000;
   const MAX_LINES = 10000;
-  const CPP_DIAGNOSTIC_COUNT = 11;
+  const MAX_FINDINGS = 500;
+  const CPP_DIAGNOSTIC_COUNT = 12;
   const CATEGORIES = ['security', 'correctness', 'quality', 'performance', 'maintainability', 'docs_tests'];
   const RULES = [
     { pattern: /\beval\s*\(|\bnew\s+Function\s*\(/, severity: 'critical', category: 'security', title: 'Dynamic code execution', why: 'A string is being executed as code. If any part comes from user input, it can become arbitrary code execution.', fix: 'Replace it with a parser, a lookup table or JSON.parse.' },
@@ -77,7 +78,7 @@
     for (let i = 0; i < code.length; i++) {
       const ch = code[i], next = code[i + 1];
       if (state === 'line') {
-        if (ch === '\n') state = 'code';
+        if (ch === '\n' || ch === '\r') state = 'code';
         else if (ch !== '\r') chars[i] = ' ';
         continue;
       }
@@ -242,6 +243,21 @@
       if (call) add(call.index, 'high', 'correctness', 'Temporary passed to a non-const reference', `${reference[1]} takes a non-const lvalue reference, which cannot bind to this temporary value.`, 'Pass a named variable, or accept a const reference/value if mutation is not needed.');
     }
 
+    const dynamicArrayPattern = /\b(\w+)\s*=\s*new\s+(?:bool|char|short|int|long|float|double)\s*\[[^\]]+\]\s*(\(\s*\)|\{\s*\})?\s*;/g;
+    let allocation;
+    while ((allocation = dynamicArrayPattern.exec(masked)) !== null) {
+      if (allocation[2]) continue;
+      const accessPattern = new RegExp('\\b' + allocation[1] + '\\s*\\[\\s*[^\\]]+\\s*\\]', 'g');
+      let access;
+      while ((access = accessPattern.exec(masked)) !== null) {
+        const suffix = masked.slice(access.index + access[0].length).match(/^\s*/)[0];
+        const next = masked[access.index + access[0].length + suffix.length];
+        if (next === '=' && masked[access.index + access[0].length + suffix.length + 1] !== '=') continue;
+        add(access.index, 'medium', 'correctness', 'Allocated array elements may be read before initialization', 'A dynamically allocated numeric array is not value-initialized here, but this code reads one of its elements. The value may be indeterminate until every element is assigned.', 'Value-initialize the array or make sure each element is written before any read.');
+        break;
+      }
+    }
+
     const switchPattern = /\bswitch\s*\([^)]*\)\s*\{/g;
     let switchMatch;
     while ((switchMatch = switchPattern.exec(masked)) !== null) {
@@ -266,15 +282,62 @@
     return text.startsWith('//') || text.startsWith('/*') || text.startsWith('*');
   }
 
+  function maskPythonStringsAndComments(code) {
+    const chars = code.split('');
+    for (let i = 0; i < code.length;) {
+      const ch = code[i];
+      if (ch === '#') {
+        while (i < code.length && code[i] !== '\n' && code[i] !== '\r') chars[i++] = ' ';
+        continue;
+      }
+      if (ch !== "'" && ch !== '"') { i++; continue; }
+
+      const quote = ch;
+      const triple = code[i + 1] === quote && code[i + 2] === quote;
+      const width = triple ? 3 : 1;
+      for (let j = i; j < i + width; j++) chars[j] = ' ';
+      i += width;
+      while (i < code.length) {
+        if (code[i] === '\\') {
+          chars[i++] = ' ';
+          if (i < code.length) {
+            if (code[i] !== '\n' && code[i] !== '\r') chars[i] = ' ';
+            i++;
+          }
+          continue;
+        }
+        if (triple && code[i] === quote && code[i + 1] === quote && code[i + 2] === quote) {
+          chars[i] = chars[i + 1] = chars[i + 2] = ' ';
+          i += 3;
+          break;
+        }
+        if (!triple && code[i] === quote) { chars[i++] = ' '; break; }
+        if (code[i] === '\n' || code[i] === '\r') {
+          if (!triple) break;
+          i++;
+          continue;
+        }
+        chars[i++] = ' ';
+      }
+    }
+    return chars.join('');
+  }
+
   function safeEdits(code, language) {
     let fixed = code;
     const changes = [];
 
     if (language === 'python') {
-      const next = fixed.replace(/^([\t ]*)except[\t ]*:[\t ]*$/gm, '$1except Exception:');
+      const sourceLines = fixed.split(/(\r\n|\r|\n)/);
+      const visibleLines = maskPythonStringsAndComments(fixed).split(/(\r\n|\r|\n)/);
+      for (let i = 0; i < sourceLines.length; i += 2) {
+        if (!/^[\t ]*except[\t ]*:[\t ]*$/.test(visibleLines[i])) continue;
+        sourceLines[i] = sourceLines[i].replace(/^([\t ]*)except[\t ]*:/, '$1except Exception:');
+      }
+      const next = sourceLines.join('');
       if (next !== fixed) {
         fixed = next;
-        changes.push('Narrowed bare Python exception handlers to Exception.');
+        changes.push('Suggested narrowing a bare Python exception handler to Exception; review the behavior before using it.');
       }
     }
 
@@ -288,13 +351,30 @@
   function review(code, selectedLanguage) {
     if (typeof code !== 'string') throw new TypeError('Code must be a string.');
     if (code.length > MAX_CHARS) throw new RangeError(`Keep the review under ${MAX_CHARS.toLocaleString()} characters.`);
-    const lines = code.split(/\r?\n/);
+    const lines = code.split(/\r\n|\r|\n/);
     if (lines.length > MAX_LINES) throw new RangeError(`Keep the review under ${MAX_LINES.toLocaleString()} lines.`);
 
     const language = normalizeLanguage(selectedLanguage) || detectLanguage(code);
-    const issues = [];
+    const severityOrder = { critical: 0, high: 1, medium: 2, low: 3 };
+    const issueBuckets = [[], [], [], []];
+    const categories = Object.fromEntries(CATEGORIES.map((category) => [category, 0]));
+    const severityCounts = {};
+    let totalFindings = 0;
+    const recordFinding = (issue) => {
+      totalFindings++;
+      categories[issue.category] = (categories[issue.category] || 0) + 1;
+      severityCounts[issue.severity] = (severityCounts[issue.severity] || 0) + 1;
+      const rank = severityOrder[issue.severity] ?? 3;
+      if (issueBuckets[rank].length < MAX_FINDINGS) issueBuckets[rank].push(issue);
+    };
     const lineStarts = [0];
-    for (let i = 0; i < code.length; i++) if (code.charCodeAt(i) === 10) lineStarts.push(i + 1);
+    for (let i = 0; i < code.length; i++) {
+      const codeUnit = code.charCodeAt(i);
+      if (codeUnit === 13) {
+        if (code.charCodeAt(i + 1) === 10) i++;
+        lineStarts.push(i + 1);
+      } else if (codeUnit === 10) lineStarts.push(i + 1);
+    }
     const lineAt = (offset) => {
       let low = 0;
       let high = lineStarts.length;
@@ -319,32 +399,32 @@
         const text = lines[line - 1] || '';
         if (!rule.includeComments && isCommentOnly(text, language)) continue;
         seenLines.add(line);
-        issues.push({ line, severity: rule.severity, category: rule.category, title: rule.title, why: rule.why, fix: rule.fix });
+        recordFinding({ line, severity: rule.severity, category: rule.category, title: rule.title, why: rule.why, fix: rule.fix });
         if (match[0].length === 0) matcher.lastIndex++;
       }
     }
 
-    if (language === 'cpp') issues.push(...cppDiagnostics(code, lineAt));
+    if (language === 'cpp') cppDiagnostics(code, lineAt).forEach(recordFinding);
 
     lines.forEach((line, index) => {
-      if (line.length > 140) issues.push({ line: index + 1, severity: 'low', category: 'quality', title: 'Very long line', why: 'Long lines are harder to scan and review.', fix: 'Break the expression into named steps.' });
+      if (line.length > 140) recordFinding({ line: index + 1, severity: 'low', category: 'quality', title: 'Very long line', why: 'Long lines are harder to scan and review.', fix: 'Break the expression into named steps.' });
     });
-    const severityOrder = { critical: 0, high: 1, medium: 2, low: 3 };
-    issues.sort((a, b) => severityOrder[a.severity] - severityOrder[b.severity] || a.line - b.line || a.title.localeCompare(b.title));
+    const issues = issueBuckets.flat().sort((a, b) => severityOrder[a.severity] - severityOrder[b.severity] || a.line - b.line || a.title.localeCompare(b.title)).slice(0, MAX_FINDINGS);
+    const omittedFindings = totalFindings - issues.length;
 
-    const categories = Object.fromEntries(CATEGORIES.map((category) => [category, 0]));
-    for (const issue of issues) categories[issue.category] = (categories[issue.category] || 0) + 1;
     const edits = safeEdits(code, language);
     const languageLabel = language ? `Likely language: ${LANGUAGE_NAMES[language] || language}. ` : 'Language not detected; only cross-language patterns ran. ';
     const checksRun = activeRules.length + (language === 'cpp' ? CPP_DIAGNOSTIC_COUNT : 0) + 1;
-    const summary = issues.length
-      ? `${languageLabel}Found ${issues.length} heuristic finding${issues.length === 1 ? '' : 's'} across ${checksRun} applicable local checks. Review each note in context; this is not a compiler or proof of correctness.`
-      : `${languageLabel}No known patterns matched across ${checksRun} applicable local checks. This is not a correctness score, compiler result, or proof of safety.`;
+    const summary = totalFindings
+      ? languageLabel + 'Found ' + totalFindings + ' heuristic finding' + (totalFindings === 1 ? '' : 's') + ' across ' + checksRun + ' applicable local checks.' + (omittedFindings ? ' Showing the ' + issues.length + ' highest-priority notes.' : '') + ' Review each note in context; this is not a compiler or proof of correctness.'
+      : languageLabel + 'No known patterns matched across ' + checksRun + ' applicable local checks. This is not a correctness score, compiler result, or proof of safety.';
 
     return {
       summary,
       categories,
+      severityCounts,
       issues,
+      omittedFindings,
       checksRun,
       fixed_code: edits.code,
       changes: edits.changes,
@@ -353,7 +433,7 @@
     };
   }
 
-  const api = Object.freeze({ review, ruleCount: RULES.length + CPP_RULES.length + CPP_DIAGNOSTIC_COUNT + 1, maxChars: MAX_CHARS, maxLines: MAX_LINES });
+  const api = Object.freeze({ review, ruleCount: RULES.length + CPP_RULES.length + CPP_DIAGNOSTIC_COUNT + 1, maxChars: MAX_CHARS, maxLines: MAX_LINES, maxFindings: MAX_FINDINGS });
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.RedquillReview = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

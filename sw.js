@@ -1,4 +1,4 @@
-const CACHE = 'redquill-static-v3';
+const CACHE = 'redquill-static-v4';
 const SHELL = [
   './',
   './index.html',

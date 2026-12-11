@@ -25,6 +25,21 @@ test('every runtime dependency is bundled in the project', () => {
   assert.equal(Number(html.match(/id="rule-count">(\d+)</)[1]), review.ruleCount);
 });
 
+test('the bundled motion stack drives the 3D scene and honors reduced motion', () => {
+  assert.match(html, /import \* as THREE from "\.\/vendor\/three\.module\.js"/);
+  assert.match(html, /import Lenis from "\.\/vendor\/lenis\.mjs"/);
+  assert.match(html, /gsap\.registerPlugin\(ScrollTrigger\)/);
+  assert.match(html, /lenis\.on\('scroll',ScrollTrigger\.update\)/);
+  assert.match(html, /gsap\.ticker\.add\(t=>lenis\.raf\(t\*1000\)\)/);
+  assert.match(html, /new THREE\.WebGLRenderer/);
+  assert.match(html, /webglcontextlost/);
+  assert.match(html, /ScrollTrigger\.create\(\{trigger:'#review'/);
+  const license = readFileSync(path.join(root, 'THIRD-PARTY-LICENSES.md'), 'utf8');
+  assert.match(license, /Three\.js \| 0\.187\.0/);
+  assert.match(license, /GSAP and ScrollTrigger \| 3\.15\.1/);
+  assert.match(license, /Lenis \| 1\.3\.30/);
+});
+
 test('the page makes no remote or review API request', () => {
   assert.doesNotMatch(html, /<(?:script|link)[^>]+(?:src|href)=["']https?:\/\//i);
   assert.doesNotMatch(html, /fonts\.googleapis|fonts\.gstatic|api\/review|window\.claude|claude\.use/);
@@ -46,11 +61,25 @@ test('offline cache contains only local app assets and excludes source entries',
   const worker = readFileSync(path.join(root, 'sw.js'), 'utf8');
   assert.match(worker, /request\.method !== 'GET'/);
   assert.match(worker, /new URL\(path, self\.registration\.scope\)/);
-  assert.match(worker, /const CACHE = 'redquill-static-v3'/);
+  assert.match(worker, /const CACHE = 'redquill-static-v4'/);
   assert.match(worker, /await cache\.put\(page, response\.clone\(\)\)/);
   assert.match(worker, /return \(await caches\.match\(page\)\) \|\| new Response/);
   assert.doesNotMatch(worker, /https?:\/\//);
   assert.doesNotMatch(worker, /api\/review/);
+});
+
+test('file imports stay local, can be retried, and cannot overwrite newer edits', () => {
+  const start = html.indexOf("const ta=$('#code')");
+  const end = html.indexOf("$('#up').onclick", start);
+  assert.ok(start >= 0 && end > start, 'file import handlers are present');
+  const importCode = html.slice(start, end);
+  assert.match(importCode, /fileInput\.value=''/);
+  assert.match(importCode, /const readId=\+\+fileReadId/);
+  assert.match(importCode, /if\(readId!==fileReadId\)return/);
+  assert.match(importCode, /if\(readId===fileReadId\)/);
+  assert.match(importCode, /sourceExtension=ext;ta\.value=source/);
+  assert.match(importCode, /ta\.addEventListener\('input',\(\)=>\{fileReadId\+\+/);
+  assert.doesNotMatch(importCode, /sourceExtension=ext[^\n]*readAsText/);
 });
 
 test('deployment config has no serverless functions or API key setup', () => {
@@ -82,7 +111,10 @@ test('the editorial sequence is restored without reviving a duplicate reviewer s
   assert.match(html, /choices\.value=option\.value/);
   assert.match(html, /Three\.js<\/span><span><small>Scroll choreography<\/small>GSAP ScrollTrigger/);
   assert.match(html, /known matches/);
-  assert.doesNotMatch(html, /r\.score|pattern score/);
+  assert.match(html, /mark=h\('div','finding-count'\)/);
+  assert.doesNotMatch(html, /id="arc"|strokeDashoffset:402|class="ring"/);
+  assert.match(html, /Suggested edits/);
+  assert.doesNotMatch(html, /Safe edits|r\.score|pattern score/);
   assert.match(html, /<option>C<\/option><option>C\+\+<\/option>/);
   assert.match(html, /<h2>A useful first pass\.<\/h2>/);
   assert.match(html, /<h2>Every note explains why\.<\/h2>/);
@@ -114,11 +146,11 @@ test('the app identity is Redquill in its metadata and reviewer engine', () => {
   assert.equal(manifest.short_name, 'Redquill');
   const pkg = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
   assert.equal(pkg.name, '@i-akshat/redquill');
-  assert.equal(pkg.version, '2.1.2');
+  assert.equal(pkg.version, '2.1.3');
   assert.equal(pkg.publishConfig.registry, 'https://npm.pkg.github.com');
   assert.equal(pkg.repository.url, 'https://github.com/i-akshat/Redquill.git');
   assert.match(readFileSync(path.join(root, 'review-engine.js'), 'utf8'), /root\.RedquillReview = api/);
-  assert.match(readFileSync(path.join(root, 'sw.js'), 'utf8'), /redquill-static-v3/);
+  assert.match(readFileSync(path.join(root, 'sw.js'), 'utf8'), /redquill-static-v4/);
   assert.match(readFileSync(path.join(root, 'scripts/build.ps1'), 'utf8'), /redquill-static\.zip/);
   assert.match(readFileSync(path.join(root, 'icon.svg'), 'utf8'), />R<\/text>/);
 });
