@@ -19,7 +19,6 @@ $files = @(
   'sw.js',
   'manifest.webmanifest',
   'icon.svg',
-  'netlify.toml',
   '.nojekyll',
   'README.md',
   'THIRD-PARTY-LICENSES.md'

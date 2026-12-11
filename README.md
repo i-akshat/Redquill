@@ -18,19 +18,21 @@ Redquill reports heuristic findings; it does not assign a code quality score or 
 
 Node.js 20 or newer is enough; there are no npm dependencies to install. Run npm run dev and open http://127.0.0.1:4173. The preview server serves static files only.
 
-## Test and build the deployment ZIP
+## Test and build
 
-Run npm test, then npm run build. The build creates release/redquill-static.zip. It contains only the static site, its bundled libraries and fonts, licenses, and hosting configuration. The archive is ready to upload to Netlify or unpack at the root of a GitHub repository.
+Run npm test, npm run check, and npm run build. The cross-platform build creates the static site in dist/. Run npm run package:release on Windows to create release/redquill-static.zip for distribution.
 
 ## Deploy
 
-**Netlify:** import the repository with no build command and publish directory . The included netlify.toml sets security headers and static asset caching. Or upload release/redquill-static.zip.
+**Netlify:** import the repository; the included netlify.toml builds the site and publishes dist/. It also sets security headers and static asset caching. Or deploy the contents of release/redquill-static.zip as a static site.
+
+**Vercel:** import the repository; vercel.json runs the Node.js build and publishes dist/.
 
 **GitHub Pages:** put the project files at the repository root, enable Pages from the main branch root, and deploy. .nojekyll is included.
 
 ## GitHub releases and package
 
-Push a version tag matching `package.json`, such as `v2.2.0`, to run the release workflow. It runs the test suite, builds `release/redquill-static.zip`, attaches the ZIP and SHA-256 checksum to a GitHub Release, and publishes the same local-only files as [`@i-akshat/redquill`](https://github.com/users/i-akshat/packages/npm/package/redquill) to GitHub Packages. The package is linked to this public repository and is public.
+Push a version tag matching `package.json`, such as `v2.2.1`, to run the release workflow. It tests and checks the app, builds dist/, creates `release/redquill-static.zip`, attaches the ZIP and SHA-256 checksum to a GitHub Release, and publishes the same local-only files as [`@i-akshat/redquill`](https://github.com/users/i-akshat/packages/npm/package/redquill) to GitHub Packages. The package is linked to this public repository and is public.
 
 GitHub Packages npm clients still need a token to install public packages. Add this to `.npmrc`:
 
@@ -39,7 +41,7 @@ GitHub Packages npm clients still need a token to install public packages. Add t
 //npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}
 ```
 
-Then download the package with `npm pack @i-akshat/redquill@2.2.0 --registry=https://npm.pkg.github.com` and extract the archive into the static hosting root.
+Then download the package with `npm pack @i-akshat/redquill@2.2.1 --registry=https://npm.pkg.github.com` and extract the archive into the static hosting root.
 
 Serve the site over HTTPS or localhost for offline installation and service worker support. Opening index.html directly as a file URL does not support browser modules.
 

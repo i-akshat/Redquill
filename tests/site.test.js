@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { existsSync, readFileSync } = require('node:fs');
 const path = require('node:path');
-const { spawnSync } = require('node:child_process');
+const { spawnSync, execFileSync } = require('node:child_process');
 const test = require('node:test');
 const review = require('../review-engine.js');
 
@@ -85,7 +85,20 @@ test('file imports stay local, can be retried, and cannot overwrite newer edits'
 test('deployment config has no serverless functions or API key setup', () => {
   const config = readFileSync(path.join(root, 'netlify.toml'), 'utf8');
   assert.doesNotMatch(config, /functions|ANTHROPIC_API_KEY|api\/review/i);
-  assert.match(config, /publish = "."/);
+  assert.match(config, /command = "npm run build"/);
+  assert.match(config, /publish = "dist"/);
+  const vercel = JSON.parse(readFileSync(path.join(root, 'vercel.json'), 'utf8'));
+  assert.equal(vercel.buildCommand, 'npm run build');
+  assert.equal(vercel.outputDirectory, 'dist');
+});
+
+test('Linux-compatible build emits a complete, self-contained static site', () => {
+  const pkg = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
+  assert.equal(pkg.scripts.build, 'node scripts/build.js');
+  execFileSync(process.execPath, ['scripts/build.js'], { cwd: root, stdio: 'pipe' });
+  for (const file of ['index.html', 'review-engine.js', 'sw.js', 'manifest.webmanifest', 'icon.svg', 'vendor/three.module.js', 'vendor/lenis.mjs', 'assets/fonts']) {
+    assert.ok(existsSync(path.join(root, 'dist', file)), `dist/${file} is deployable`);
+  }
 });
 
 test('the editorial sequence is restored without reviving a duplicate reviewer section', () => {
@@ -169,7 +182,7 @@ test('the app identity is Redquill in its metadata and reviewer engine', () => {
   assert.equal(manifest.short_name, 'Redquill');
   const pkg = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
   assert.equal(pkg.name, '@i-akshat/redquill');
-  assert.equal(pkg.version, '2.2.0');
+  assert.equal(pkg.version, '2.2.1');
   assert.equal(pkg.publishConfig.registry, 'https://npm.pkg.github.com');
   assert.equal(pkg.repository.url, 'https://github.com/i-akshat/Redquill.git');
   assert.match(readFileSync(path.join(root, 'review-engine.js'), 'utf8'), /root\.RedquillReview = api/);
@@ -184,6 +197,7 @@ test('version tags create a tested GitHub release and publish the static package
   assert.match(workflow, /packages:\s*write/);
   assert.match(workflow, /npm test/);
   assert.match(workflow, /npm run build/);
+  assert.match(workflow, /npm run package:release/);
   assert.match(workflow, /npm publish/);
   assert.match(workflow, /redquill-static\.zip/);
   assert.match(workflow, /softprops\/action-gh-release@v3/);

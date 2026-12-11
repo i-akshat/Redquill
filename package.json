@@ -1,6 +1,6 @@
 {
   "name": "@i-akshat/redquill",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "description": "Redquill — a browser-only, offline-capable code review desk.",
   "repository": {
     "type": "git",
@@ -16,7 +16,6 @@
     "sw.js",
     "manifest.webmanifest",
     "icon.svg",
-    "netlify.toml",
     ".nojekyll",
     "README.md",
     "THIRD-PARTY-LICENSES.md",
@@ -25,7 +24,9 @@
     "assets/"
   ],
   "scripts": {
-    "build": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build.ps1",
+    "build": "node scripts/build.js",
+    "package:release": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build.ps1",
+    "check": "node --check review-engine.js && node --check scripts/build.js && node --check scripts/serve.mjs",
     "dev": "node scripts/serve.mjs",
     "test": "node --test tests/review-engine.test.js tests/serve.test.js tests/site.test.js"
   },
