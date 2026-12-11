@@ -59,16 +59,26 @@ test('deployment config has no serverless functions or API key setup', () => {
   assert.match(config, /publish = "."/);
 });
 
-test('the page moves directly from one sample to one local code desk', () => {
+test('the editorial interlude is restored while redundant review copy stays removed', () => {
   assert.match(html, /class="spec"/);
   assert.match(html, /id="specimen"/);
   assert.equal((html.match(/<section id="review">/g) || []).length, 1);
-  assert.doesNotMatch(html, /class="cards"|class="story"|class="promo-banner"|id="mq"/);
+  assert.match(html, /class="cards"/);
+  assert.match(html, /class="credit-banner"/);
+  assert.match(html, /id="mq"/);
+  assert.doesNotMatch(html, /class="story"|id="story"|class="promo-banner"|Your next good catch/);
   assert.match(html, /endTrigger:'#review'/);
+  assert.match(html, /gsap\.utils\.toArray\('\.card'\)/);
   assert.match(html, /Three\.js<\/span><span><small>Scroll choreography<\/small>GSAP ScrollTrigger/);
   assert.match(html, /known matches/);
   assert.doesNotMatch(html, /r\.score|pattern score/);
   assert.match(html, /<option>C<\/option><option>C\+\+<\/option>/);
+  assert.match(html, /<h2>A useful first pass\.<\/h2>/);
+  assert.match(html, /<h2>Every note explains why\.<\/h2>/);
+  assert.match(html, /<h2>Keep control of the file\.<\/h2>/);
+  assert.match(html, /MADE WITH CARE <span>BY AKSHAT VERMA<\/span>/);
+  assert.match(html, /SECURITY  ·  CORRECTNESS  ·  PERFORMANCE/);
+  assert.match(html, /const mq=\$\('#mq'\);mq\.style\.animation='none'/);
 });
 
 test('the browser keeps its native cursor without a competing custom cursor', () => {
@@ -84,9 +94,24 @@ test('the app identity is Redquill in its metadata and reviewer engine', () => {
   assert.doesNotMatch(html, /Marginalia|VIBE CODED/i);
   assert.equal(manifest.name, 'Redquill — your code, annotated');
   assert.equal(manifest.short_name, 'Redquill');
-  assert.match(readFileSync(path.join(root, 'package.json'), 'utf8'), /"name": "redquill-static"/);
+  const pkg = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
+  assert.equal(pkg.name, '@i-akshat/redquill');
+  assert.equal(pkg.version, '2.1.0');
+  assert.equal(pkg.publishConfig.registry, 'https://npm.pkg.github.com');
+  assert.equal(pkg.repository.url, 'https://github.com/i-akshat/Redquill.git');
   assert.match(readFileSync(path.join(root, 'review-engine.js'), 'utf8'), /root\.RedquillReview = api/);
   assert.match(readFileSync(path.join(root, 'sw.js'), 'utf8'), /redquill-static-v3/);
   assert.match(readFileSync(path.join(root, 'scripts/build.ps1'), 'utf8'), /redquill-static\.zip/);
   assert.match(readFileSync(path.join(root, 'icon.svg'), 'utf8'), />R<\/text>/);
+});
+
+test('version tags create a tested GitHub release and publish the static package', () => {
+  const workflow = readFileSync(path.join(root, '.github/workflows/release.yml'), 'utf8');
+  assert.match(workflow, /tags:\s*\['v\*'\]/);
+  assert.match(workflow, /packages:\s*write/);
+  assert.match(workflow, /npm test/);
+  assert.match(workflow, /npm run build/);
+  assert.match(workflow, /npm publish/);
+  assert.match(workflow, /redquill-static\.zip/);
+  assert.match(workflow, /softprops\/action-gh-release/);
 });
