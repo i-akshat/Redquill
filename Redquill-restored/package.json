@@ -1,0 +1,35 @@
+{
+  "name": "@i-akshat/redquill",
+  "version": "2.1.4",
+  "description": "Redquill — a browser-only, offline-capable code review desk.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/i-akshat/Redquill.git"
+  },
+  "homepage": "https://github.com/i-akshat/Redquill#readme",
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
+  "files": [
+    "index.html",
+    "review-engine.js",
+    "sw.js",
+    "manifest.webmanifest",
+    "icon.svg",
+    "netlify.toml",
+    ".nojekyll",
+    "README.md",
+    "THIRD-PARTY-LICENSES.md",
+    "img/",
+    "vendor/",
+    "assets/"
+  ],
+  "scripts": {
+    "build": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build.ps1",
+    "dev": "node scripts/serve.mjs",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

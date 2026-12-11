@@ -1,0 +1,48 @@
+# Redquill
+
+A privacy-first, browser-only code review by Akshat Verma, with a warm paper-and-ink interface. Redquill highlights common risky patterns, explains each match, and offers a conservative safe-edits view.
+
+**The app has no review API, serverless function, account or analytics. Source code stays in the browser and is not saved.** The Three.js scene, GSAP ScrollTrigger, Lenis, fonts, paper textures and review rules are shipped locally. After the first visit on HTTPS or localhost, the service worker caches the site shell for offline use.
+
+## What it does
+
+- Paste code, choose a language, or drop a text file.
+- Includes 61 local pattern checks across 13 languages. Each review runs checks for its selected or detected language; coverage varies by language and includes targeted C++ diagnostics.
+- Filter notes by severity, jump from a note to its line, then copy or download the code and a Markdown report.
+- Inspect suggested Python bare-exception cleanup and a final newline where applicable. Narrowing a handler can change behavior; Redquill never overwrites your source, and you should review suggestions and run your tests before applying them.
+- Toggle light and dark themes; respect reduced-motion settings.
+
+Redquill reports heuristic findings; it does not assign a code quality score or replace a compiler, security audit or project tests. Automatic language detection makes a best effort across common cues for all 13 languages. JavaScript and TypeScript share syntax, so select a language when a snippet is ambiguous. No source is sent to an API.
+
+## Run locally
+
+Node.js 20 or newer is enough; there are no npm dependencies to install. Run npm run dev (or double-click Start-Redquill.bat on Windows) and open http://127.0.0.1:4173. The preview server serves static files only.
+
+## Test and build the deployment ZIP
+
+Run npm test, then npm run build. The build creates release/redquill-static.zip. It contains only the static site, its bundled libraries and fonts, licenses, and hosting configuration. The archive is ready to upload to Netlify or unpack at the root of a GitHub repository.
+
+## Deploy
+
+**Netlify:** import the repository with no build command and publish directory . The included netlify.toml sets security headers and static asset caching. Or upload release/redquill-static.zip.
+
+**GitHub Pages:** put the project files at the repository root, enable Pages from the main branch root, and deploy. .nojekyll is included.
+
+## GitHub releases and package
+
+Push a version tag matching `package.json`, such as `v2.1.4`, to run the release workflow. It runs the test suite, builds `release/redquill-static.zip`, attaches the ZIP and SHA-256 checksum to a GitHub Release, and publishes the same local-only files as [`@i-akshat/redquill`](https://github.com/users/i-akshat/packages/npm/package/redquill) to GitHub Packages. The package is linked to this public repository and is public.
+
+GitHub Packages npm clients still need a token to install public packages. Add this to `.npmrc`:
+
+```ini
+@i-akshat:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}
+```
+
+Then download the package with `npm pack @i-akshat/redquill@2.1.4 --registry=https://npm.pkg.github.com` and extract the archive into the static hosting root.
+
+Serve the site over HTTPS or localhost for offline installation and service worker support. Opening index.html directly as a file URL does not support browser modules.
+
+## Bundled libraries
+
+See THIRD-PARTY-LICENSES.md for pinned versions and notices.
