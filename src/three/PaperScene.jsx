@@ -300,8 +300,10 @@ export default function PaperScene() {
       else if (y > z.cardsTop - vh * 0.95) fadeTarget = small ? 0.16 : 0.22;
     }
     st.sheetFade = damp(st.sheetFade, fadeTarget, 2.2, dt);
-    // pages belong to the tunnel acts: they materialize only after the hero
-    let sheetEnter = REDUCED ? 1 : clamp01((motion.progress - 0.03) / 0.09);
+    // pages belong to the tunnel acts: they materialize only once the hero
+    // (one viewport tall) has scrolled away — measured from scrollY directly
+    // so it stays correct regardless of ScrollTrigger range measurements.
+    let sheetEnter = REDUCED ? 1 : clamp01((y - window.innerHeight * 0.4) / (window.innerHeight * 0.6));
     sheetEnter = sheetEnter * sheetEnter * (3 - 2 * sheetEnter);
     st.sheetEnter = sheetEnter;
     shared.uFade.value = (REDUCED ? 0.5 : 1) * motion.deskFade * st.sheetFade * sheetEnter;
