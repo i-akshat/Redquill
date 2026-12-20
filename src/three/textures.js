@@ -1,110 +1,12 @@
 import * as THREE from 'three';
 
-// Procedural paper pages: aged cream sheets with ruled text lines, red-pencil
-// annotations on the "before" texture and quiet green ticks on the "after".
+// Shared procedural helpers: margin-note sprites, glow sprites, and the
+// signature disc shader (hot cracked ember disc that heals red -> green).
+// The old paper-page painter is gone — no sheets anywhere in the new world.
 
 export function makeRnd(seedStart = 11) {
   let seed = seedStart;
   return () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-}
-
-export function layout(rnd) {
-  const L = [];
-  for (let i = 0; i < 19; i++) {
-    const ind = Math.floor(rnd() * 4) * 20;
-    L.push({ ind, w: 50 + rnd() * (230 - ind), bad: rnd() < 0.24, t: Math.floor(rnd() * 4) });
-  }
-  return L;
-}
-
-const GLYPHS = ['?', 'fix', '!', 'no'];
-
-export function makePageTexture(L, fixed, Q, aniso, rnd) {
-  const c = document.createElement('canvas');
-  c.width = 320 * Q;
-  c.height = 440 * Q;
-  const x = c.getContext('2d');
-  x.scale(Q, Q);
-
-  // aged paper: vertical warm gradient + speckle
-  const g = x.createLinearGradient(0, 0, 320, 440);
-  g.addColorStop(0, '#f4ecd9');
-  g.addColorStop(0.55, '#efe5cd');
-  g.addColorStop(1, '#e9dcbf');
-  x.fillStyle = g;
-  x.fillRect(0, 0, 320, 440);
-  x.fillStyle = 'rgba(120,90,50,.12)';
-  for (let i = 0; i < 260; i++) x.fillRect(rnd() * 320, rnd() * 440, 1.4, 1.4);
-
-  // title bar + rule
-  x.fillStyle = 'rgba(31,26,23,.72)';
-  x.fillRect(24, 16, 96, 9);
-  x.fillStyle = 'rgba(31,26,23,.35)';
-  x.fillRect(24, 30, 280, 1.5);
-
-  // margin rule + frame
-  x.strokeStyle = 'rgba(200,50,30,.30)';
-  x.lineWidth = 1;
-  x.beginPath();
-  x.moveTo(16, 0);
-  x.lineTo(16, 440);
-  x.stroke();
-  x.strokeStyle = 'rgba(120,90,60,.22)';
-  x.strokeRect(1, 1, 318, 438);
-
-  let y = 52;
-  L.forEach((l) => {
-    // text line body: soft bar with tapered ends
-    const grad = x.createLinearGradient(24 + l.ind, 0, 24 + l.ind + l.w, 0);
-    grad.addColorStop(0, 'rgba(31,26,23,.52)');
-    grad.addColorStop(1, 'rgba(31,26,23,.40)');
-    x.fillStyle = grad;
-    x.beginPath();
-    x.roundRect(24 + l.ind, y, l.w, 7, 3.5);
-    x.fill();
-
-    if (l.bad) {
-      if (!fixed) {
-        x.fillStyle = 'rgba(200,50,30,.16)';
-        x.beginPath();
-        x.roundRect(20 + l.ind, y - 4, l.w + 8, 15, 4);
-        x.fill();
-        // wavy red underline
-        x.strokeStyle = '#c8321e';
-        x.lineWidth = 2;
-        x.beginPath();
-        x.moveTo(24 + l.ind, y + 13);
-        for (let k = 0; k <= l.w; k += 8) x.lineTo(24 + l.ind + k, y + 13 + (k / 8 % 2 ? 2.5 : -0.5));
-        x.stroke();
-        x.font = 'bold 20px Caveat, cursive';
-        x.fillStyle = '#c8321e';
-        x.fillText(GLYPHS[l.t], Math.min(24 + l.ind + l.w + 10, 276), y + 6);
-      } else {
-        // quiet green tick at line end
-        const tx = Math.min(24 + l.ind + l.w + 10, 282);
-        x.strokeStyle = '#3d6b4f';
-        x.lineWidth = 2.6;
-        x.lineCap = 'round';
-        x.beginPath();
-        x.moveTo(tx, y + 4);
-        x.lineTo(tx + 6, y + 10);
-        x.lineTo(tx + 18, y - 4);
-        x.stroke();
-        x.strokeStyle = 'rgba(61,107,79,.55)';
-        x.lineWidth = 1.6;
-        x.beginPath();
-        x.moveTo(24 + l.ind, y + 13);
-        x.lineTo(24 + l.ind + l.w, y + 13);
-        x.stroke();
-      }
-    }
-    y += 21.5;
-  });
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.anisotropy = aniso;
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
 }
 
 export const NOTE_TEXT = [
@@ -155,6 +57,66 @@ export function makeGlowTexture(inner = 'rgba(255,214,170,.9)', outer = 'rgba(25
   return t;
 }
 
-export function makeShadowTexture() {
-  return makeGlowTexture('rgba(30,16,4,.55)', 'rgba(30,16,4,0)');
+export const DISC_VERT = /* glsl */ `
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}`;
+
+export const DISC_FRAG = /* glsl */ `
+uniform float uTime;
+uniform float uHeal;
+uniform float uOpacity;
+varying vec2 vUv;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+             mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float fbm(vec2 p) {
+  float v = 0.0;
+  float a = 0.55;
+  for (int i = 0; i < 4; i++) { v += a * noise(p); p *= 2.03; a *= 0.5; }
+  return v;
+}
+void main() {
+  vec2 c = vUv - 0.5;
+  float r = length(c) * 2.0;
+  vec2 p = vUv * 7.0 + vec2(uTime * 0.03, -uTime * 0.021);
+  float n = fbm(p);
+  float vein = 1.0 - abs(fbm(p * 1.7 + 13.1) * 2.0 - 1.0);
+  float cracks = smoothstep(0.86, 0.99, vein) * (1.0 - uHeal * smoothstep(0.2, 0.9, uHeal));
+  // hot ember state
+  vec3 hot = mix(vec3(0.82, 0.16, 0.06), vec3(1.0, 0.42, 0.12), n);
+  hot = mix(hot, vec3(1.0, 0.68, 0.26), smoothstep(0.60, 0.92, n) * 0.75);
+  hot *= 1.0 - cracks * 0.7;
+  hot += vec3(1.0, 0.5, 0.18) * cracks * 0.3;
+  // healed state: calm deep green-teal with a soft sheen
+  vec3 calm = mix(vec3(0.04, 0.24, 0.17), vec3(0.13, 0.60, 0.42), n);
+  calm = mix(calm, vec3(0.32, 0.82, 0.55), smoothstep(0.66, 0.95, n) * 0.5);
+  vec3 col = mix(hot, calm, uHeal);
+  // molten edge light that shifts hue with the heal
+  float rim = smoothstep(0.62, 1.0, r) * (1.0 - smoothstep(0.97, 1.0, r));
+  col += mix(vec3(1.0, 0.42, 0.12), vec3(0.35, 0.95, 0.6), uHeal) * rim * 0.85;
+  float alpha = (1.0 - smoothstep(0.965, 1.0, r)) * uOpacity;
+  gl_FragColor = vec4(col, alpha);
+}`;
+
+export function makeDiscMaterial(shared) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: shared.uTime,
+      uHeal: shared.uHeal,
+      uOpacity: shared.uOpacity,
+    },
+    vertexShader: DISC_VERT,
+    fragmentShader: DISC_FRAG,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
 }

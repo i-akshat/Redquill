@@ -140,14 +140,23 @@ export default function useMotion() {
       // reveals
       gsap.utils.toArray('.card').forEach((card, i) => {
         gsap.from(card, {
-          y: 90, opacity: 0, duration: 1, delay: i * 0.08, ease: 'power3.out',
+          y: 70, x: i % 2 ? 70 : -70, opacity: 0, duration: 1.05, delay: i * 0.08, ease: 'power3.out',
           clearProps: 'transform,opacity',
           scrollTrigger: { trigger: card, start: 'top 90%' },
         });
       });
+      // desk arrival = focus pull (blur + scale resolves like a lens)
       gsap.from('#review .wrap > *', {
-        y: 50, opacity: 0, duration: 0.9, stagger: 0.1, clearProps: 'transform,opacity',
+        y: 44, opacity: 0, scale: 0.98, filter: 'blur(8px)', duration: 1.05, stagger: 0.12, ease: 'power3.out',
+        clearProps: 'transform,opacity,filter',
         scrollTrigger: { trigger: '#review', start: 'top 70%' },
+      });
+      // display headings wipe in with a hard clip edge
+      gsap.utils.toArray('.spec h2, .index-title, .credit-heading').forEach((el) => {
+        gsap.from(el, {
+          clipPath: 'inset(0 100% 0 0)', duration: 1.15, ease: 'power4.out', clearProps: 'clipPath',
+          scrollTrigger: { trigger: el, start: 'top 86%' },
+        });
       });
       gsap.from('.language-chip', {
         y: 26, opacity: 0, scale: 0.9, duration: 0.6,

@@ -31,10 +31,10 @@ test('the app is a Vite + React Three Fiber build with the motion stack', () => 
   }
   assert.ok(pkg.devDependencies.vite && pkg.devDependencies['@vitejs/plugin-react']);
   assert.match(read('vite.config.js'), /base:\s*'\.\/'/);
-  assert.match(read('src/App.jsx'), /<Canvas[\s\S]*?PaperScene/);
+  assert.match(read('src/App.jsx'), /<Canvas[\s\S]*?WorldScene/);
   assert.match(read('src/hooks/useMotion.js'), /registerPlugin\(ScrollTrigger\)/);
   assert.match(read('src/hooks/useMotion.js'), /new Lenis\(/);
-  assert.match(read('src/three/PaperScene.jsx'), /ShaderMaterial/);
+  assert.match(read('src/three/WorldScene.jsx'), /makeDiscMaterial/);
   assert.match(read('src/three/GateScene.jsx'), /Sparkles/);
   assert.match(read('src/three/GateScene.jsx'), /Float/);
 });
@@ -143,11 +143,14 @@ test('a single cinematic theme: no light mode, no theme toggle, monumental hero'
   assert.match(sections, /sticker/);
   assert.match(sections, /hero-bar/);
   assert.match(read('src/three/QuillScene.jsx'), /Sparkles/);
-  assert.match(read('src/three/HeroScene.jsx'), /orbitRef/);
-  assert.match(read('src/three/HeroScene.jsx'), /makeNoteTexture/);
-  assert.match(read('src/three/PaperScene.jsx'), /sheetEnter/);
-  assert.doesNotMatch(read('src/three/PaperScene.jsx'), /discGroup/);
-  assert.match(read('src/components/Sections.jsx'), /HeroStage/);
+  assert.match(read('src/three/WorldScene.jsx'), /CAM_POS/);
+  assert.match(read('src/three/WorldScene.jsx'), /makeDiscMaterial/);
+  assert.match(read('src/three/textures.js'), /uHeal/);
+  assert.doesNotMatch(read('src/three/textures.js'), /makePageTexture/);
+  assert.ok(!existsSync(path.join(root, 'src/three/PaperScene.jsx')), 'paper tunnel removed');
+  assert.ok(!existsSync(path.join(root, 'src/three/HeroScene.jsx')), 'hero scene absorbed into world');
+  assert.match(read('src/components/Sections.jsx'), /marks dissolving/);
+  assert.match(read('src/main.jsx'), /@fontsource\/inter/);
   assert.match(read('src/App.jsx'), /aurora/);
 });
 

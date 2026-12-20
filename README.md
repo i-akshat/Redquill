@@ -18,11 +18,11 @@ Redquill reports heuristic findings; it does not assign a code quality score or 
 
 ## The experience
 
-- **Opening act** — a saturated color-block splash (one red field, one black mark) lifts to reveal a dark stage with a 3D open book and quill. The red ribbon draws itself with real load progress (fonts and paper textures); opening the book dollies the camera into the hero.
-- **Hero stage** — a monumental centered wordmark (letters stagger in, the accent disc pops) over a dedicated 3D scene: a glowing disc orb with gyroscope rings, orbiting red-pen margin notes and an ink ribbon loop. Scrolling loosens the wordmark's tracking and dissolves the orb as the annotated-page tunnel materializes below.
-- **Signature details** — a live clock/coordinate HUD in the header, rotating circular-text badges (hero + credit), a giant outline RED●QUILL wordmark scrubbing past before the desk, a word-by-word manifesto reveal, ghost numerals in the pinned story, and CRT scanlines over the code pages.
-- **The tunnel** — a scroll-driven flight past floating annotated pages (React Three Fiber + custom GLSL). Pages carry red-pencil marks that wipe to green ticks during the pinned story as the camera pushes in.
-- **Choreography** — GSAP ScrollTrigger scrubs the camera, the correction wipe, reveals and the velocity-reactive marquee; Lenis smooths the scroll. Sheets thin out behind reading acts and the desk so copy always stays readable, and an adaptive-quality guard lowers resolution if the device struggles.
+- **Opening act** — a saturated color-block splash (one red field, one black mark) lifts to reveal a dark stage: a glowing disc orb with gyroscope rings and a quill resting against it. The ribbon arcs around the disc drawing itself with real load progress (fonts + shader warm-up); opening the gate dollies the camera into the disc's face, continuing into the hero world.
+- **Hero stage** — a monumental grotesque wordmark (letters stagger in, the accent disc pops) over the same orb world: gyroscope rings, orbiting red-pen margin notes and an ink ribbon loop. Scrolling loosens the wordmark's tracking and dissolves the orb into the next acts.
+- **Signature details** — a live clock/coordinate HUD in the header, rotating circular-text badges (hero + credit), a giant outline RED●QUILL wordmark scrubbing past before the desk, a word-by-word manifesto reveal, ghost numerals in the pinned story, and CRT scanlines over the code views.
+- **One persistent world** — a single WebGL canvas lives behind the whole page. Its camera is keyframed act-by-act (hero → drift → story close-up → desk dissolve); at the story climax the camera pushes into the disc while its GLSL shader heals from cracked ember-red to calm green and the orbiting notes turn green. No paper, no pages — just the orb, its rings, and the marks.
+- **Choreography** — GSAP ScrollTrigger scrubs the camera poses, the heal wipe, clip-wipe headings, alternating card drifts, the focus-pull desk entrance and the velocity-reactive marquee; Lenis smooths the scroll. An adaptive-quality guard lowers resolution if the device struggles.
 - **Reduced motion** — the 3D renders as a still frame, the story stacks vertically, and the custom cursor/ink field are disabled.
 
 ## Tech stack

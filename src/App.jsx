@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
-import PaperScene, { QualityGuard } from './three/PaperScene';
+import WorldScene, { QualityGuard } from './three/WorldScene';
 import Gate from './components/Gate';
 import Cursor from './components/Cursor';
 import InkField from './components/InkField';
@@ -106,11 +106,11 @@ export default function App() {
         <Canvas
           frameloop={REDUCED ? 'demand' : 'always'}
           dpr={degraded ? 1 : [1, small ? 1.5 : 1.75]}
-          camera={{ fov: 42, near: 0.1, far: 60, position: [small ? 0 : -1.15, 0, 7.2] }}
+          camera={{ fov: 40, near: 0.1, far: 60, position: [0, 0.35, 9.2] }}
           gl={{ alpha: true, antialias: true, powerPreference: 'high-performance', stencil: false }}
           onCreated={(state) => { if (REDUCED) state.invalidate(); }}
         >
-          <PaperScene />
+          <WorldScene />
           <QualityGuard onDegrade={() => setDegraded(true)} />
         </Canvas>
       </div>

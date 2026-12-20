@@ -1,7 +1,6 @@
 import { useEffect, useId, useRef } from 'react';
 import RedquillReview from '../review/engine.js';
 import QuillStage from '../three/QuillScene';
-import HeroStage from '../three/HeroScene';
 
 export const LANGS = [
   'JavaScript', 'TypeScript', 'Python', 'Java', 'C', 'C++', 'Go',
@@ -85,7 +84,6 @@ export function SpinBadge({ text, className = '' }) {
 export function Hero() {
   return (
     <section className="hero">
-      <HeroStage />
       <span className="hero-kicker">Local code review</span>
       <h1 tabIndex={-1} id="hero-title" aria-label="Redquill — every line, annotated">
         <span className="mega-word-wrap" aria-hidden="true">
@@ -257,28 +255,28 @@ export function Story() {
         <div className="story-copy">
           <article className="story-step">
             <span className="story-ghost" aria-hidden="true">01</span>
-            <small>01 / the whole page</small>
-            <h2>Before the mark, the whole page.</h2>
-            <p>A few lines only make sense in the context around them. Take in the shape of the sheet before you settle on a detail.</p>
+            <small>01 / the signal</small>
+            <h2>Before the mark, the whole signal.</h2>
+            <p>A few lines only make sense in the context around them. Take in the shape of the whole before you settle on a detail.</p>
           </article>
           <article className="story-step">
             <span className="story-ghost" aria-hidden="true">02</span>
             <small>02 / the turn</small>
             <h2>The margin follows the thought.</h2>
-            <p>As the pages move, red ink gives way to a clearer next step. Follow the line from the wider pattern to the place worth a closer read.</p>
+            <p>As the disc turns, red ink gives way to a clearer next step. Follow the line from the wider pattern to the place worth a closer read.</p>
           </article>
           <article className="story-step">
             <span className="story-ghost" aria-hidden="true">03</span>
             <small>03 / the desk</small>
             <h2>Then it is over to you.</h2>
-            <p>The page turns stop at the review desk. The observations are yours to weigh, and every change stays yours to make.</p>
+            <p>The turn ends at the review desk. The observations are yours to weigh, and every change stays yours to make.</p>
           </article>
         </div>
         <div className="story-meter" aria-hidden="true">
-          <span>marks on the page</span><b id="marks">23</b><em>sample pages</em>
+          <span>marks dissolving</span><b id="marks">23</b><em>hot signals</em>
         </div>
         <div className="story-progress" aria-hidden="true">
-          <span>turn the page</span><i className="on" /><i /><i />
+          <span>follow the turn</span><i className="on" /><i /><i />
         </div>
       </div>
     </section>

@@ -3,7 +3,6 @@ import { Canvas } from '@react-three/fiber';
 import gsap from 'gsap';
 import GateScene from '../three/GateScene';
 import { motion, REDUCED } from '../store';
-import paperDark from '../assets/img/paper-dark.jpg';
 
 const MSG = ['Binding the pages…', 'Setting the type…', 'Sharpening the red pen…', 'Ruling the margins…', 'Ready. The desk is yours.'];
 const TITLE = ['R', 'e', 'd'];
@@ -40,13 +39,8 @@ export default function Gate({ onEntered }) {
         document.fonts ? document.fonts.ready : Promise.resolve(),
         new Promise((r) => setTimeout(r, 2800)),
       ]).then(() => { LD.f = 1; });
-      let n = 0;
-      const imgs = [paperDark];
-      imgs.forEach((u) => {
-        const m = new Image();
-        m.onload = m.onerror = () => { LD.i = ++n / imgs.length; };
-        m.src = u;
-      });
+      // shader compile warm-up counts as the scene share of the loader
+      setTimeout(() => { LD.i = 1; }, 450);
     }
 
     const tick = () => {

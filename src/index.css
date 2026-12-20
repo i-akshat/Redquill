@@ -11,12 +11,12 @@
 
 /* Single cinematic theme: plum-black void, hot coral/ember/pink accents. */
 :root{
-  --bg:#0b0709; --bg2:#150b0f; --paper:#1c1116; --panel:rgba(28,17,22,.74);
-  --ink:#f7efe4; --mute:#b39d95; --red:#ff4633; --red-deep:#e8261a; --ember:#ffa03d; --pink:#ff4d8d;
+  --bg:#070507; --bg2:#0d090c; --paper:#140d12; --panel:rgba(20,13,18,.72);
+  --ink:#f8f2e9; --mute:#b3a09a; --red:#ff4633; --red-deep:#e8261a; --ember:#ffa03d; --pink:#ff4d8d;
   --green:#4fe3a5; --amber:#ffb03d;
-  --line:rgba(247,239,228,.13); --line-strong:rgba(247,239,228,.3);
-  --shadow:0 34px 80px -32px rgba(0,0,0,.88);
-  --editor:#070408; --pimg:url("./assets/img/paper-dark.jpg"); --paper-op:.42;
+  --line:rgba(248,242,233,.12); --line-strong:rgba(248,242,233,.3);
+  --shadow:0 34px 80px -32px rgba(0,0,0,.9);
+  --editor:#050306;
   --mx:9.09vw; color-scheme:dark;
   --ease-out:cubic-bezier(.2,.8,.2,1);
 }
@@ -25,8 +25,8 @@
 
 *{box-sizing:border-box}
 html{scroll-padding-top:env(safe-area-inset-top,0px);font-optical-sizing:auto;text-rendering:optimizeLegibility;scrollbar-width:thin;scrollbar-color:var(--red) transparent}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 18px/1.6 Fraunces,Georgia,serif;overflow-x:hidden;font-kerning:normal;font-feature-settings:"kern","liga";-webkit-font-smoothing:antialiased}
-body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:var(--paper-op);background:var(--bg) var(--pimg) left top/cover no-repeat}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.65 Inter,system-ui,sans-serif;overflow-x:hidden;font-kerning:normal;font-feature-settings:"kern","liga";-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background-color:var(--bg);background-image:linear-gradient(color-mix(in srgb,var(--ink) 4.5%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--ink) 4.5%,transparent) 1px,transparent 1px);background-size:132px 132px}
 ::selection{background:var(--red);color:#fff}
 ::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:var(--red);border-radius:8px;border:2px solid var(--bg)}::-webkit-scrollbar-track{background:transparent}
 :focus-visible{outline:2px solid var(--red);outline-offset:3px;border-radius:4px}
@@ -75,7 +75,7 @@ section{padding:0 clamp(18px,5vw,56px) 0 calc(var(--mx) + clamp(14px,2.5vw,34px)
 .hero-kicker::after{background:linear-gradient(90deg,var(--red),transparent)}
 h1{margin:0}
 .mega-word-wrap{display:block;overflow:hidden;padding:.06em .04em .1em;margin:-.06em -.04em -.1em}
-.mega-word{display:flex;align-items:center;justify-content:center;gap:.09em;font:800 clamp(58px,14.5vw,224px)/.92 Fraunces,serif;letter-spacing:-.035em;color:var(--ink);white-space:nowrap;will-change:transform}
+.mega-word{display:flex;align-items:center;justify-content:center;gap:.09em;font:900 clamp(58px,14.5vw,224px)/.92 Inter,system-ui,sans-serif;letter-spacing:-.045em;color:var(--ink);white-space:nowrap;will-change:transform}
 .mega-disc{display:inline-block;width:.6em;height:.6em;flex:none;border-radius:50%;background:radial-gradient(circle at 34% 28%,var(--ember),var(--red) 52%,var(--red-deep) 78%,var(--pink) 130%);box-shadow:0 0 54px color-mix(in srgb,var(--red) 65%,transparent),0 0 130px color-mix(in srgb,var(--pink) 35%,transparent);animation:discPulse 3.2s ease-in-out infinite;will-change:transform}
 @keyframes discPulse{0%,100%{box-shadow:0 0 44px color-mix(in srgb,var(--red) 55%,transparent),0 0 110px color-mix(in srgb,var(--pink) 28%,transparent)}50%{box-shadow:0 0 72px color-mix(in srgb,var(--red) 80%,transparent),0 0 160px color-mix(in srgb,var(--pink) 45%,transparent)}}
 .mega-sub{display:block;margin-top:10px;font:400 italic clamp(30px,5.6vw,78px)/1.05 Fraunces,serif;letter-spacing:-.03em;color:color-mix(in srgb,var(--ink) 88%,var(--bg))}
@@ -401,6 +401,24 @@ html.lenis,html.lenis body{height:auto}
 /* CRT scanlines over code pages (DigitalPanda TV frame energy) */
 .pages-view{position:relative;border-radius:12px}
 .pages-view::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:repeating-linear-gradient(to bottom,transparent 0 3px,rgba(0,0,0,.16) 3px 4px);opacity:.4}
+
+/* ---------- v5 type system: grotesque-led (Panda/Phantom recipe) ---------- */
+.logo,.creator-name{font-family:Inter,system-ui,sans-serif}
+.logo{font-weight:800}
+.creator-name{font-weight:800}
+h1 .mega-sub{font-family:Fraunces,Georgia,serif}
+.spec h2,.index-title,#review h2.t,.credit-heading,.tabs h3,.card h2,.issue h3,.season-head{font-family:Inter,system-ui,sans-serif;font-weight:800;letter-spacing:-.035em}
+.story-step h2{font-family:Inter,system-ui,sans-serif;font-weight:800;letter-spacing:-.04em}
+.index-title em,.credit-heading span{font-family:Fraunces,Georgia,serif;font-style:italic;font-weight:400;letter-spacing:-.02em}
+.credit-heading span{font-weight:800;font-style:normal;font-family:Inter,system-ui,sans-serif;letter-spacing:-.05em}
+.btn{font-weight:600}
+.lede,.sub,.spec p,.index-copy p,.card p,.issue p,.story-step p,.clean p{font-family:Inter,system-ui,sans-serif}
+.lede{font-weight:400}
+.sum{font-family:Inter,system-ui,sans-serif;font-weight:500}
+.install-help,.install-help p{font-family:Inter,system-ui,sans-serif}
+.rq-gate-title{font-family:Inter,system-ui,sans-serif;font-weight:900}
+.rq-gate-title em{font-family:Fraunces,Georgia,serif}
+.rq-gate-sub{font-family:Inter,system-ui,sans-serif}
 
 /* responsive */
 @media(max-width:900px){.specwrap{grid-template-columns:1fr;gap:34px}.badge-hero{display:none}}
