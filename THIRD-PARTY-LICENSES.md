@@ -13,7 +13,8 @@ repositories linked from each package's `package.json`.
 | @react-three/drei | 10.7.9 | MIT |
 | GSAP (incl. ScrollTrigger) | 3.15.1 | Standard "no charge" license (gsap.com) |
 | Lenis | 1.3.32 | MIT |
-| Vite + @vitejs/plugin-react (build only) | 7.3.8 | MIT |
+| Vite + @vitejs/plugin-react (build/deploy only) | 7.3.8 | MIT |
+| Wrangler (deploy only) | latest in package.json | MIT / Apache-2.0 |
 
 | Font | License |
 | --- | --- |

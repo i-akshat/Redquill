@@ -2,7 +2,7 @@
 
 A privacy-first, browser-only code review by Akshat Verma, presented as a dark cinematic paper-and-ink experience. Redquill highlights common risky patterns, explains each match, and offers a conservative safe-edits view — all on your device.
 
-**Live app:** <https://redquilll.netlify.app/>
+**Live app:** <https://redquill.pages.dev/>
 
 **The app has no review API, serverless function, account or analytics. Source code stays in the browser and is not saved.** The React Three Fiber scene, GSAP ScrollTrigger, Lenis, fonts and paper textures are built into a static bundle. After the first visit on HTTPS or localhost, the service worker caches the site shell for offline use.
 
@@ -47,13 +47,26 @@ Open http://127.0.0.1:4173. (On Windows you can also double-click `Start-Redquil
 
 Run `npm test`, `npm run check`, and `npm run build`. The build emits the static site to `dist/`. Run `npm run package:release` on Windows to create `release/redquill-static.zip` for distribution.
 
-## Deploy
+## Deploy (Cloudflare Pages)
 
-**Netlify:** import the repository; the included netlify.toml builds with `npm run build` and publishes `dist/`. It also sets security headers and static asset caching. Or deploy the contents of `release/redquill-static.zip` as a static site.
+Redquill is hosted on **Cloudflare Pages** (project `redquill` → https://redquill.pages.dev). Security headers and immutable caching for hashed assets live in `public/_headers`; the Pages project config is `wrangler.toml`.
 
-**Vercel:** import the repository; `vercel.json` runs the Node.js build and publishes `dist/`.
+**From your machine:**
 
-**GitHub Pages:** run `npm run build`, then publish the contents of `dist/` (the site expects to be served from its root with `./sw.js` alongside `index.html`).
+```powershell
+npm install
+npx wrangler login   # once, browser OAuth
+npm run deploy       # builds, then uploads dist/ to the redquill Pages project
+```
+
+**Automatic deploys:** `.github/workflows/deploy.yml` deploys on every push to `main`. Add two repository secrets (Settings → Secrets and variables → Actions), created in the Cloudflare dashboard under My Profile → API Tokens (template: Edit Cloudflare Workers — Pages needs *Account · Cloudflare Pages · Edit*):
+
+- `CLOUDFLARE_API_TOKEN`
+- `CLOUDFLARE_ACCOUNT_ID` (shown on any Pages/Workers page sidebar)
+
+Until the secrets exist the workflow skips itself cleanly. Alternatively, connect the repository in the Pages dashboard (Workers & Pages → Create → Pages → Connect to Git) with build command `npm run build` and output directory `dist`.
+
+You can also deploy the contents of `release/redquill-static.zip` as a static site anywhere; the app expects to be served from its root with `./sw.js` alongside `index.html`.
 
 ## GitHub releases and package
 

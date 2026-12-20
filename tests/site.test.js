@@ -44,7 +44,7 @@ test('the page makes no remote or review API request', () => {
   const src = srcFiles();
   assert.doesNotMatch(src, /fonts\.googleapis|fonts\.gstatic|api\/review|window\.claude|claude\.use/);
   assert.doesNotMatch(src, /\bfetch\s*\(/);
-  assert.match(read('netlify.toml'), /connect-src 'self'/);
+  assert.match(read('public/_headers'), /connect-src 'self'/);
 });
 
 test('offline cache contains only local app assets and excludes source entries', () => {
@@ -66,14 +66,21 @@ test('file imports stay local, can be retried, and cannot overwrite newer edits'
   assert.match(desk, /source\.includes\('\\u0000'\)/);
 });
 
-test('deployment config has no serverless functions or API key setup', () => {
-  const config = read('netlify.toml');
-  assert.doesNotMatch(config, /functions|ANTHROPIC_API_KEY|api\/review/i);
-  assert.match(config, /command = "npm run build"/);
-  assert.match(config, /publish = "dist"/);
-  const vercel = JSON.parse(read('vercel.json'));
-  assert.equal(vercel.buildCommand, 'npm run build');
-  assert.equal(vercel.outputDirectory, 'dist');
+test('deployment is Cloudflare Pages only, with no server functions or API keys', () => {
+  assert.ok(!existsSync(path.join(root, 'netlify.toml')), 'netlify.toml removed');
+  assert.ok(!existsSync(path.join(root, 'vercel.json')), 'vercel.json removed');
+  const wrangler = read('wrangler.toml');
+  assert.match(wrangler, /name = "redquill"/);
+  assert.match(wrangler, /pages_build_output_dir = "dist"/);
+  assert.doesNotMatch(wrangler, /ANTHROPIC_API_KEY|api\/review/i);
+  const headers = read('public/_headers');
+  assert.match(headers, /Content-Security-Policy:/);
+  assert.match(headers, /Cache-Control: public, max-age=31536000, immutable/);
+  const deploy = read('.github/workflows/deploy.yml');
+  assert.match(deploy, /wrangler-action/);
+  assert.match(deploy, /pages deploy dist --project-name=redquill/);
+  assert.match(pkg.scripts.deploy, /wrangler pages deploy dist/);
+  assert.ok(pkg.devDependencies.wrangler, 'wrangler devDependency present');
 });
 
 test('Redquill is installable with PNG icons and its own browser install flow', () => {

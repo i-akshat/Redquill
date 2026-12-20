@@ -3,7 +3,7 @@
 !.env.example
 node_modules/
 dist/
-.netlify/
+.wrangler/
 release/
 package-extract-tmp/
 
