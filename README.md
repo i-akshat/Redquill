@@ -2,7 +2,7 @@
 
 A privacy-first, browser-only code review by Akshat Verma, presented as a dark cinematic paper-and-ink experience. Redquill highlights common risky patterns, explains each match, and offers a conservative safe-edits view — all on your device.
 
-**Live app:** <https://redquill.pages.dev/>
+**Live app:** <https://redquill-bz9.pages.dev/>
 
 **The app has no review API, serverless function, account or analytics. Source code stays in the browser and is not saved.** The React Three Fiber scene, GSAP ScrollTrigger, Lenis, fonts and paper textures are built into a static bundle. After the first visit on HTTPS or localhost, the service worker caches the site shell for offline use.
 
@@ -49,7 +49,7 @@ Run `npm test`, `npm run check`, and `npm run build`. The build emits the static
 
 ## Deploy (Cloudflare Pages)
 
-Redquill is hosted on **Cloudflare Pages** (project `redquill` → https://redquill.pages.dev). Security headers and immutable caching for hashed assets live in `public/_headers`; the Pages project config is `wrangler.toml`.
+Redquill is hosted on **Cloudflare Pages** (project `redquill` → https://redquill-bz9.pages.dev). Security headers and immutable caching for hashed assets live in `public/_headers`; the Pages project config is `wrangler.toml`.
 
 **From your machine:**
 
