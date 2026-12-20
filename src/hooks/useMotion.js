@@ -167,6 +167,29 @@ export default function useMotion() {
         y: 70, opacity: 0, duration: 1, ease: 'power3.out', clearProps: 'transform,opacity',
         scrollTrigger: { trigger: '.credit-banner', start: 'top 85%' },
       });
+      // signature draws itself as the credit scrolls into view (Lando energy)
+      gsap.to('.signature path', {
+        strokeDashoffset: 0, duration: 1.6, ease: 'power2.inOut',
+        scrollTrigger: { trigger: '.credit-banner', start: 'top 70%' },
+      });
+      // velocity skew: the whole page leans into fast scrolls, settles at rest
+      {
+        const mainEl = root.querySelector('main');
+        let sv = 0;
+        let skew = 0;
+        const onSkew = (e) => { sv = e.velocity || 0; };
+        lenis.on('scroll', onSkew);
+        const tickSkew = () => {
+          if (!alive || !mainEl) return;
+          const target = Math.max(-2.2, Math.min(2.2, sv * 0.045));
+          skew += (target - skew) * 0.09;
+          sv *= 0.88;
+          if (Math.abs(skew) > 0.01) mainEl.style.transform = `skewY(${skew.toFixed(3)}deg)`;
+          else if (mainEl.style.transform) mainEl.style.transform = '';
+        };
+        gsap.ticker.add(tickSkew);
+        removers.push(() => gsap.ticker.remove(tickSkew));
+      }
       gsap.to('#review .ann path', {
         strokeDashoffset: 0, duration: 1.3, ease: 'power2.inOut',
         scrollTrigger: { trigger: '#review .t', start: 'top 80%' },

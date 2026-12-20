@@ -96,12 +96,12 @@ void main() {
   hot *= 1.0 - cracks * 0.7;
   hot += vec3(1.0, 0.5, 0.18) * cracks * 0.3;
   // healed state: calm deep green-teal with a soft sheen
-  vec3 calm = mix(vec3(0.04, 0.24, 0.17), vec3(0.13, 0.60, 0.42), n);
-  calm = mix(calm, vec3(0.32, 0.82, 0.55), smoothstep(0.66, 0.95, n) * 0.5);
+  vec3 calm = mix(vec3(0.02, 0.16, 0.11), vec3(0.08, 0.45, 0.32), n);
+  calm = mix(calm, vec3(0.18, 0.62, 0.42), smoothstep(0.66, 0.95, n) * 0.4);
   vec3 col = mix(hot, calm, uHeal);
   // molten edge light that shifts hue with the heal
   float rim = smoothstep(0.62, 1.0, r) * (1.0 - smoothstep(0.97, 1.0, r));
-  col += mix(vec3(1.0, 0.42, 0.12), vec3(0.35, 0.95, 0.6), uHeal) * rim * 0.85;
+  col += mix(vec3(1.0, 0.42, 0.12), vec3(0.30, 0.85, 0.52), uHeal) * rim * 0.5;
   float alpha = (1.0 - smoothstep(0.965, 1.0, r)) * uOpacity;
   gl_FragColor = vec4(col, alpha);
 }`;

@@ -110,11 +110,12 @@ export default function App() {
           gl={{ alpha: true, antialias: true, powerPreference: 'high-performance', stencil: false }}
           onCreated={(state) => { if (REDUCED) state.invalidate(); }}
         >
-          <WorldScene />
+          <WorldScene effects={!small && !degraded} />
           <QualityGuard onDegrade={() => setDegraded(true)} />
         </Canvas>
       </div>
       <div className="aurora" aria-hidden="true" />
+      <div className="contours" aria-hidden="true" />
       <InkField />
       <div className="vignette" aria-hidden="true" />
       <div className="grain" aria-hidden="true" />

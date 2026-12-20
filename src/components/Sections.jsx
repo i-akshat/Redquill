@@ -301,6 +301,9 @@ export function Credit() {
         <p className="credit-label">An independent project</p>
         <h2 className="credit-heading" id="credit-title">MADE WITH CARE <span>BY AKSHAT VERMA</span></h2>
         <p className="credit-note">Redquill keeps code on your device and puts common risks in the margin.</p>
+        <svg className="signature" viewBox="0 0 320 84" aria-hidden="true">
+          <path pathLength="1" d="M12 52 C 44 14, 62 66, 92 30 C 112 8, 126 44, 150 34 C 176 22, 188 58, 214 38 C 238 20, 252 50, 276 34 C 292 24, 300 30, 308 26 M24 66 C 110 76, 210 70, 300 58" />
+        </svg>
         <hr className="credit-rule" />
       </aside>
     </section>

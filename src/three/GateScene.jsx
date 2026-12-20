@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { Float, Sparkles } from '@react-three/drei';
+import { Float, Sparkles, Environment, Lightformer } from '@react-three/drei';
 import * as THREE from 'three';
 import { motion, REDUCED, clamp01, damp, lerp } from '../store';
 import { makeGlowTexture, makeDiscMaterial } from './textures';
@@ -115,6 +115,12 @@ export default function GateScene() {
 
   return (
     <>
+      <Environment resolution={64} frames={1}>
+        <group rotation={[-Math.PI / 3, 0, 1]}>
+          <Lightformer form="circle" intensity={5} position={[0, 5, -9]} scale={2} color="#ff8a5c" />
+          <Lightformer form="rect" intensity={2} position={[-5, 1, -1]} scale={[3, 1.5, 1]} color="#ff4d8d" />
+        </group>
+      </Environment>
       <ambientLight intensity={0.6} />
       <directionalLight position={[-5, 4, 6]} intensity={1.1} color="#9db4ff" />
       <pointLight position={[3, 2, 4]} intensity={28} distance={16} decay={2} color="#ffb37a" />
