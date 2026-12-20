@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { PerformanceMonitor } from '@react-three/drei';
 import * as THREE from 'three';
 import { motion, REDUCED, clamp01, damp } from '../store';
-import { makeRnd, layout, makePageTexture, makeNoteTexture, paintNote, makeShadowTexture, makeGlowTexture, NOTE_TEXT } from './textures';
+import { makeRnd, layout, makePageTexture, makeNoteTexture, paintNote, makeShadowTexture, NOTE_TEXT } from './textures';
 
 const VERT = /* glsl */ `
 uniform float uTime;
@@ -142,26 +142,6 @@ function buildWorld(small, aniso) {
     s.add(q);
   });
 
-  // the accent disc: a glowing orb that anchors the hero stage, then
-  // dissolves as the flight begins (DigitalPanda's dot, made 3D)
-  const discGroup = new THREE.Group();
-  discGroup.position.set(0.3, 1.15, -7.5);
-  const discMat = new THREE.MeshBasicMaterial({ color: 0xff4633, transparent: true, opacity: 0.92, depthWrite: false });
-  const discMesh = new THREE.Mesh(new THREE.CircleGeometry(1.35, 48), discMat);
-  discGroup.add(discMesh);
-  const discRing = new THREE.Mesh(
-    new THREE.RingGeometry(1.62, 1.68, 64),
-    new THREE.MeshBasicMaterial({ color: 0xff4d8d, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide })
-  );
-  discGroup.add(discRing);
-  const discGlow = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: makeGlowTexture('rgba(255,150,90,.9)', 'rgba(255,77,141,0)'),
-    transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending,
-  }));
-  discGlow.scale.set(10, 10, 1);
-  discGroup.add(discGlow);
-  group.add(discGroup);
-
   // red ink ribbons that draw themselves as the camera approaches
   const inkMat = new THREE.MeshBasicMaterial({ color: 0xff4633, transparent: true, opacity: 0.9, depthWrite: false });
   const ribbons = [];
@@ -195,7 +175,7 @@ function buildWorld(small, aniso) {
   const points = new THREE.Points(pg, pm);
   group.add(points);
 
-  return { group, sheets, ribbons, notesBySheet, inkMat, points, shared, gap, NS, geo, disc: { group: discGroup, mat: discMat, ring: discRing, glow: discGlow, baseX: small ? 0.55 : 0.3, baseY: small ? 1.75 : 1.15, baseS: small ? 0.55 : 1 } };
+  return { group, sheets, ribbons, notesBySheet, inkMat, points, shared, gap, NS, geo };
 }
 
 const RED = new THREE.Color(0xff4633);
@@ -320,7 +300,11 @@ export default function PaperScene() {
       else if (y > z.cardsTop - vh * 0.95) fadeTarget = small ? 0.16 : 0.22;
     }
     st.sheetFade = damp(st.sheetFade, fadeTarget, 2.2, dt);
-    shared.uFade.value = (REDUCED ? 0.5 : 1) * motion.deskFade * st.sheetFade;
+    // pages belong to the tunnel acts: they materialize only after the hero
+    let sheetEnter = REDUCED ? 1 : clamp01((motion.progress - 0.03) / 0.09);
+    sheetEnter = sheetEnter * sheetEnter * (3 - 2 * sheetEnter);
+    st.sheetEnter = sheetEnter;
+    shared.uFade.value = (REDUCED ? 0.5 : 1) * motion.deskFade * st.sheetFade * sheetEnter;
 
     const p = motion.progress;
     const intro = 1 - motion.gateOpen;
@@ -360,20 +344,6 @@ export default function PaperScene() {
       }
     }
 
-    // disc orb life: pulse + slow ring spin, hero-weighted opacity
-    const disc = world.disc;
-    if (disc) {
-      const pulse = (1 + Math.sin(t * 1.3) * 0.045) * disc.baseS;
-      disc.group.scale.set(pulse, pulse, 1);
-      disc.group.position.x = disc.baseX + Math.sin(t * 0.3) * 0.25;
-      disc.group.position.y = disc.baseY + Math.sin(t * 0.23) * 0.18;
-      disc.ring.rotation.z = t * 0.15;
-      disc.mat.opacity = 0.92 * hf;
-      disc.glow.material.opacity = 0.5 * hf;
-      disc.ring.material.opacity = 0.5 * hf;
-      disc.group.visible = hf > 0.02;
-    }
-
     const bendRot = THREE.MathUtils.clamp(st.vel * 0.005, -0.28, 0.28);
     // during the story the arc parts stage-right so captions stay clear
     let storyPush = clamp01((p - 0.36) / 0.19);
@@ -395,7 +365,7 @@ export default function PaperScene() {
       nearestRibbon = Math.min(nearestRibbon, Math.abs(camera.position.z - r.z));
     }
     // ribbons dissolve just before the camera passes through them
-    inkMat.opacity = 0.9 * clamp01((nearestRibbon - 1.1) / 2.2);
+    inkMat.opacity = 0.9 * clamp01((nearestRibbon - 1.1) / 2.2) * (st.sheetEnter ?? 1);
 
     points.rotation.z = t * 0.03;
     points.position.x = st.mx * 0.5;
@@ -408,8 +378,8 @@ export default function PaperScene() {
       for (const o of n.set) {
         o.r.visible = o.g.visible = on;
         if (!on) continue;
-        o.r.material.opacity = f * clamp01(1 - (w - 0.28) / 0.3) * 0.9;
-        o.g.material.opacity = f * clamp01((w - 0.55) / 0.3) * 0.9;
+        o.r.material.opacity = f * clamp01(1 - (w - 0.28) / 0.3) * 0.9 * (st.sheetEnter ?? 1);
+        o.g.material.opacity = f * clamp01((w - 0.55) / 0.3) * 0.9 * (st.sheetEnter ?? 1);
         const bob = Math.sin(t * 1.3 + o.ph) * 0.025;
         o.r.position.y = o.ty + bob;
         o.g.position.y = o.ty + bob;

@@ -143,7 +143,11 @@ test('a single cinematic theme: no light mode, no theme toggle, monumental hero'
   assert.match(sections, /sticker/);
   assert.match(sections, /hero-bar/);
   assert.match(read('src/three/QuillScene.jsx'), /Sparkles/);
-  assert.match(read('src/three/PaperScene.jsx'), /discGroup/);
+  assert.match(read('src/three/HeroScene.jsx'), /orbitRef/);
+  assert.match(read('src/three/HeroScene.jsx'), /makeNoteTexture/);
+  assert.match(read('src/three/PaperScene.jsx'), /sheetEnter/);
+  assert.doesNotMatch(read('src/three/PaperScene.jsx'), /discGroup/);
+  assert.match(read('src/components/Sections.jsx'), /HeroStage/);
   assert.match(read('src/App.jsx'), /aurora/);
 });
 

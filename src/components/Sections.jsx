@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef } from 'react';
 import RedquillReview from '../review/engine.js';
 import QuillStage from '../three/QuillScene';
+import HeroStage from '../three/HeroScene';
 
 export const LANGS = [
   'JavaScript', 'TypeScript', 'Python', 'Java', 'C', 'C++', 'Go',
@@ -84,11 +85,12 @@ export function SpinBadge({ text, className = '' }) {
 export function Hero() {
   return (
     <section className="hero">
+      <HeroStage />
       <span className="hero-kicker">Local code review</span>
       <h1 tabIndex={-1} id="hero-title" aria-label="Redquill — every line, annotated">
         <span className="mega-word-wrap" aria-hidden="true">
           <span className="mega-word">
-            RED<span className="mega-disc" />QUILL
+            <span className="mega-ch">R</span><span className="mega-ch">E</span><span className="mega-ch">D</span><span className="mega-disc" /><span className="mega-ch">Q</span><span className="mega-ch">U</span><span className="mega-ch">I</span><span className="mega-ch">L</span><span className="mega-ch">L</span>
           </span>
         </span>
         <span className="mega-sub" aria-hidden="true">

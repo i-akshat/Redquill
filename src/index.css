@@ -388,6 +388,11 @@ html.lenis,html.lenis body{height:auto}
 .story-ghost{position:absolute;right:-24%;top:50%;transform:translateY(-52%);z-index:-1;font:800 clamp(170px,26vw,360px)/1 Fraunces,serif;letter-spacing:-.05em;color:transparent;-webkit-text-stroke:1.5px color-mix(in srgb,var(--ink) 13%,transparent);pointer-events:none;user-select:none}
 .story-step{isolation:isolate}
 
+/* hero 3D stage: disc orb + orbiting margin notes */
+.hero-stage{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.hero-stage canvas{width:100%!important;height:100%!important;display:block}
+.mega-ch{display:inline-block;will-change:transform}
+
 /* credit 3D quill stage */
 .quill-stage{position:absolute;right:clamp(110px,17vw,250px);top:-96px;width:310px;height:310px;pointer-events:none;z-index:3}
 .quill-stage canvas{width:100%!important;height:100%!important;display:block}

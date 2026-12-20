@@ -61,7 +61,8 @@ export default function useMotion() {
       });
 
       // hero initial states + intro (played when the gate opens)
-      gsap.set('.mega-word', { yPercent: 118 });
+      motion.heroIn = 0;
+      gsap.set('.mega-ch', { yPercent: 120, rotate: 5 });
       gsap.set('.mega-disc', { scale: 0 });
       gsap.set('.mega-sub', { opacity: 0, y: 28 });
       gsap.set('.hero-kicker', { opacity: 0, y: 18 });
@@ -70,7 +71,8 @@ export default function useMotion() {
       gsap.set('.logo, .hr', { opacity: 0, y: 24 });
       motion.playIntro = () => {
         const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
-        tl.to('.mega-word', { yPercent: 0, duration: 1.25, ease: 'power4.out' }, 0)
+        tl.to(motion, { heroIn: 1, duration: 1.7, ease: 'power3.out' }, 0.1)
+          .to('.mega-ch', { yPercent: 0, rotate: 0, duration: 1.05, stagger: 0.07, ease: 'power4.out' }, 0)
           .to('.mega-disc', { scale: 1, duration: 1, ease: 'back.out(2.4)' }, 0.5)
           .to('.mega-sub', { opacity: 1, y: 0, duration: 0.9 }, 0.55)
           .to('.hero-kicker', { opacity: 1, y: 0, duration: 0.7 }, 0.35)
@@ -96,9 +98,11 @@ export default function useMotion() {
         if (motion.playIntro) motion.playIntro();
       };
 
-      // hero parallax: layered depths as the stage scrolls away
+      // hero exit choreography: the 3D stage dissolves and scales open,
+      // the wordmark loosens its tracking as you leave it behind
       const hp = { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true };
-      gsap.to('.mega-word-wrap', { yPercent: -16, ease: 'none', scrollTrigger: hp });
+      gsap.to('.hero-stage', { opacity: 0.06, scale: 1.14, ease: 'none', scrollTrigger: hp });
+      gsap.to('.mega-word', { letterSpacing: '0.13em', ease: 'none', scrollTrigger: hp });
       gsap.to('.mega-sub', { yPercent: -34, ease: 'none', scrollTrigger: hp });
       gsap.to('.hero .lede, .hero-actions', { yPercent: -52, ease: 'none', scrollTrigger: hp });
       gsap.to('.sticker', { yPercent: -70, ease: 'none', scrollTrigger: hp });

@@ -7,6 +7,7 @@ export const motion = {
   deskFade: 1, // sheets fade this far down as the desk arrives
   gateProgress: 0, // opening-act loader progress 0..1 (ribbon draw)
   gateOpen: 0, // opening-act exit dolly 0..1
+  heroIn: 0, // hero disc-scene intro 0..1 (played by the hero timeline)
   lenis: null,
   playIntro: null,
 };
