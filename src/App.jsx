@@ -114,6 +114,7 @@ export default function App() {
           <QualityGuard onDegrade={() => setDegraded(true)} />
         </Canvas>
       </div>
+      <div className="aurora" aria-hidden="true" />
       <InkField />
       <div className="vignette" aria-hidden="true" />
       <div className="grain" aria-hidden="true" />

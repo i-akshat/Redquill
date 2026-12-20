@@ -12,13 +12,14 @@ A privacy-first, browser-only code review by Akshat Verma, presented as a dark c
 - Includes 61 local pattern checks across 13 languages. Each review runs checks for its selected or detected language; coverage varies by language and includes targeted C++ diagnostics.
 - Filter notes by severity, jump from a note to its line, then copy or download the code and a Markdown report.
 - Inspect suggested Python bare-exception cleanup and a final newline where applicable. Narrowing a handler can change behavior; Redquill never overwrites your source, and you should review suggestions and run your tests before applying them.
-- Toggle the cinematic dark theme and the paper light theme; respect reduced-motion settings.
+- One cinematic plum-black theme — hot coral, ember and pink accents over warm paper; respect reduced-motion settings.
 
 Redquill reports heuristic findings; it does not assign a code quality score or replace a compiler, security audit or project tests. Automatic language detection makes a best effort across common cues for all 13 languages. JavaScript and TypeScript share syntax, so select a language when a snippet is ambiguous. No source is sent to an API.
 
 ## The experience
 
 - **Opening act** — a saturated color-block splash (one red field, one black mark) lifts to reveal a dark stage with a 3D open book and quill. The red ribbon draws itself with real load progress (fonts and paper textures); opening the book dollies the camera into the hero.
+- **Hero stage** — a monumental centered wordmark with a glowing accent disc, floating sticker labels, a spinning badge, and a bottom instrument bar; the camera sits low under the type while annotated pages sweep the lower frame and a 3D disc orb pulses behind the sheets.
 - **Signature details** — a live clock/coordinate HUD in the header, rotating circular-text badges (hero + credit), a giant outline RED●QUILL wordmark scrubbing past before the desk, a word-by-word manifesto reveal, ghost numerals in the pinned story, and CRT scanlines over the code pages.
 - **The tunnel** — a scroll-driven flight past floating annotated pages (React Three Fiber + custom GLSL). Pages carry red-pencil marks that wipe to green ticks during the pinned story as the camera pushes in.
 - **Choreography** — GSAP ScrollTrigger scrubs the camera, the correction wipe, reveals and the velocity-reactive marquee; Lenis smooths the scroll. Sheets thin out behind reading acts and the desk so copy always stays readable, and an adaptive-quality guard lowers resolution if the device struggles.

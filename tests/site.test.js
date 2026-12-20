@@ -132,6 +132,21 @@ test('the signature reference layer is present: splash, badges, HUD, manifesto, 
   assert.match(read('src/index.css'), /scanlines|repeating-linear-gradient\(to bottom,transparent 0 3px/);
 });
 
+test('a single cinematic theme: no light mode, no theme toggle, monumental hero', () => {
+  assert.doesNotMatch(html, /rq-theme|data-theme/);
+  const src = srcFiles();
+  assert.doesNotMatch(src, /data-theme|toggleTheme|paper-light/);
+  assert.match(src, /--pink:/);
+  const sections = read('src/components/Sections.jsx');
+  assert.match(sections, /mega-word/);
+  assert.match(sections, /mega-disc/);
+  assert.match(sections, /sticker/);
+  assert.match(sections, /hero-bar/);
+  assert.match(read('src/three/QuillScene.jsx'), /Sparkles/);
+  assert.match(read('src/three/PaperScene.jsx'), /discGroup/);
+  assert.match(read('src/App.jsx'), /aurora/);
+});
+
 test('the opening gate is an accessible progressbar that hands over to the hero', () => {
   const gate = read('src/components/Gate.jsx');
   assert.match(gate, /role="progressbar"/);

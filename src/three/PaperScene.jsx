@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { PerformanceMonitor } from '@react-three/drei';
 import * as THREE from 'three';
 import { motion, REDUCED, clamp01, damp } from '../store';
-import { makeRnd, layout, makePageTexture, makeNoteTexture, paintNote, makeShadowTexture, NOTE_TEXT } from './textures';
+import { makeRnd, layout, makePageTexture, makeNoteTexture, paintNote, makeShadowTexture, makeGlowTexture, NOTE_TEXT } from './textures';
 
 const VERT = /* glsl */ `
 uniform float uTime;
@@ -88,11 +88,11 @@ function buildWorld(small, aniso) {
       depthWrite: false,
     });
     const m = new THREE.Mesh(geo, mat);
-    m.scale.setScalar(small ? 0.82 : 0.94);
-    // Stage right on desktop so the copy column stays clear; tucked into the
-    // upper-right and dimmer on small screens so the lede stays readable.
-    const baseX = small ? 0.85 + (rnd() - 0.5) * 0.9 : 3.15 + (i % 3) * 0.45 + (rnd() - 0.5) * 0.9;
-    m.position.set(baseX, (rnd() - 0.5) * 2.2 + (small ? 1.05 : 0.3), -1.8 - i * gap);
+    m.scale.setScalar(small ? 0.82 : 1.0);
+    // Wide low arc across the stage (hero is centered type now, sheets sweep
+    // the lower frame); pushed stage-right again by the story act in-frame.
+    const baseX = small ? 0.85 + (rnd() - 0.5) * 0.9 : -1.5 + (i % 4) * 1.7 + (rnd() - 0.5) * 0.85;
+    m.position.set(baseX, (rnd() - 0.5) * 2.0 - 0.25, -2.6 - i * gap);
     m.rotation.set((rnd() - 0.5) * 0.3, (rnd() - 0.5) * 0.65 - (small ? 0 : 0.22), (rnd() - 0.5) * 0.42);
     m.userData = {
       p: rnd() * 6,
@@ -101,7 +101,7 @@ function buildWorld(small, aniso) {
       rx: m.rotation.x,
       rz: m.rotation.z,
       L,
-      z: -1.8 - i * gap,
+      z: -2.6 - i * gap,
     };
     group.add(m);
     sheets.push(m);
@@ -129,7 +129,7 @@ function buildWorld(small, aniso) {
       const g = mk('reviewed', true);
       set.push({ r, g, ty, ph: rnd() * 6 });
     });
-    notesBySheet.push({ z: -1.8 - i * gap, set });
+    notesBySheet.push({ z: -2.6 - i * gap, set });
   }
 
   // soft contact shadows behind the nearest sheets
@@ -142,13 +142,33 @@ function buildWorld(small, aniso) {
     s.add(q);
   });
 
+  // the accent disc: a glowing orb that anchors the hero stage, then
+  // dissolves as the flight begins (DigitalPanda's dot, made 3D)
+  const discGroup = new THREE.Group();
+  discGroup.position.set(0.3, 1.15, -7.5);
+  const discMat = new THREE.MeshBasicMaterial({ color: 0xff4633, transparent: true, opacity: 0.92, depthWrite: false });
+  const discMesh = new THREE.Mesh(new THREE.CircleGeometry(1.35, 48), discMat);
+  discGroup.add(discMesh);
+  const discRing = new THREE.Mesh(
+    new THREE.RingGeometry(1.62, 1.68, 64),
+    new THREE.MeshBasicMaterial({ color: 0xff4d8d, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide })
+  );
+  discGroup.add(discRing);
+  const discGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: makeGlowTexture('rgba(255,150,90,.9)', 'rgba(255,77,141,0)'),
+    transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending,
+  }));
+  discGlow.scale.set(10, 10, 1);
+  discGroup.add(discGlow);
+  group.add(discGroup);
+
   // red ink ribbons that draw themselves as the camera approaches
-  const inkMat = new THREE.MeshBasicMaterial({ color: 0xd8361e, transparent: true, opacity: 0.9, depthWrite: false });
+  const inkMat = new THREE.MeshBasicMaterial({ color: 0xff4633, transparent: true, opacity: 0.9, depthWrite: false });
   const ribbons = [];
   const tunnel = NS * gap;
   for (let i = 0; i < 7; i++) {
     const z = -2 - i * (tunnel / 7);
-    const x0 = (small ? (rnd() - 0.5) * 2 : 1.8 + rnd() * 2.2);
+    const x0 = (small ? (rnd() - 0.5) * 2 : -1.2 + rnd() * 4.2);
     const y0 = (rnd() - 0.5) * 3;
     const len = 1.6 + rnd() * 1.6;
     const pts = [];
@@ -175,11 +195,11 @@ function buildWorld(small, aniso) {
   const points = new THREE.Points(pg, pm);
   group.add(points);
 
-  return { group, sheets, ribbons, notesBySheet, inkMat, points, shared, gap, NS, geo };
+  return { group, sheets, ribbons, notesBySheet, inkMat, points, shared, gap, NS, geo, disc: { group: discGroup, mat: discMat, ring: discRing, glow: discGlow, baseX: small ? 0.55 : 0.3, baseY: small ? 1.75 : 1.15, baseS: small ? 0.55 : 1 } };
 }
 
-const RED = new THREE.Color(0xd8361e);
-const GREEN = new THREE.Color(0x4c9a6c);
+const RED = new THREE.Color(0xff4633);
+const GREEN = new THREE.Color(0x4fe3a5);
 
 export function QualityGuard({ onDegrade }) {
   return <PerformanceMonitor flipFlops={3} onDecline={() => onDegrade && onDegrade()} />;
@@ -304,14 +324,19 @@ export default function PaperScene() {
 
     const p = motion.progress;
     const intro = 1 - motion.gateOpen;
+    // heroFactor: 1 at the top of the page, easing out over the first stretch.
+    // The camera sits low, looking up at the wordmark stage; the disc burns
+    // brightest here and dissolves as the flight begins.
+    let hf = clamp01(1 - p * 5.5);
+    hf = hf * hf * (3 - 2 * hf);
     const camBaseX = small ? 0 : -1.15;
     const tx = camBaseX + Math.sin(p * Math.PI * 2) * (small ? 0.25 : 0.8) + intro * 1.7 + st.mx * 0.45;
-    const ty = Math.sin(p * Math.PI) * 0.45 - intro * 0.9 - st.my * 0.28;
+    const ty = Math.sin(p * Math.PI) * 0.45 - intro * 0.9 - st.my * 0.28 - hf * 0.55;
     const tz = 7.2 + (endZ + 5.2 - 7.2) * p + intro * 7.5;
     camera.position.x = damp(camera.position.x, tx, 3.2, dt);
     camera.position.y = damp(camera.position.y, ty, 3.2, dt);
     camera.position.z = damp(camera.position.z, tz, 3.2, dt);
-    st.tmp.set(camera.position.x * 0.5 + (small ? 0 : 0.35), camera.position.y * 0.55, camera.position.z - 6);
+    st.tmp.set(camera.position.x * 0.5 + (small ? 0 : 0.35), camera.position.y * 0.55 + hf * 0.55, camera.position.z - 6);
     st.look.lerp(st.tmp, 1 - Math.exp(-4 * dt));
     camera.lookAt(st.look);
     camera.rotation.z = damp(camera.rotation.z, Math.sin(p * 6.283) * 0.028 - THREE.MathUtils.clamp(st.vel * 0.0014, -0.05, 0.05), 5, dt);
@@ -335,21 +360,42 @@ export default function PaperScene() {
       }
     }
 
+    // disc orb life: pulse + slow ring spin, hero-weighted opacity
+    const disc = world.disc;
+    if (disc) {
+      const pulse = (1 + Math.sin(t * 1.3) * 0.045) * disc.baseS;
+      disc.group.scale.set(pulse, pulse, 1);
+      disc.group.position.x = disc.baseX + Math.sin(t * 0.3) * 0.25;
+      disc.group.position.y = disc.baseY + Math.sin(t * 0.23) * 0.18;
+      disc.ring.rotation.z = t * 0.15;
+      disc.mat.opacity = 0.92 * hf;
+      disc.glow.material.opacity = 0.5 * hf;
+      disc.ring.material.opacity = 0.5 * hf;
+      disc.group.visible = hf > 0.02;
+    }
+
     const bendRot = THREE.MathUtils.clamp(st.vel * 0.005, -0.28, 0.28);
+    // during the story the arc parts stage-right so captions stay clear
+    let storyPush = clamp01((p - 0.36) / 0.19);
+    storyPush = storyPush * storyPush * (3 - 2 * storyPush);
     for (const s of sheets) {
       const u = s.userData;
-      s.position.y = u.y + Math.sin(t * 0.9 + u.p) * 0.13;
-      s.position.x = u.x + Math.sin(t * 0.55 + u.p * 1.7) * 0.05;
+      s.position.y = u.y + Math.sin(t * 0.9 + u.p) * 0.13 - hf * 0.85;
+      s.position.x = u.x + Math.sin(t * 0.55 + u.p * 1.7) * 0.05 + (small ? 0 : storyPush * 3.4);
       s.rotation.z = u.rz + Math.sin(t * 0.6 + u.p) * 0.045;
       s.rotation.x = u.rx + bendRot;
     }
 
     inkMat.color.lerpColors(RED, GREEN, motion.wipe);
+    let nearestRibbon = Infinity;
     for (const r of ribbons) {
       let q = clamp01(1 - (camera.position.z - r.z - 2) / 9);
       q = q * q * (3 - 2 * q);
       r.g.setDrawRange(0, Math.floor((r.n * q) / 3) * 3);
+      nearestRibbon = Math.min(nearestRibbon, Math.abs(camera.position.z - r.z));
     }
+    // ribbons dissolve just before the camera passes through them
+    inkMat.opacity = 0.9 * clamp01((nearestRibbon - 1.1) / 2.2);
 
     points.rotation.z = t * 0.03;
     points.position.x = st.mx * 0.5;

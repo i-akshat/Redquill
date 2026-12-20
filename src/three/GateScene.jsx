@@ -119,14 +119,14 @@ export default function GateScene() {
   const pageMat = (tex) => (
     <meshStandardMaterial map={tex} roughness={0.92} metalness={0} side={THREE.DoubleSide} />
   );
-  const coverMat = <meshStandardMaterial color="#33120e" roughness={0.62} metalness={0.08} />;
+  const coverMat = <meshStandardMaterial color="#2a0f16" roughness={0.62} metalness={0.08} />;
 
   const bookBody = (
     <group ref={bookRef} position={[2.1, -0.7, 0]} rotation={[-0.38, -0.34, 0.02]} scale={0.78}>
       {/* spine */}
       <mesh position={[0, 0, -0.06]}>
         <boxGeometry args={[0.16, 3.3, 0.12]} />
-        <meshStandardMaterial color="#571c12" roughness={0.55} metalness={0.1} />
+        <meshStandardMaterial color="#3d1420" roughness={0.55} metalness={0.1} />
       </mesh>
       {/* left leaf */}
       <group ref={leftRef} rotation={[0, 0.1, 0]}>
@@ -161,7 +161,7 @@ export default function GateScene() {
       <ambientLight intensity={0.55} />
       <directionalLight position={[-6, 4, 6]} intensity={1.15} color="#9db4ff" />
       <pointLight position={[3.2, 2.4, 4.2]} intensity={30} distance={16} decay={2} color="#ffb37a" />
-      <pointLight position={[-2.5, -1.5, 3]} intensity={8} distance={12} decay={2} color="#ff5a38" />
+      <pointLight position={[-2.5, -1.5, 3]} intensity={10} distance={12} decay={2} color="#ff4d8d" />
       {/* warm halo behind the book */}
       <sprite position={[1.7, -0.3, -2.6]} scale={[9, 9, 1]}>
         <spriteMaterial map={built.glowTex} transparent opacity={0.3} depthWrite={false} />

@@ -61,13 +61,23 @@ export default function useMotion() {
       });
 
       // hero initial states + intro (played when the gate opens)
-      gsap.set('h1 .l>span', { yPercent: 115 });
-      gsap.set('.hero > :not(h1), .logo, .hr', { opacity: 0, y: 24 });
+      gsap.set('.mega-word', { yPercent: 118 });
+      gsap.set('.mega-disc', { scale: 0 });
+      gsap.set('.mega-sub', { opacity: 0, y: 28 });
+      gsap.set('.hero-kicker', { opacity: 0, y: 18 });
+      gsap.set('.hero .lede, .hero-actions, .hero-bar', { opacity: 0, y: 24 });
+      gsap.set('.sticker', { opacity: 0 });
+      gsap.set('.logo, .hr', { opacity: 0, y: 24 });
       motion.playIntro = () => {
         const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
-        tl.to('h1 .l>span', { yPercent: 0, duration: 1.15, stagger: 0.15, ease: 'power4.out' }, 0)
-          .to('.hero > :not(h1), .logo, .hr', { opacity: 1, y: 0, duration: 0.9, stagger: 0.09 }, 0.25)
-          .to('.hero .ann path', { strokeDashoffset: 0, duration: 1.3, ease: 'power2.inOut' }, 1.0);
+        tl.to('.mega-word', { yPercent: 0, duration: 1.25, ease: 'power4.out' }, 0)
+          .to('.mega-disc', { scale: 1, duration: 1, ease: 'back.out(2.4)' }, 0.5)
+          .to('.mega-sub', { opacity: 1, y: 0, duration: 0.9 }, 0.55)
+          .to('.hero-kicker', { opacity: 1, y: 0, duration: 0.7 }, 0.35)
+          .to('.hero .lede, .hero-actions, .hero-bar', { opacity: 1, y: 0, duration: 0.85, stagger: 0.1 }, 0.75)
+          .to('.sticker', { opacity: 1, duration: 0.5, stagger: 0.12, clearProps: 'opacity' }, 1.0)
+          .to('.logo, .hr', { opacity: 1, y: 0, duration: 0.9, stagger: 0.09 }, 0.85)
+          .to('.hero .ann path', { strokeDashoffset: 0, duration: 1.3, ease: 'power2.inOut' }, 1.25);
         const rc = root.querySelector('#rule-count');
         if (rc) {
           const rv = +rc.textContent || 0;
@@ -76,7 +86,7 @@ export default function useMotion() {
             v: rv, duration: 1.5, ease: 'power2.out',
             onUpdate: () => { rc.textContent = Math.round(co.v); },
             onComplete: () => { rc.textContent = rv; },
-          }, 0.6);
+          }, 0.9);
         }
         return tl;
       };
@@ -86,10 +96,35 @@ export default function useMotion() {
         if (motion.playIntro) motion.playIntro();
       };
 
-      // hero parallax
+      // hero parallax: layered depths as the stage scrolls away
       const hp = { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true };
-      gsap.to('.hero h1', { yPercent: -14, ease: 'none', scrollTrigger: hp });
-      gsap.to('.hero .lede, .hero > div, .hero .proof', { yPercent: -32, ease: 'none', scrollTrigger: hp });
+      gsap.to('.mega-word-wrap', { yPercent: -16, ease: 'none', scrollTrigger: hp });
+      gsap.to('.mega-sub', { yPercent: -34, ease: 'none', scrollTrigger: hp });
+      gsap.to('.hero .lede, .hero-actions', { yPercent: -52, ease: 'none', scrollTrigger: hp });
+      gsap.to('.sticker', { yPercent: -70, ease: 'none', scrollTrigger: hp });
+      gsap.to('.hero-bar', { yPercent: -24, ease: 'none', scrollTrigger: hp });
+
+      // hero mouse parallax: type and stickers drift at different depths
+      const heroEl = root.querySelector('.hero');
+      if (heroEl && window.matchMedia('(pointer:fine)').matches) {
+        const layers = [
+          ...root.querySelectorAll('.sticker'),
+        ].map((el) => ({ el, depth: parseFloat(el.dataset.depth || '20') }));
+        const wordEl = root.querySelector('.mega-word');
+        const subEl = root.querySelector('.mega-sub');
+        const onHeroMove = (e) => {
+          const r = heroEl.getBoundingClientRect();
+          const mx = (e.clientX - r.left) / Math.max(r.width, 1) - 0.5;
+          const my = (e.clientY - r.top) / Math.max(r.height, 1) - 0.5;
+          if (wordEl) gsap.to(wordEl, { x: mx * 10, duration: 0.7, ease: 'power2.out', overwrite: 'auto' });
+          if (subEl) gsap.to(subEl, { x: mx * 16, duration: 0.8, ease: 'power2.out', overwrite: 'auto' });
+          layers.forEach(({ el, depth }) => {
+            gsap.to(el, { x: mx * depth, y: my * depth * 0.6, duration: 0.9, ease: 'power2.out', overwrite: 'auto' });
+          });
+        };
+        heroEl.addEventListener('pointermove', onHeroMove);
+        removers.push(() => heroEl.removeEventListener('pointermove', onHeroMove));
+      }
 
       // reading progress + whole-page tunnel progress
       gsap.to('#pg', { scaleX: 1, ease: 'none', scrollTrigger: { scrub: 0.3, start: 0, end: 'max' } });

@@ -1,33 +1,11 @@
 import { useEffect, useId, useRef } from 'react';
 import RedquillReview from '../review/engine.js';
-import { REDUCED } from '../store';
+import QuillStage from '../three/QuillScene';
 
 export const LANGS = [
   'JavaScript', 'TypeScript', 'Python', 'Java', 'C', 'C++', 'Go',
   'PHP', 'SQL', 'Ruby', 'Rust', 'C#', 'Shell',
 ];
-
-function toggleTheme(e) {
-  const d = document.documentElement;
-  const flip = () => {
-    const dark = getComputedStyle(d).getPropertyValue('--bg').trim().toLowerCase();
-    const isDark = dark === '#0e0c0a' || dark === 'rgb(14, 12, 10)';
-    d.dataset.theme = isDark ? 'light' : 'dark';
-    try { localStorage.setItem('rq-theme', d.dataset.theme); } catch (err) { /* ignore */ }
-    const meta = document.querySelector('meta[name=theme-color]');
-    if (meta) meta.content = isDark ? '#f1e1c3' : '#0e0c0a';
-  };
-  if (REDUCED || !document.startViewTransition) { flip(); return; }
-  const x = e?.clientX ?? window.innerWidth / 2;
-  const y = e?.clientY ?? window.innerHeight / 2;
-  const r = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
-  try {
-    document.startViewTransition(flip).ready.then(() => d.animate(
-      { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
-      { duration: 800, easing: 'cubic-bezier(.7,0,.2,1)', pseudoElement: '::view-transition-new(root)' }
-    )).catch(() => {});
-  } catch (err) { flip(); }
-}
 
 // Haoqi-style instrument readout: live local time + pointer coordinates.
 function Hud() {
@@ -80,7 +58,6 @@ export function Header() {
       </div>
       <div className="hr">
         <Hud />
-        <button id="th" type="button" aria-label="Toggle theme" onClick={toggleTheme}>◐ theme</button>
         <button id="install-app" type="button">Install</button>
         <a href="#review">review code</a>
       </div>
@@ -107,35 +84,40 @@ export function SpinBadge({ text, className = '' }) {
 export function Hero() {
   return (
     <section className="hero">
-      <span className="kicker">local code review</span>
-      <h1 tabIndex={-1} id="hero-title">
-        <span className="l"><span>Every line,</span></span>
-        <span className="l">
-          <span>
-            <em className="ann">
-              annotated.
-              <svg viewBox="0 0 520 120" preserveAspectRatio="none" aria-hidden="true">
-                <path pathLength="1" d="M14 66C8 26 140 6 272 8c150 2 244 28 238 64-6 38-150 46-264 42C118 112 4 102 14 58" />
-              </svg>
-            </em>
+      <span className="hero-kicker">Local code review</span>
+      <h1 tabIndex={-1} id="hero-title" aria-label="Redquill — every line, annotated">
+        <span className="mega-word-wrap" aria-hidden="true">
+          <span className="mega-word">
+            RED<span className="mega-disc" />QUILL
           </span>
+        </span>
+        <span className="mega-sub" aria-hidden="true">
+          every line,{' '}
+          <em className="ann">
+            annotated.
+            <svg viewBox="0 0 520 120" preserveAspectRatio="none" aria-hidden="true">
+              <path pathLength="1" d="M14 66C8 26 140 6 272 8c150 2 244 28 238 64-6 38-150 46-264 42C118 112 4 102 14 58" />
+            </svg>
+          </em>
         </span>
       </h1>
       <p className="lede">
-        Paste code or drop a file. Redquill checks it here, marks common risky patterns,
-        and shows where to look next. Your source stays in this browser.
+        Paste code or drop a file — Redquill marks the risky patterns and shows you where
+        to look next. Your source never leaves this browser.
       </p>
       <div className="hero-actions">
         <a className="btn" href="#review">Review code</a>
         <a className="btn ghost" href="#specimen">See an example</a>
       </div>
-      <ul className="proof">
-        <li><b id="rule-count">{RedquillReview.ruleCount}</b> local pattern checks across languages</li>
-        <li>no API; files stay on device</li>
-        <li>works offline after first visit</li>
-      </ul>
-      <span className="cue" aria-hidden="true">scroll</span>
+      <span className="sticker s1" data-depth="26" aria-hidden="true">61 local checks</span>
+      <span className="sticker s2 hot" data-depth="34" aria-hidden="true">Zero upload</span>
+      <span className="sticker s3" data-depth="20" aria-hidden="true">13 languages</span>
       <SpinBadge text="LOCAL FIRST · NO SERVER · NO ACCOUNT · " className="badge-hero" />
+      <div className="hero-bar" aria-hidden="true">
+        <span><b id="rule-count">{RedquillReview.ruleCount}</b> pattern checks</span>
+        <span className="hero-cue">scroll</span>
+        <span className="hb-right">0 bytes uploaded · works offline</span>
+      </div>
     </section>
   );
 }
@@ -314,6 +296,7 @@ export function Credit() {
   return (
     <section className="credit-section" aria-labelledby="credit-title">
       <SpinBadge text="MADE WITH CARE · AKSHAT VERMA · " className="badge-credit" />
+      <QuillStage />
       <aside className="credit-banner">
         <p className="credit-label">An independent project</p>
         <h2 className="credit-heading" id="credit-title">MADE WITH CARE <span>BY AKSHAT VERMA</span></h2>

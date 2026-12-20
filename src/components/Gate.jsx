@@ -4,7 +4,6 @@ import gsap from 'gsap';
 import GateScene from '../three/GateScene';
 import { motion, REDUCED } from '../store';
 import paperDark from '../assets/img/paper-dark.jpg';
-import paperLight from '../assets/img/paper-light.jpg';
 
 const MSG = ['Binding the pages…', 'Setting the type…', 'Sharpening the red pen…', 'Ruling the margins…', 'Ready. The desk is yours.'];
 const TITLE = ['R', 'e', 'd'];
@@ -42,7 +41,7 @@ export default function Gate({ onEntered }) {
         new Promise((r) => setTimeout(r, 2800)),
       ]).then(() => { LD.f = 1; });
       let n = 0;
-      const imgs = [paperDark, paperLight];
+      const imgs = [paperDark];
       imgs.forEach((u) => {
         const m = new Image();
         m.onload = m.onerror = () => { LD.i = ++n / imgs.length; };
