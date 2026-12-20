@@ -1,0 +1,175 @@
+const assert = require('node:assert/strict');
+const { existsSync, readFileSync, readdirSync } = require('node:fs');
+const path = require('node:path');
+const { execFileSync } = require('node:child_process');
+const test = require('node:test');
+const review = require('../review-engine.js');
+
+const root = path.resolve(__dirname, '..');
+const read = (rel) => readFileSync(path.join(root, rel), 'utf8');
+const html = read('index.html');
+const pkg = JSON.parse(read('package.json'));
+
+function srcFiles() {
+  const out = [];
+  const walk = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (/\.(jsx?|css)$/.test(entry.name)) out.push(readFileSync(full, 'utf8'));
+    }
+  };
+  walk(path.join(root, 'src'));
+  return out.join('\n');
+}
+
+test('the app is a Vite + React Three Fiber build with the motion stack', () => {
+  assert.equal(pkg.scripts.build, 'vite build');
+  assert.equal(pkg.scripts.dev, 'vite --port 4173 --host 127.0.0.1');
+  for (const dep of ['react', 'react-dom', 'three', '@react-three/fiber', '@react-three/drei', 'gsap', 'lenis']) {
+    assert.ok(pkg.dependencies[dep], 'missing dependency ' + dep);
+  }
+  assert.ok(pkg.devDependencies.vite && pkg.devDependencies['@vitejs/plugin-react']);
+  assert.match(read('vite.config.js'), /base:\s*'\.\/'/);
+  assert.match(read('src/App.jsx'), /<Canvas[\s\S]*?PaperScene/);
+  assert.match(read('src/hooks/useMotion.js'), /registerPlugin\(ScrollTrigger\)/);
+  assert.match(read('src/hooks/useMotion.js'), /new Lenis\(/);
+  assert.match(read('src/three/PaperScene.jsx'), /ShaderMaterial/);
+  assert.match(read('src/three/GateScene.jsx'), /Sparkles/);
+  assert.match(read('src/three/GateScene.jsx'), /Float/);
+});
+
+test('the page makes no remote or review API request', () => {
+  assert.doesNotMatch(html, /<(?:script|link)[^>]+(?:src|href)=["']https?:\/\//i);
+  const src = srcFiles();
+  assert.doesNotMatch(src, /fonts\.googleapis|fonts\.gstatic|api\/review|window\.claude|claude\.use/);
+  assert.doesNotMatch(src, /\bfetch\s*\(/);
+  assert.match(read('netlify.toml'), /connect-src 'self'/);
+});
+
+test('offline cache contains only local app assets and excludes source entries', () => {
+  const worker = read('public/sw.js');
+  assert.match(worker, /request\.method !== 'GET'/);
+  assert.match(worker, /new URL\(path, self\.registration\.scope\)/);
+  assert.match(worker, /const CACHE = 'redquill-static-v9'/);
+  assert.match(worker, /cache\.put\(page, response\.clone\(\)\)/);
+  assert.match(worker, /caches\.match\(request\)/);
+  assert.doesNotMatch(worker, /https?:\/\//);
+  assert.doesNotMatch(worker, /api\/review/);
+});
+
+test('file imports stay local, can be retried, and cannot overwrite newer edits', () => {
+  const desk = srcFiles();
+  assert.match(desk, /readIdRef\.current\+\+/);
+  assert.match(desk, /readId !== readIdRef\.current\) return/);
+  assert.match(desk, /readAsText\(f\)/);
+  assert.match(desk, /source\.includes\('\\u0000'\)/);
+});
+
+test('deployment config has no serverless functions or API key setup', () => {
+  const config = read('netlify.toml');
+  assert.doesNotMatch(config, /functions|ANTHROPIC_API_KEY|api\/review/i);
+  assert.match(config, /command = "npm run build"/);
+  assert.match(config, /publish = "dist"/);
+  const vercel = JSON.parse(read('vercel.json'));
+  assert.equal(vercel.buildCommand, 'npm run build');
+  assert.equal(vercel.outputDirectory, 'dist');
+});
+
+test('Redquill is installable with PNG icons and its own browser install flow', () => {
+  const manifest = JSON.parse(read('public/manifest.webmanifest'));
+  assert.equal(manifest.display, 'standalone');
+  assert.equal(manifest.start_url, './');
+  assert.ok(manifest.icons.some((icon) => icon.sizes === '192x192'));
+  assert.ok(manifest.icons.some((icon) => icon.sizes === '512x512' && icon.purpose.includes('maskable')));
+  for (const size of [180, 192, 512]) {
+    const file = path.join(root, 'public', 'icons', `icon-${size}.png`);
+    const data = readFileSync(file);
+    assert.equal(data.readUInt32BE(16), size);
+    assert.equal(data.readUInt32BE(20), size);
+  }
+  assert.match(html, /rel="apple-touch-icon" href="\.\/icons\/icon-180\.png"/);
+  assert.match(read('src/components/Sections.jsx'), /id="install-app"/);
+  assert.match(read('src/App.jsx'), /id="install-help"/);
+  assert.match(read('src/App.jsx'), /beforeinstallprompt/);
+  assert.match(read('src/App.jsx'), /Add to Home Screen/);
+});
+
+test('the production build emits a complete, self-contained static site', () => {
+  execFileSync(process.execPath, [path.join(root, 'node_modules', 'vite', 'bin', 'vite.js'), 'build'], { cwd: root, stdio: 'pipe' });
+  for (const file of ['index.html', 'sw.js', 'manifest.webmanifest', 'icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png']) {
+    assert.ok(existsSync(path.join(root, 'dist', file)), `dist/${file} is deployable`);
+  }
+  const distHtml = read('dist/index.html');
+  assert.match(distHtml, /assets\/index-[^"]+\.js/);
+  assert.match(distHtml, /assets\/index-[^"]+\.css/);
+  assert.doesNotMatch(distHtml, /src="\/src\/main\.jsx"/);
+});
+
+test('reduced motion keeps the story readable and stills the 3D', () => {
+  assert.match(read('src/store.js'), /prefers-reduced-motion: reduce/);
+  assert.match(read('src/App.jsx'), /frameloop=\{REDUCED \? 'demand' : 'always'\}/);
+  assert.match(read('src/index.css'), /prefers-reduced-motion:reduce\)\{[\s\S]*?\.story\.is-pinned \.story-step\{position:relative[\s\S]*?visibility:visible!important/);
+  assert.match(read('src/components/Cursor.jsx'), /if \(REDUCED\) return null/);
+});
+
+test('the signature reference layer is present: splash, badges, HUD, manifesto, wordmark', () => {
+  const sections = read('src/components/Sections.jsx');
+  assert.match(sections, /className="hud"/);
+  assert.match(sections, /SpinBadge/);
+  assert.match(sections, /className="manifesto"/);
+  assert.match(sections, /className="wordmark-strip"/);
+  assert.match(sections, /story-ghost/);
+  assert.match(read('src/components/Gate.jsx'), /rq-splash/);
+  assert.match(read('src/hooks/useMotion.js'), /'\.mw'/);
+  assert.match(read('src/index.css'), /scanlines|repeating-linear-gradient\(to bottom,transparent 0 3px/);
+});
+
+test('the opening gate is an accessible progressbar that hands over to the hero', () => {
+  const gate = read('src/components/Gate.jsx');
+  assert.match(gate, /role="progressbar"/);
+  assert.match(gate, /aria-valuenow=\{pct\}/);
+  assert.match(gate, /motion\.gateProgress = p/);
+  assert.match(read('src/App.jsx'), /<Gate onEntered=\{onEntered\} \/>/);
+});
+
+test('the reviewer keeps its finding model: count ring, severity profile, tabs', () => {
+  const desk = read('src/review/ReviewDesk.jsx');
+  assert.match(desk, /RedquillReview\.review\(code, lang\)/);
+  assert.match(desk, /finding-count/);
+  assert.match(desk, /Finding distribution/);
+  assert.match(desk, /Areas of attention/);
+  assert.match(desk, /Suggested edits/);
+  assert.match(desk, /known match/);
+  assert.doesNotMatch(desk, /Safe edits|r\.score|pattern score/);
+  assert.equal(review.ruleCount, 61);
+});
+
+test('the app identity is Redquill in its metadata and reviewer engine', () => {
+  const manifest = JSON.parse(read('public/manifest.webmanifest'));
+  assert.match(html, /<title>Redquill — your code, annotated<\/title>/);
+  assert.match(html, /name="author" content="Akshat Verma"/);
+  assert.match(read('src/components/Sections.jsx'), /className="creator-name">Akshat Verma<\/strong>/);
+  assert.match(read('src/components/Sections.jsx'), /Created by <strong>Akshat Verma<\/strong>/);
+  assert.doesNotMatch(html + srcFiles(), /Marginalia|VIBE CODED/i);
+  assert.equal(manifest.name, 'Redquill — your code, annotated');
+  assert.equal(manifest.short_name, 'Redquill');
+  assert.equal(pkg.name, '@i-akshat/redquill');
+  assert.equal(pkg.version, '3.0.0');
+  assert.match(read('review-engine.js'), /root\.RedquillReview = api/);
+  assert.match(read('public/icon.svg'), />R<\/text>/);
+});
+
+test('version tags create a tested GitHub release and publish the static package', () => {
+  const workflow = read('.github/workflows/release.yml');
+  assert.match(workflow, /tags:\s*\['v\*'\]/);
+  assert.match(workflow, /packages:\s*write/);
+  assert.match(workflow, /npm test/);
+  assert.match(workflow, /npm run build/);
+  assert.match(workflow, /npm run package:release/);
+  assert.match(workflow, /npm publish/);
+  assert.match(workflow, /redquill-static\.zip/);
+  assert.match(workflow, /softprops\/action-gh-release@v3/);
+  assert.match(read('README.md'), /is public/);
+  assert.match(read('README.md'), /still need a token/);
+});

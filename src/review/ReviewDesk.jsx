@@ -1,0 +1,621 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import RedquillReview from './engine.js';
+import { scrollToEl, REDUCED } from '../store';
+
+const MAX_CHARS = RedquillReview.maxChars;
+const MAX_LINES = RedquillReview.maxLines;
+const SEV = {
+  critical: ['var(--red)', 25],
+  high: ['var(--red)', 14],
+  medium: ['var(--amber)', 7],
+  low: ['var(--mute)', 3],
+};
+const CATS = ['security', 'correctness', 'quality', 'performance', 'maintainability'];
+const LEVELS = ['critical', 'high', 'medium', 'low'];
+const ORDER = ['critical', 'high', 'medium', 'low'];
+const EXT = {
+  JavaScript: 'js', TypeScript: 'ts', Python: 'py', Java: 'java', C: 'c', 'C++': 'cpp',
+  Go: 'go', PHP: 'php', SQL: 'sql', Ruby: 'rb', Rust: 'rs', 'C#': 'cs', Shell: 'sh',
+};
+const BYEXT = {
+  js: 'JavaScript', jsx: 'JavaScript', ts: 'TypeScript', tsx: 'TypeScript', py: 'Python',
+  java: 'Java', c: 'C', h: 'C', cpp: 'C++', cc: 'C++', cxx: 'C++', hpp: 'C++', hh: 'C++',
+  go: 'Go', php: 'PHP', sql: 'SQL', rb: 'Ruby', rs: 'Rust', cs: 'C#', sh: 'Shell',
+};
+const LANG_OPTIONS = [
+  'Auto-detect', 'JavaScript', 'TypeScript', 'Python', 'Java', 'C', 'C++', 'Go',
+  'PHP', 'SQL', 'Ruby', 'Rust', 'C#', 'Shell',
+];
+
+const SAMPLE = `import sqlite3, hashlib, pickle, os
+
+SERVICE_SECRET = "replace-this-example-only"
+
+def get_user(name):
+    db = sqlite3.connect("app.db")
+    q = "SELECT * FROM users WHERE name = '" + name + "'"
+    return db.execute(q).fetchall()
+
+def login(user, pw):
+    h = hashlib.md5(pw.encode()).hexdigest()
+    try:
+        row = get_user(user)[0]
+    except:
+        pass
+    if row[2] == h:
+        print("login ok", user, pw)
+        return True
+
+def load(blob):
+    return pickle.loads(blob)
+
+def run(cmd):
+    os.system("ls " + cmd)
+`;
+
+function diffRows(a, b) {
+  const A = a.split('\n');
+  const B = b.split('\n');
+  const n = A.length;
+  const m = B.length;
+  if (n * m > 4e6) return null;
+  const L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) {
+    for (let j = m - 1; j >= 0; j--) {
+      L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    }
+  }
+  const rows = [];
+  let i = 0;
+  let j = 0;
+  while (i < n && j < m) {
+    if (A[i] === B[j]) { rows.push({ t: A[i], c: '', s: ' ' }); i++; j++; }
+    else if (L[i + 1][j] >= L[i][j + 1]) { rows.push({ t: A[i++], c: 'dm', s: '−' }); }
+    else { rows.push({ t: B[j++], c: 'dp', s: '+' }); }
+  }
+  while (i < n) rows.push({ t: A[i++], c: 'dm', s: '−' });
+  while (j < m) rows.push({ t: B[j++], c: 'dp', s: '+' });
+  return rows;
+}
+
+function saveFile(name, text) {
+  try {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  } catch (e) { /* download unavailable */ }
+}
+
+export default function ReviewDesk({ lang, setLang, onToast }) {
+  const [code, setCode] = useState('');
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState(null);
+  const [filter, setFilter] = useState('all');
+  const [tab, setTab] = useState(0);
+  const [shown, setShown] = useState(0);
+  const [barOn, setBarOn] = useState(false);
+  const [drag, setDrag] = useState(false);
+
+  const taRef = useRef(null);
+  const gutRef = useRef(null);
+  const fileRef = useRef(null);
+  const deskRef = useRef(null);
+  const outRef = useRef(null);
+  const headRef = useRef(null);
+  const codeBoxRef = useRef(null);
+  const lineRefs = useRef({});
+  const readIdRef = useRef(0);
+  const extRef = useRef('txt');
+  const dragCountRef = useRef(0);
+  const pendingLineRef = useRef(null);
+
+  const linesCount = code ? code.split(/\r\n|\r|\n/).length : 0;
+  const over = code.length > MAX_CHARS || linesCount > MAX_LINES;
+  const cntText = code
+    ? `${linesCount.toLocaleString()} / ${MAX_LINES.toLocaleString()} lines · ${code.length.toLocaleString()} / ${MAX_CHARS.toLocaleString()} chars`
+    : '';
+
+  const loadFile = useCallback((f) => {
+    if (!f) return;
+    const readId = ++readIdRef.current;
+    if (fileRef.current) fileRef.current.value = '';
+    if (f.size > MAX_CHARS * 4) { setMsg('Keep files under 40,000 characters and 10,000 lines.'); return; }
+    setMsg('Reading ' + f.name + ' locally…');
+    const rawExt = (f.name.split('.').pop() || 'txt').toLowerCase();
+    const ext = rawExt.replace(/[^a-z0-9]/g, '') || 'txt';
+    const fr = new FileReader();
+    fr.onload = () => {
+      if (readId !== readIdRef.current) return;
+      const source = String(fr.result || '');
+      const lc = source ? source.split(/\r\n|\r|\n/).length : 0;
+      if (source.length > MAX_CHARS || lc > MAX_LINES) { setMsg('Keep files under 40,000 characters and 10,000 lines.'); return; }
+      if (source.includes('\u0000')) { setMsg('That file does not look like plain text. Choose a text source file.'); return; }
+      extRef.current = ext;
+      setCode(source);
+      setLang(BYEXT[rawExt] || 'Auto-detect');
+      setMsg('Loaded ' + f.name + '. Press Annotate.');
+    };
+    fr.onerror = () => {
+      if (readId === readIdRef.current) setMsg('Could not read that file. Try another text file.');
+    };
+    fr.readAsText(f);
+  }, [setLang]);
+
+  // drops anywhere on the page land on the desk
+  useEffect(() => {
+    const hasFiles = (e) => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+    const over = (e) => { if (hasFiles(e)) e.preventDefault(); };
+    const drop = (e) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      if (deskRef.current && !deskRef.current.contains(e.target)) {
+        loadFile(e.dataTransfer.files[0]);
+        scrollToEl(deskRef.current, -90);
+      }
+    };
+    window.addEventListener('dragover', over);
+    window.addEventListener('drop', drop);
+    return () => {
+      window.removeEventListener('dragover', over);
+      window.removeEventListener('drop', drop);
+    };
+  }, [loadFile]);
+
+  const runReview = useCallback(async () => {
+    if (busy) return;
+    if (!code.trim()) { setMsg('Paste or drop a little code first.'); return; }
+    const lc = code ? code.split(/\r\n|\r|\n/).length : 0;
+    if (code.length > MAX_CHARS || lc > MAX_LINES) { setMsg('Keep the review under 40,000 characters and 10,000 lines.'); return; }
+    setBusy(true);
+    setResult(null);
+    setMsg('Checking your code locally…');
+    let r;
+    try {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      r = RedquillReview.review(code, lang);
+    } catch (e) {
+      setMsg(e && e.message ? e.message : 'Could not review that input.');
+      setBusy(false);
+      return;
+    }
+    setMsg('Review complete · source stayed in your browser.');
+    setBusy(false);
+    setFilter('all');
+    setTab(0);
+    setResult(r);
+    requestAnimationFrame(() => {
+      scrollToEl(outRef.current, -80);
+      if (headRef.current) headRef.current.focus({ preventScroll: true });
+    });
+  }, [busy, code, lang]);
+
+  // count-up for the finding ring
+  useEffect(() => {
+    if (!result) { setShown(0); setBarOn(false); return; }
+    const total = result.issues.length + (result.omittedFindings || 0);
+    setBarOn(false);
+    const t0 = performance.now();
+    const dur = REDUCED ? 0 : 1300;
+    let raf = 0;
+    const step = (now) => {
+      const k = dur ? Math.min(1, (now - t0) / dur) : 1;
+      setShown(Math.round(total * (1 - Math.pow(1 - k, 3))));
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    const bt = setTimeout(() => setBarOn(true), 80);
+    return () => { cancelAnimationFrame(raf); clearTimeout(bt); };
+  }, [result]);
+
+  const fixed = result ? (result.fixed_code ?? code) : code;
+
+  const annotated = useMemo(() => {
+    if (!result) return null;
+    const by = {};
+    const more = {};
+    result.issues.forEach((i) => {
+      if (i.line) {
+        more[i.line] = (more[i.line] || 0) + 1;
+        if (!by[i.line]) by[i.line] = i;
+      }
+    });
+    return { by, more };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [result]);
+
+  const diff = useMemo(() => (result && tab === 2 ? diffRows(code, fixed) : null), [result, tab, code, fixed]);
+
+  const scrollToLine = useCallback((line) => {
+    const el = lineRefs.current[line];
+    const box = codeBoxRef.current;
+    if (el && box) {
+      box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 2;
+      el.classList.remove('pulse');
+      void el.offsetWidth;
+      el.classList.add('pulse');
+    }
+  }, []);
+
+  useEffect(() => {
+    if (pendingLineRef.current && tab === 0) {
+      const line = pendingLineRef.current;
+      pendingLineRef.current = null;
+      const t = setTimeout(() => scrollToLine(line), 60);
+      return () => clearTimeout(t);
+    }
+    return undefined;
+  }, [tab, result, scrollToLine]);
+
+  const jumpTo = (issue) => {
+    if (!issue.line) { scrollToEl(outRef.current, -80); return; }
+    pendingLineRef.current = issue.line;
+    setTab(0);
+    scrollToEl(codeBoxRef.current || outRef.current, -110);
+    setTimeout(() => scrollToLine(issue.line), 350);
+  };
+
+  const demo = () => {
+    readIdRef.current++;
+    if (fileRef.current) fileRef.current.value = '';
+    setCode(SAMPLE);
+    setLang('Python');
+    extRef.current = 'py';
+    setMsg('Example loaded locally. Press Annotate.');
+  };
+
+  const clear = () => {
+    readIdRef.current++;
+    if (fileRef.current) fileRef.current.value = '';
+    setCode('');
+    extRef.current = 'txt';
+    setResult(null);
+    setMsg('');
+    onToast('Desk cleared');
+    if (taRef.current) taRef.current.focus();
+  };
+
+  const dlfile = (name, text) => { saveFile(name, text); onToast('Downloaded ' + name); };
+  const reportText = (r) => `# Redquill local code review\n\n${r.summary}\n\n` +
+    r.issues.map((i) => `- **[${i.severity}]** ${i.line ? 'line ' + i.line + ': ' : ''}${i.title} — ${i.why} *Fix:* ${i.fix}`).join('\n');
+
+  const copyText = async (text, btn, doneLabel) => {
+    const original = btn.textContent;
+    try {
+      await navigator.clipboard.writeText(text);
+      btn.textContent = doneLabel;
+      onToast(doneLabel === 'Copied' ? 'Copied to clipboard' : doneLabel);
+    } catch (e) {
+      btn.textContent = 'Select it manually';
+    }
+    setTimeout(() => { btn.textContent = original; }, 1600);
+  };
+
+  // derived result data
+  let topBlock = null;
+  let issuesBlock = null;
+  let pagesBlock = null;
+  const totalCount = result ? result.issues.length + (result.omittedFindings || 0) : 0;
+  const sorted = result ? [...result.issues].sort((a, b) => ORDER.indexOf(a.severity) - ORDER.indexOf(b.severity)) : [];
+  const visible = filter === 'all' ? sorted : sorted.filter((i) => i.severity === filter);
+
+  if (result) {
+    const cn = result.severityCounts || {};
+    const worstCol = cn.critical || cn.high ? 'var(--red)' : cn.medium ? 'var(--amber)' : result.issues.length ? 'var(--mute)' : 'var(--green)';
+    const sevVals = Object.fromEntries(LEVELS.map((k) => [k, Math.max(0, Number(cn[k] || 0))]));
+    const sevTotal = LEVELS.reduce((n, k) => n + sevVals[k], 0);
+    const peak = Math.max(1, ...CATS.map((c) => Number((result.categories || {})[c] || 0)));
+    const CIRC = 2 * Math.PI * 76;
+    const frac = totalCount ? Math.min(1, 0.12 + totalCount / 14) : 0;
+    topBlock = (
+      <div className="top">
+        <div
+          className="finding-count"
+          role="img"
+          aria-label={`${totalCount} known pattern ${totalCount === 1 ? 'match' : 'matches'} found; this is not a correctness score`}
+        >
+          <svg viewBox="0 0 170 170" aria-hidden="true">
+            <circle className="ring-track" cx="85" cy="85" r="76" />
+            <circle
+              className="ring-prog"
+              cx="85" cy="85" r="76"
+              style={{
+                stroke: worstCol,
+                strokeDasharray: CIRC,
+                strokeDashoffset: barOn ? CIRC * (1 - frac) : CIRC,
+              }}
+            />
+          </svg>
+          <span className="count-overline">pattern</span>
+          <b>{shown}</b>
+          <span className="count-label" style={{ color: worstCol }}>
+            {totalCount === 1 ? 'known match' : 'known matches'}
+          </span>
+        </div>
+        <div className="top-side">
+          <p className="sum">{result.summary || ''}</p>
+          {chipsRow(cn, setFilter)}
+          <div className="severity-profile" role="group" aria-labelledby="severity-title">
+            <div className="profile-head">
+              <h3 id="severity-title">Finding distribution</h3>
+              <span>by severity</span>
+            </div>
+            <div
+              className="severity-track"
+              role="img"
+              aria-label={sevTotal ? `Finding distribution: ${LEVELS.map((k) => `${sevVals[k]} ${k}`).join(', ')}.` : 'Finding distribution: no known patterns matched.'}
+            >
+              {LEVELS.map((k) => (
+                <span
+                  key={k}
+                  className={'severity-segment ' + k}
+                  aria-hidden="true"
+                  style={{ width: barOn && sevTotal ? `${(100 * sevVals[k]) / sevTotal}%` : '0%' }}
+                />
+              ))}
+            </div>
+            <div className="severity-legend" role="list">
+              {LEVELS.map((k) => (
+                <div
+                  key={k}
+                  className="severity-key"
+                  role="listitem"
+                  style={{ '--sev': k === 'critical' ? 'color-mix(in srgb,var(--red) 64%,var(--ink))' : k === 'high' ? 'var(--red)' : k === 'medium' ? 'var(--amber)' : 'var(--mute)' }}
+                >
+                  <i /><span>{k}</span><b>{sevVals[k]}</b>
+                </div>
+              ))}
+            </div>
+          </div>
+          <h3 className="areas-head">Areas of attention</h3>
+          <div className="cats">
+            {CATS.map((c) => {
+              const v = Math.max(0, Number((result.categories || {})[c] || 0));
+              return (
+                <div key={c} className="cat" role="progressbar" aria-label={c.replace('_', ' & ') + ' findings'} aria-valuemin={0} aria-valuemax={peak} aria-valuenow={v}>
+                  {c.replace('_', ' & ')} · {v}
+                  <div><i style={{ width: barOn && v ? `${(100 * v) / peak}%` : '0%', background: v ? 'var(--red)' : 'var(--line)' }} /></div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    );
+
+    issuesBlock = (
+      <>
+        <div className="tabs">
+          <h3 ref={headRef} tabIndex={-1}>
+            {sorted.length
+              ? `${sorted.length} note${sorted.length > 1 ? 's' : ''} in the margin${result.omittedFindings ? ` · first ${sorted.length} shown` : ''}`
+              : 'Nothing in the margin'}
+          </h3>
+        </div>
+        {!sorted.length && (
+          <div className="clean">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 25l9 9 19-21" /></svg>
+            <p>No known patterns matched. This is a heuristic read, not a clean bill of health: compile the code, run your tests and keep reviewing.</p>
+          </div>
+        )}
+        {!!sorted.length && (
+          <div className="fl" role="group" aria-label="Filter by severity">
+            {['all', ...ORDER].map((f) => (
+              <button key={f} type="button" className={filter === f ? 'on' : ''} onClick={() => setFilter(f)}>{f}</button>
+            ))}
+          </div>
+        )}
+        {visible.map((issue, ix) => {
+          const s = SEV[issue.severity] || SEV.low;
+          const first = ix === 0 && (issue.severity === 'critical' || issue.severity === 'high');
+          return (
+            <article
+              key={ix}
+              className={'issue' + (first ? ' first' : '')}
+              style={{ '--c': s[0], animationDelay: `${Math.min(ix, 10) * 0.06}s` }}
+              tabIndex={0}
+              role="button"
+              aria-label={`${issue.severity} note at ${issue.line ? 'line ' + issue.line : 'file level'}: ${issue.title}`}
+              onClick={() => jumpTo(issue)}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); jumpTo(issue); } }}
+            >
+              <div className="m">
+                {issue.line ? 'line ' + issue.line : 'overall'}
+                <small>{issue.severity || 'low'} · {issue.category || ''}</small>
+              </div>
+              <div>
+                <h3>{issue.title || ''}</h3>
+                <p>{issue.why || ''}</p>
+                <div className="fix">{issue.fix || ''}</div>
+              </div>
+            </article>
+          );
+        })}
+      </>
+    );
+
+    pagesBlock = (
+      <>
+        <div className="tabs">
+          <h3>The pages</h3>
+          {[['Annotated', 0], ['Suggested edits', 1], ['Diff', 2]].map(([label, n]) => (
+            <button key={label} type="button" className={'btn sm' + (tab === n ? ' on' : ' ghost')} onClick={() => setTab(n)}>{label}</button>
+          ))}
+          <span className="sp" />
+          <button type="button" className="btn sm ghost" onClick={(e) => copyText(fixed, e.currentTarget, 'Copied')}>Copy suggested edits</button>
+          <button type="button" className="btn sm ghost" onClick={() => dlfile('redquill-suggested-edits.' + (EXT[lang] || extRef.current || 'txt'), fixed)}>Download edits</button>
+          <button type="button" className="btn sm ghost" onClick={(e) => copyText(reportText(result), e.currentTarget, 'Copied')}>Copy report</button>
+          <button type="button" className="btn sm ghost" onClick={() => dlfile('redquill-report.md', reportText(result))}>Report .md</button>
+        </div>
+        <div className="pages-view">
+          {tab === 0 && annotated && (
+            <div className="code" ref={codeBoxRef} data-lenis-prevent>
+              {code.split('\n').map((l, idx) => {
+                const lineNo = idx + 1;
+                const iss = annotated.by[lineNo];
+                return (
+                  <div
+                    key={lineNo}
+                    id={'L' + lineNo}
+                    ref={(el) => { if (el) lineRefs.current[lineNo] = el; }}
+                    className={'row' + (iss ? ' f' : '')}
+                    style={iss ? { '--c': (SEV[iss.severity] || SEV.low)[0] } : undefined}
+                  >
+                    <span className="ln">{lineNo}</span>
+                    <span className="tx">{l || ' '}</span>
+                    {iss && (
+                      <span className="mn">
+                        ← {iss.title}{annotated.more[lineNo] > 1 ? `  +${annotated.more[lineNo] - 1} more` : ''}
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          {tab === 1 && (
+            <div className="code" data-lenis-prevent>
+              <pre className="fixed-pre">{fixed || ''}</pre>
+            </div>
+          )}
+          {tab === 2 && (
+            <div className="code" data-lenis-prevent>
+              {diff === null ? (
+                <div className="note2" style={{ padding: '0 14px' }}>File is too large to diff here. View it in Suggested edits.</div>
+              ) : (
+                <>
+                  {diff.length === 0 || diff.every((r) => r.c === '') ? (
+                    <div className="note2" style={{ padding: '0 14px' }}>No automatic edits were needed. Your source is unchanged.</div>
+                  ) : null}
+                  {diff.map((r, i) => (
+                    <div key={i} className={'row ' + r.c}>
+                      <span className="ln">{r.s}</span>
+                      <span className="tx">{r.t || ' '}</span>
+                    </div>
+                  ))}
+                </>
+              )}
+            </div>
+          )}
+        </div>
+        <div className="note2">
+          {result.changes && result.changes.length
+            ? result.changes.join(' ') + ' No other changes were made automatically.'
+            : 'No automatic code changes were made. Read the notes and apply fixes deliberately.'}
+        </div>
+      </>
+    );
+  }
+
+  function chipsRow(cn, applyFilter) {
+    const items = LEVELS.filter((k) => cn[k]);
+    if (!items.length) return null;
+    return (
+      <div className="chips">
+        {items.map((k) => (
+          <button
+            key={k}
+            type="button"
+            className="chip"
+            style={{ '--c': SEV[k][0] }}
+            onClick={() => applyFilter(k)}
+          >
+            {cn[k]} {k}
+          </button>
+        ))}
+      </div>
+    );
+  }
+
+  const deskEvents = {
+    onDragEnter: (e) => { e.preventDefault(); dragCountRef.current++; setDrag(true); },
+    onDragOver: (e) => { e.preventDefault(); },
+    onDragLeave: (e) => {
+      dragCountRef.current--;
+      if (dragCountRef.current <= 0) { dragCountRef.current = 0; setDrag(false); }
+    },
+    onDrop: (e) => {
+      e.preventDefault();
+      dragCountRef.current = 0;
+      setDrag(false);
+      loadFile(e.dataTransfer.files[0]);
+    },
+  };
+
+  return (
+    <section id="review">
+      <div className="wrap">
+        <h2 className="t">
+          Review code{' '}
+          <span className="ann u-line">
+            locally.
+            <svg viewBox="0 0 300 24" preserveAspectRatio="none" aria-hidden="true">
+              <path pathLength="1" d="M4 16C70 10 170 19 296 11" />
+            </svg>
+          </span>
+        </h2>
+        <p className="sub">
+          Paste code or drop a supported file. Local pattern coverage varies by language; Redquill does not
+          compile or run your project. Limit: 40,000 characters or 10,000 lines.
+        </p>
+        <div className={'desk' + (busy ? ' busy' : '') + (drag ? ' drag' : '')} id="desk" ref={deskRef} {...deskEvents}>
+          <div className="bar">
+            <select id="lang" aria-label="Language" value={lang} onChange={(e) => setLang(e.target.value)}>
+              {LANG_OPTIONS.map((o) => <option key={o}>{o}</option>)}
+            </select>
+            <label className="btn ghost sm" htmlFor="file" style={{ cursor: 'pointer' }}>Upload a file</label>
+            <input id="file" ref={fileRef} type="file" hidden accept=".js,.jsx,.ts,.tsx,.py,.java,.c,.cpp,.h,.go,.php,.sql,.rb,.rs,.cs,.sh,.md,.txt" onChange={(e) => loadFile(e.target.files[0])} />
+            <button className="btn ghost sm" id="demo" type="button" onClick={demo}>Load sample code</button>
+            <button className="btn ghost sm" id="clr" type="button" onClick={clear}>Clear</button>
+            <span className="sp" />
+            <button className="btn" id="go" type="button" disabled={busy} onClick={runReview}>
+              {busy ? 'Annotating…' : 'Annotate this code'}
+            </button>
+          </div>
+          <div className="ta">
+            <label className="sr-only" htmlFor="code">Code to review</label>
+            <div className="gutter" ref={gutRef} aria-hidden="true">
+              {Array.from({ length: Math.max(1, Math.min(linesCount, 800)) }, (_, i) => <span key={i}>{i + 1}</span>)}
+              {linesCount > 800 && <span>…</span>}
+            </div>
+            <textarea
+              id="code"
+              ref={taRef}
+              data-lenis-prevent
+              spellCheck={false}
+              placeholder="Paste code here or drop a file…"
+              value={code}
+              onChange={(e) => { readIdRef.current++; extRef.current = 'txt'; setCode(e.target.value); }}
+              onScroll={(e) => { if (gutRef.current) gutRef.current.scrollTop = e.currentTarget.scrollTop; }}
+              onKeyDown={(e) => {
+                if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); runReview(); }
+              }}
+            />
+            <div className="scan" aria-hidden="true" />
+          </div>
+          <div className="desk-status">
+            <div id="msg" role="status">{msg}</div>
+            <span className={'cnt' + (over ? ' over' : '')}>{cntText}</span>
+            <span className="hint"><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> to annotate</span>
+          </div>
+        </div>
+        <div id="out" ref={outRef}>
+          {result ? (
+            <>
+              {topBlock}
+              {issuesBlock}
+              {pagesBlock}
+            </>
+          ) : (
+            <div className="desk-empty" aria-hidden="true">
+              <span className="desk-empty-hand">the margin is blank</span>
+              <p>Paste code, drop a file, or load the sample — then annotate. Findings appear here as notes in the margin, each with a severity, a reason and a next step.</p>
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}

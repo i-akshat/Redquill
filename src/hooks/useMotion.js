@@ -1,0 +1,262 @@
+import { useEffect } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import Lenis from 'lenis';
+import { motion, REDUCED } from '../store';
+
+// All page choreography lives here: Lenis smooth scroll, the hero intro,
+// scroll reveals, the velocity-reactive marquee, the pinned story whose
+// scrub drives the Three.js correction wipe, and the desk approach fade.
+export default function useMotion() {
+  useEffect(() => {
+    const root = document;
+    const showInk = () => root.querySelectorAll('.ann path').forEach((p) => { p.style.strokeDashoffset = 0; });
+
+    if (REDUCED) {
+      showInk();
+      root.querySelectorAll('.sl.bad').forEach((e) => e.classList.add('on'));
+      motion.beginEntry = () => {
+        const t = nowHeroTitle();
+        if (t) t.focus({ preventScroll: true });
+      };
+      return undefined;
+    }
+
+    gsap.registerPlugin(ScrollTrigger);
+    let lenis = null;
+    let alive = true;
+    const removers = [];
+
+    const ctx = gsap.context(() => {
+      lenis = new Lenis({ lerp: 0.085, wheelMultiplier: 0.95, smoothWheel: true });
+      motion.lenis = lenis;
+      lenis.stop();
+      lenis.on('scroll', ScrollTrigger.update);
+      const rafCb = (t) => { if (alive && lenis) lenis.raf(t * 1000); };
+      gsap.ticker.add(rafCb);
+      removers.push(() => gsap.ticker.remove(rafCb));
+      gsap.ticker.lagSmoothing(0);
+
+      const hd = root.querySelector('header');
+      const onLenisScroll = (e) => {
+        if (hd) {
+          hd.classList.toggle('hide', e.direction === 1 && e.scroll > 320);
+          hd.classList.toggle('solid', e.scroll > 40);
+        }
+      };
+      lenis.on('scroll', onLenisScroll);
+
+      // anchor links ride Lenis
+      root.querySelectorAll('a[href^="#"]').forEach((a) => {
+        const handler = (ev) => {
+          const href = a.getAttribute('href');
+          const t = href && href.length > 1 ? root.querySelector(href) : null;
+          if (t && lenis) {
+            ev.preventDefault();
+            lenis.scrollTo(t, { offset: -10, duration: 1.6, easing: (x) => 1 - Math.pow(1 - x, 4) });
+          }
+        };
+        a.addEventListener('click', handler);
+        removers.push(() => a.removeEventListener('click', handler));
+      });
+
+      // hero initial states + intro (played when the gate opens)
+      gsap.set('h1 .l>span', { yPercent: 115 });
+      gsap.set('.hero > :not(h1), .logo, .hr', { opacity: 0, y: 24 });
+      motion.playIntro = () => {
+        const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+        tl.to('h1 .l>span', { yPercent: 0, duration: 1.15, stagger: 0.15, ease: 'power4.out' }, 0)
+          .to('.hero > :not(h1), .logo, .hr', { opacity: 1, y: 0, duration: 0.9, stagger: 0.09 }, 0.25)
+          .to('.hero .ann path', { strokeDashoffset: 0, duration: 1.3, ease: 'power2.inOut' }, 1.0);
+        const rc = root.querySelector('#rule-count');
+        if (rc) {
+          const rv = +rc.textContent || 0;
+          const co = { v: 0 };
+          tl.to(co, {
+            v: rv, duration: 1.5, ease: 'power2.out',
+            onUpdate: () => { rc.textContent = Math.round(co.v); },
+            onComplete: () => { rc.textContent = rv; },
+          }, 0.6);
+        }
+        return tl;
+      };
+      motion.beginEntry = () => {
+        if (lenis) lenis.start();
+        ScrollTrigger.refresh();
+        if (motion.playIntro) motion.playIntro();
+      };
+
+      // hero parallax
+      const hp = { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true };
+      gsap.to('.hero h1', { yPercent: -14, ease: 'none', scrollTrigger: hp });
+      gsap.to('.hero .lede, .hero > div, .hero .proof', { yPercent: -32, ease: 'none', scrollTrigger: hp });
+
+      // reading progress + whole-page tunnel progress
+      gsap.to('#pg', { scaleX: 1, ease: 'none', scrollTrigger: { scrub: 0.3, start: 0, end: 'max' } });
+      gsap.to(motion, {
+        progress: 1, ease: 'none',
+        scrollTrigger: { trigger: document.body, start: 'top top', end: 'bottom bottom', scrub: 1.1 },
+      });
+
+      // reveals
+      gsap.utils.toArray('.card').forEach((card, i) => {
+        gsap.from(card, {
+          y: 90, opacity: 0, duration: 1, delay: i * 0.08, ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: { trigger: card, start: 'top 90%' },
+        });
+      });
+      gsap.from('#review .wrap > *', {
+        y: 50, opacity: 0, duration: 0.9, stagger: 0.1, clearProps: 'transform,opacity',
+        scrollTrigger: { trigger: '#review', start: 'top 70%' },
+      });
+      gsap.from('.language-chip', {
+        y: 26, opacity: 0, scale: 0.9, duration: 0.6,
+        stagger: { each: 0.03, from: 'random' }, ease: 'back.out(1.6)', clearProps: 'transform,opacity',
+        scrollTrigger: { trigger: '#language-chips', start: 'top 88%' },
+      });
+      gsap.from('.credit-banner', {
+        y: 70, opacity: 0, duration: 1, ease: 'power3.out', clearProps: 'transform,opacity',
+        scrollTrigger: { trigger: '.credit-banner', start: 'top 85%' },
+      });
+      gsap.to('#review .ann path', {
+        strokeDashoffset: 0, duration: 1.3, ease: 'power2.inOut',
+        scrollTrigger: { trigger: '#review .t', start: 'top 80%' },
+      });
+
+      // manifesto: words ink in as you read down the statement
+      gsap.to('.mw', {
+        opacity: 1, stagger: 0.08, ease: 'none',
+        scrollTrigger: { trigger: '.manifesto', start: 'top 78%', end: 'bottom 42%', scrub: true },
+      });
+
+      // the giant outline wordmark drifts across the frame before the desk
+      gsap.fromTo('.wordmark-track', { xPercent: -13 }, {
+        xPercent: 0, ease: 'none',
+        scrollTrigger: { trigger: '.wordmark-strip', start: 'top bottom', end: 'bottom top', scrub: true },
+      });
+
+      // specimen marks appear one by one
+      gsap.from('.sl', {
+        opacity: 0, x: -24, stagger: 0.1, duration: 0.7, ease: 'power3.out', clearProps: 'transform,opacity',
+        scrollTrigger: { trigger: '#specimen', start: 'top 80%' },
+      });
+      ScrollTrigger.create({
+        trigger: '#specimen', start: 'top 68%', once: true,
+        onEnter: () => root.querySelectorAll('.sl.bad').forEach((e, i) => setTimeout(() => e.classList.add('on'), 600 + i * 450)),
+      });
+
+      // the desk approach: sheets thin out so the workspace owns the frame
+      const gl = root.querySelector('.glwrap');
+      if (gl) {
+        gsap.to(gl, { opacity: 0.14, ease: 'none', scrollTrigger: { trigger: '#review', start: 'top 85%', end: 'top 30%', scrub: true } });
+      }
+      gsap.to(motion, { deskFade: 0.18, ease: 'none', scrollTrigger: { trigger: '#review', start: 'top 90%', end: 'top 25%', scrub: true } });
+
+      // marquee follows the reader's pace and direction
+      const mq = root.querySelector('#mq');
+      if (mq) {
+        const mqt = gsap.to(mq, { xPercent: -50, duration: 38, ease: 'none', repeat: -1 });
+        let direction = 1;
+        let velocity = 0;
+        let timeScale = 1;
+        const onVel = (e) => {
+          if (e.velocity) direction = e.velocity > 0 ? 1 : -1;
+          velocity = Math.abs(e.velocity || 0);
+        };
+        lenis.on('scroll', onVel);
+        const tick = () => {
+          if (!alive) return;
+          timeScale += (direction * (1 + Math.min(velocity, 40) * 0.35) - timeScale) * 0.08;
+          mqt.timeScale(timeScale);
+          velocity *= 0.9;
+        };
+        gsap.ticker.add(tick);
+        removers.push(() => gsap.ticker.remove(tick));
+      }
+
+      // pinned story: captions crossfade while the wipe corrects every page
+      const story = root.querySelector('#story');
+      if (story) {
+        story.classList.add('is-pinned');
+        const steps = gsap.utils.toArray('.story-step');
+        const dots = root.querySelectorAll('.story-progress i');
+        const marks = root.querySelector('#marks');
+        gsap.set(steps.slice(1), { autoAlpha: 0, y: 44 });
+        gsap.timeline({
+          scrollTrigger: {
+            trigger: story, start: 'top top', end: 'bottom bottom', scrub: 0.65, invalidateOnRefresh: true,
+            onUpdate: (self) => {
+              const active = self.progress < 0.33 ? 0 : self.progress < 0.66 ? 1 : 2;
+              dots.forEach((dot, i) => dot.classList.toggle('on', i === active));
+            },
+          },
+        })
+          .to(steps[0], { autoAlpha: 0, y: -44, duration: 0.1 }, 0.28)
+          .fromTo(steps[1], { autoAlpha: 0, y: 44 }, { autoAlpha: 1, y: 0, duration: 0.1 }, 0.34)
+          .to(steps[1], { autoAlpha: 0, y: -44, duration: 0.1 }, 0.62)
+          .fromTo(steps[2], { autoAlpha: 0, y: 44 }, { autoAlpha: 1, y: 0, duration: 0.1 }, 0.68)
+          .to(motion, { wipe: 1, duration: 0.34, ease: 'none' }, 0.3)
+          .set({}, {}, 1);
+        let lm = -1;
+        const tick = () => {
+          if (!alive) return;
+          const m = motion.wipe;
+          if (m === lm) return;
+          lm = m;
+          if (marks) marks.textContent = String(Math.round(23 * (1 - m))).padStart(2, '0');
+          story.style.setProperty('--m', m.toFixed(3));
+        };
+        gsap.ticker.add(tick);
+        removers.push(() => gsap.ticker.remove(tick));
+      }
+
+      // magnetic buttons + tilting, spotlight cards (fine pointers only)
+      if (window.matchMedia('(pointer:fine)').matches) {
+        const sv = (el, k, v) => el.style.setProperty(k, v);
+        root.querySelectorAll('.btn, .hr a').forEach((b) => {
+          const move = (e) => {
+            const r = b.getBoundingClientRect();
+            sv(b, '--bx', `${(e.clientX - r.left - r.width / 2) * 0.22}px`);
+            sv(b, '--by', `${(e.clientY - r.top - r.height / 2) * 0.3}px`);
+          };
+          const leave = () => { sv(b, '--bx', '0px'); sv(b, '--by', '0px'); };
+          b.addEventListener('pointermove', move);
+          b.addEventListener('pointerleave', leave);
+          removers.push(() => { b.removeEventListener('pointermove', move); b.removeEventListener('pointerleave', leave); });
+        });
+        root.querySelectorAll('.card').forEach((c) => {
+          const move = (e) => {
+            const r = c.getBoundingClientRect();
+            const px = (e.clientX - r.left) / r.width;
+            const py = (e.clientY - r.top) / r.height;
+            sv(c, '--ry', `${(px - 0.5) * 10}deg`);
+            sv(c, '--rx', `${(0.5 - py) * 8}deg`);
+            sv(c, '--gx', `${px * 100}%`);
+            sv(c, '--gy', `${py * 100}%`);
+          };
+          const leave = () => { sv(c, '--rx', '0deg'); sv(c, '--ry', '0deg'); };
+          c.addEventListener('pointermove', move);
+          c.addEventListener('pointerleave', leave);
+          removers.push(() => { c.removeEventListener('pointermove', move); c.removeEventListener('pointerleave', leave); });
+        });
+      }
+    });
+
+    if (document.fonts) document.fonts.ready.then(() => ScrollTrigger.refresh()).catch(() => {});
+
+    return () => {
+      alive = false;
+      removers.forEach((fn) => fn());
+      ctx.revert();
+      if (lenis) lenis.destroy();
+      motion.lenis = null;
+      motion.playIntro = null;
+      motion.beginEntry = null;
+    };
+  }, []);
+}
+
+function nowHeroTitle() {
+  return document.querySelector('#hero-title');
+}
