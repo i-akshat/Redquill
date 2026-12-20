@@ -19,6 +19,7 @@
   "scripts": {
     "dev": "vite --port 4173 --host 127.0.0.1",
     "build": "vite build",
+    "package:release": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build.ps1",
     "preview": "vite preview --port 4173 --host 127.0.0.1",
     "check": "node --check review-engine.js",
     "test": "node --test tests/review-engine.test.js tests/site.test.js"
