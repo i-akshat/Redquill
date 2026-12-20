@@ -10,7 +10,6 @@
   "publishConfig": {
     "registry": "https://npm.pkg.github.com"
   },
-  "private": true,
   "files": [
     "dist/",
     "README.md",
