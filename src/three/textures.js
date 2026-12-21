@@ -66,16 +66,16 @@ export function makeCardTexture(word, ok, aniso, rnd) {
   c.width = W;
   c.height = H;
   const x = c.getContext('2d');
-  const ink = ok ? '#2e5b43' : '#8f1d10';
-  const accent = ok ? '#35b06f' : '#e8261a';
+  const ink = ok ? '#24513a' : '#8f1d10';
+  const accent = ok ? '#2f9e63' : '#f03a00';
 
-  x.fillStyle = '#fffdf7';
+  x.fillStyle = '#fbf9f4';
   x.fillRect(0, 0, W, H);
   // frame + header bar
-  x.strokeStyle = 'rgba(24,20,16,.85)';
+  x.strokeStyle = 'rgba(20,18,16,.85)';
   x.lineWidth = 3;
   x.strokeRect(14, 14, W - 28, H - 28);
-  x.fillStyle = '#171310';
+  x.fillStyle = '#141210';
   x.fillRect(14, 14, W - 28, 34);
   x.fillStyle = '#f4f1ea';
   x.font = '600 17px "JetBrains Mono", monospace';
@@ -87,14 +87,14 @@ export function makeCardTexture(word, ok, aniso, rnd) {
   for (let i = 0; i < 9; i++) {
     const wLine = 180 + rnd() * 130;
     const indent = (i % 3) * 18;
-    x.fillStyle = i === marked ? 'rgba(232,38,26,.14)' : 'rgba(23,19,16,.55)';
+    x.fillStyle = i === marked ? 'rgba(240,58,0,.14)' : 'rgba(20,18,16,.55)';
     x.fillRect(30 + indent, y - 6, wLine, 9);
     y += 30;
   }
 
   if (!ok) {
     // red hand-circled line (double scribble ellipse)
-    x.strokeStyle = '#e8261a';
+    x.strokeStyle = '#f03a00';
     x.lineWidth = 4;
     x.beginPath();
     x.ellipse(180, 158, 118, 26, -0.03, 0, Math.PI * 2);
@@ -105,7 +105,7 @@ export function makeCardTexture(word, ok, aniso, rnd) {
     x.stroke();
   } else {
     // green tick over the circled line
-    x.strokeStyle = '#35b06f';
+    x.strokeStyle = '#2f9e63';
     x.lineWidth = 7;
     x.lineCap = 'round';
     x.lineJoin = 'round';

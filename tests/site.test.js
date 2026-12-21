@@ -175,6 +175,13 @@ test('a single cinematic theme: no light mode, no theme toggle, monumental hero'
   assert.match(read('src/three/WorldScene.jsx'), /SphereGeometry/);
   assert.doesNotMatch(read('src/three/textures.js'), /DISC_FRAG/);
   assert.match(read('src/index.css'), /--red:#ff3d00/);
+  assert.match(read('src/index.css'), /--bg:#0c0c0b/);
+  assert.match(read('src/three/WorldScene.jsx'), /#f4f1ea/);
+  assert.match(read('src/three/WorldScene.jsx'), /aP1/);
+  assert.match(read('src/three/WorldScene.jsx'), /intersectObjects/);
+  assert.match(read('src/review/ReviewDesk.jsx'), /burstSeq/);
+  assert.match(read('src/components/Sections.jsx'), /id="track"/);
+  assert.match(read('src/index.css'), /--ca/);
 });
 
 test('the opening gate is an accessible progressbar that hands over to the hero', () => {

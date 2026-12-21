@@ -4,7 +4,7 @@ import gsap from 'gsap';
 import GateScene from '../three/GateScene';
 import { motion, REDUCED } from '../store';
 
-const MSG = ['Binding the pages…', 'Setting the type…', 'Sharpening the red pen…', 'Ruling the margins…', 'Ready. The desk is yours.'];
+const MSG = ['// hello, reviewer', 'SELECT * FROM users …', 'eval( … )?', 'os.system(cmd)', 'TODO: ship it', 'Ready. The desk is yours.'];
 const TITLE = ['R', 'e', 'd'];
 const TITLE2 = ['q', 'u', 'i', 'l', 'l'];
 
@@ -110,7 +110,7 @@ export default function Gate({ onEntered }) {
 
   if (gone) return null;
   const pct = Math.round(progress * 100);
-  const msg = MSG[Math.min(4, Math.floor(progress * 4.99))];
+  const msg = MSG[Math.min(5, Math.floor(progress * 5.99))];
 
   return (
     <section

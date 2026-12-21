@@ -8,6 +8,7 @@ export const motion = {
   gateProgress: 0, // opening-act loader progress 0..1 (ribbon draw)
   gateOpen: 0, // opening-act exit dolly 0..1
   heroIn: 0, // hero disc-scene intro 0..1 (played by the hero timeline)
+  burstSeq: 0, // increment to fire the particle checkmark burst
   lenis: null,
   playIntro: null,
 };

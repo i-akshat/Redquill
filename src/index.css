@@ -10,15 +10,15 @@
 @font-face{font-family:'JetBrains Mono';src:url("./assets/fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2");font-weight:500;font-style:normal;font-display:swap}
 
 /* Single cinematic theme: plum-black void, hot coral/ember/pink accents. */
-/* Palette: neutral blacks/bones + one vermilion signal. Heat lives only
-   inside the orb shader; green is reserved for "healed/reviewed". */
+/* Palette "Signal on Bone & Ink": two neutral grounds (bone paper / true
+   black), one vermilion signal, green reserved for healed/reviewed. */
 :root{
-  --bg:#0a0a0a; --bg2:#111110; --paper:#161615; --panel:rgba(22,21,20,.76);
-  --ink:#f4f1ec; --mute:#9c968e; --red:#ff3d00; --red-deep:#d62e00; --ember:#ff8a3d; --pink:#ff3d5e;
-  --green:#3fe0a0; --amber:#ff9e2c;
-  --line:rgba(244,241,236,.11); --line-strong:rgba(244,241,236,.28);
+  --bg:#0c0c0b; --bg2:#121110; --paper:#161514; --panel:rgba(22,21,20,.78);
+  --ink:#f4f1ea; --mute:#a8a29a; --red:#ff3d00; --red-deep:#c92a00; --ember:#ff8a3d; --pink:#ff3d5e;
+  --green:#34c47c; --amber:#ff9e2c;
+  --line:rgba(244,241,234,.11); --line-strong:rgba(244,241,234,.28);
   --shadow:0 34px 80px -32px rgba(0,0,0,.92);
-  --editor:#060606;
+  --editor:#080808;
   --mx:9.09vw; color-scheme:dark;
   --ease-out:cubic-bezier(.2,.8,.2,1);
 }
@@ -42,7 +42,7 @@ h1:focus,.tabs h3:focus{outline:none}
 .glwrap{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
 .glwrap canvas{width:100%!important;height:100%!important;display:block}
 #ink{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.4}
-.aurora{position:fixed;inset:0;z-index:0;pointer-events:none;mix-blend-mode:screen;opacity:.3;background:radial-gradient(ellipse 44% 32% at 84% -6%,color-mix(in srgb,var(--ember) 9%,transparent),transparent 68%),radial-gradient(ellipse 40% 32% at 6% 108%,color-mix(in srgb,var(--red) 8%,transparent),transparent 70%)}
+.aurora{position:fixed;inset:0;z-index:0;pointer-events:none;mix-blend-mode:screen;opacity:.22;background:radial-gradient(ellipse 44% 32% at 84% -6%,color-mix(in srgb,var(--ember) 7%,transparent),transparent 68%),radial-gradient(ellipse 40% 32% at 6% 108%,color-mix(in srgb,var(--red) 6%,transparent),transparent 70%)}
 .contours{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.5;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='900' viewBox='0 0 900 900'%3E%3Cg fill='none' stroke='%23f8f2e9' stroke-opacity='0.055'%3E%3Cpath d='M-40 300 C 180 180, 320 420, 560 300 S 860 180, 980 320'/%3E%3Cpath d='M-40 380 C 200 260, 340 500, 580 380 S 880 260, 980 400'/%3E%3Cpath d='M-40 470 C 220 350, 360 580, 600 460 S 900 340, 980 480'/%3E%3Cpath d='M120 -40 C 260 180, 60 340, 220 560 S 420 840, 380 980'/%3E%3Cpath d='M700 -40 C 820 160, 640 360, 800 560 S 980 820, 940 980'/%3E%3Ccircle cx='720' cy='180' r='120'/%3E%3Ccircle cx='720' cy='180' r='190'/%3E%3Ccircle cx='180' cy='720' r='100'/%3E%3Ccircle cx='180' cy='720' r='170'/%3E%3C/g%3E%3C/svg%3E");background-size:900px 900px;-webkit-mask-image:radial-gradient(ellipse at 50% 40%,#000 30%,transparent 78%);mask-image:radial-gradient(ellipse at 50% 40%,#000 30%,transparent 78%)}
 .vignette{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse 120% 90% at 50% 42%,transparent 52%,color-mix(in srgb,var(--bg) 52%,transparent) 100%)}
 .grain{position:fixed;inset:0;z-index:97;pointer-events:none;opacity:.07;mix-blend-mode:overlay;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .4 0 0 0 0 .3 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
@@ -329,7 +329,7 @@ footer{padding:34px clamp(18px,5vw,56px) 44px;font:500 13px 'JetBrains Mono',mon
 #q.hide{opacity:0}
 
 /* ---------- opening gate ---------- */
-#rq-gate{position:fixed;inset:0;z-index:140;display:block;overflow:hidden;background:radial-gradient(ellipse at 68% 46%,#1c1512 0%,#0d0c0b 55%,#070707 100%);color:#f4f1ea}
+#rq-gate{position:fixed;inset:0;z-index:140;display:block;overflow:hidden;background:radial-gradient(ellipse at 68% 46%,#171412 0%,#0c0c0b 55%,#080808 100%);color:#f4f1ea}
 #rq-gate::before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 54px,rgba(243,234,217,.035) 55px 56px)}
 .rq-gate-scene{position:absolute;inset:0;pointer-events:none}
 .rq-gate-scene canvas{width:100%!important;height:100%!important;display:block}
@@ -362,7 +362,7 @@ html.lenis,html.lenis body{height:auto}
 
 /* ---------- v4 signature layer ---------- */
 /* 6G color-block splash */
-.rq-splash{position:absolute;inset:0;z-index:6;display:grid;place-items:center;background:linear-gradient(160deg,#ff5a00 0%,#ff3d00 55%,#d62e00 100%);color:#160a06;will-change:transform}
+.rq-splash{position:absolute;inset:0;z-index:6;display:grid;place-items:center;background:linear-gradient(160deg,#ff5a1f 0%,#f03a00 55%,#c92a00 100%);color:#160a06;will-change:transform}
 .rq-splash-mark{font:italic 800 clamp(220px,42vw,560px)/0.8 Fraunces,Georgia,serif;letter-spacing:-.06em;transform:translateY(4%)}
 .rq-splash-word{position:absolute;left:calc(var(--mx) + clamp(0px,2.5vw,34px));bottom:44px;font:500 11px 'JetBrains Mono',monospace;letter-spacing:.24em;text-transform:uppercase;color:#2a0d04}
 
@@ -430,10 +430,10 @@ h1 .mega-sub{font-family:Fraunces,Georgia,serif}
 
 /* ---------- tonal acts: warm paper light up top, deep black below ---------- */
 .tone-light{
-  --bg:#f2efe9;
-  --ink:#121110; --mute:#6e675e; --panel:rgba(255,255,255,.6);
-  --line:rgba(23,19,16,.14); --line-strong:rgba(23,19,16,.3);
-  --shadow:0 30px 60px -28px rgba(70,52,32,.4);
+  --bg:#f4f1ea;
+  --ink:#141210; --mute:#6f6a61; --panel:rgba(255,255,255,.62);
+  --line:rgba(20,18,16,.13); --line-strong:rgba(20,18,16,.3);
+  --shadow:0 30px 60px -28px rgba(20,18,16,.38);
   color:var(--ink);
 }
 .tone-light .btn.ghost{background:rgba(255,253,248,.4)}
@@ -441,11 +441,32 @@ body.act-light .aurora{opacity:.1}
 body.act-light .contours{filter:invert(1);opacity:.34}
 body.act-light .vignette{opacity:.45}
 body.act-light header{
-  --ink:#121110; --mute:#6e675e; --line:rgba(18,17,16,.13); --line-strong:rgba(18,17,16,.3); --panel:rgba(255,255,255,.5);
-  background:color-mix(in srgb,#f2efe9 80%,transparent);
-  box-shadow:inset 0 -1px 0 rgba(18,17,16,.08),0 18px 40px -28px rgba(70,52,32,.35);
+  --ink:#141210; --mute:#6f6a61; --line:rgba(20,18,16,.13); --line-strong:rgba(20,18,16,.3); --panel:rgba(255,255,255,.5);
+  background:color-mix(in srgb,#f4f1ea 80%,transparent);
+  box-shadow:inset 0 -1px 0 rgba(20,18,16,.08),0 18px 40px -28px rgba(20,18,16,.35);
 }
-body.act-light header.solid{background:color-mix(in srgb,#f2efe9 92%,transparent)}
+body.act-light header.solid{background:color-mix(in srgb,#f4f1ea 92%,transparent)}
+
+/* horizontal finding gallery (Xenolex hgal gesture) */
+.hgal{height:100vh;overflow:hidden;position:relative;display:flex;flex-direction:column;justify-content:center;gap:5vh}
+.hh{padding:0 5vw;font-size:clamp(2rem,6vw,5.2rem);letter-spacing:-.04em;max-width:1100px;line-height:1;font-weight:800}
+.track{display:flex;gap:26px;padding:0 5vw;width:max-content;will-change:transform}
+.hcard{width:min(330px,75vw);height:46vh;border-radius:24px;padding:28px;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(160deg,rgba(255,255,255,.1),rgba(255,255,255,.03));border:1px solid var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);cursor:pointer;text-align:left;color:var(--ink);font-family:Inter,system-ui,sans-serif;transition:border-color .3s,box-shadow .3s,transform .3s}
+.hcard:hover{border-color:var(--red);box-shadow:0 0 60px color-mix(in srgb,var(--red) 32%,transparent);transform:translateY(-4px)}
+.hcard-g{display:block;font-size:clamp(2.4rem,5vw,4rem);font-weight:900;letter-spacing:-.04em;color:var(--red);line-height:1.05}
+.hcard-t{display:block;font-size:1.35rem;font-weight:700;letter-spacing:-.02em}
+.hcard small{display:block;opacity:.6;font:500 .72rem 'JetBrains Mono',monospace;letter-spacing:.22em;text-transform:uppercase;color:var(--mute)}
+
+/* mouse glow follower + hover tooltip (Xenolex furniture) */
+.glow-follow{position:fixed;left:0;top:0;width:420px;height:420px;margin:-210px;border-radius:50%;background:radial-gradient(color-mix(in srgb,var(--red) 55%,transparent),transparent 65%);opacity:.14;pointer-events:none;z-index:1;mix-blend-mode:screen;will-change:transform}
+body.act-light .glow-follow{mix-blend-mode:multiply;opacity:.1}
+#tip{position:fixed;left:0;top:0;z-index:90;pointer-events:none;padding:10px 16px;border-radius:14px;background:rgba(8,8,8,.88);border:1px solid var(--red);backdrop-filter:blur(10px);opacity:0;transform:translate(-999px,-999px);transition:opacity .2s;box-shadow:0 0 40px color-mix(in srgb,var(--red) 30%,transparent);will-change:transform}
+#tip.on{opacity:1}
+#tip small{display:block;font:500 .62rem 'JetBrains Mono',monospace;letter-spacing:.25em;color:var(--red);text-transform:uppercase}
+#tip b{font-size:1.05rem;color:#f4f1ea}
+
+/* velocity RGB-split on display type (Xenolex --ca) */
+.mega-word,.story-step h2,.manifesto p{text-shadow:calc(var(--ca,0) * 5px) 0 rgba(255,61,0,.45),calc(var(--ca,0) * -5px) 0 rgba(0,190,255,.4)}
 
 /* ---------- liquid glass material (after liquid-glass-js, pure CSS) ---------- */
 .btn{box-shadow:inset 0 1px 0 rgba(255,255,255,.38),inset 0 -10px 18px -10px rgba(140,12,0,.55),0 16px 34px -16px color-mix(in srgb,var(--red) 70%,transparent)}

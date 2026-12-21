@@ -248,6 +248,34 @@ export function LanguageIndex({ onPick }) {
   );
 }
 
+const FINDINGS = [
+  ['SQL', 'SQL injection', 'critical · parameterize it'],
+  ['eval()', 'Dynamic execution', 'critical · parse, don’t run it'],
+  ['{}', 'Weak hash', 'high · Argon2id for passwords'],
+  ['⌁', 'TODO markers', 'low · unfinished work'],
+  ['SELECT *', 'Selects everything', 'low · name the columns'],
+  ['catch {}', 'Swallowed errors', 'medium · handle, then report'],
+  ['==', 'Loose equality', 'medium · strict === wins'],
+  ['os.system', 'Shell from a string', 'high · argv, never a shell'],
+];
+
+export function HGal({ onPick }) {
+  return (
+    <section className="hgal" aria-label="Common findings, sideways">
+      <h2 className="hh">A thousand ways to ship a bug</h2>
+      <div className="track" id="track">
+        {FINDINGS.map(([g, t, s]) => (
+          <button key={t} type="button" className="hcard" onClick={() => onPick && onPick(t)}>
+            <small>{s}</small>
+            <span className="hcard-g">{g}</span>
+            <span className="hcard-t">{t}</span>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export function Story() {
   return (
     <section className="story" id="story" aria-label="A short passage through the Redquill reading experience">

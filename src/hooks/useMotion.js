@@ -190,6 +190,20 @@ export default function useMotion() {
         stagger: { each: 0.03, from: 'random' }, ease: 'back.out(1.6)', clearProps: 'transform,opacity',
         scrollTrigger: { trigger: '#language-chips', start: 'top 88%' },
       });
+      // horizontal finding gallery (Xenolex hgal gesture)
+      {
+        const trackEl = root.querySelector('#track');
+        if (trackEl) {
+          gsap.to(trackEl, {
+            x: () => -(trackEl.scrollWidth - window.innerWidth + window.innerWidth * 0.08),
+            ease: 'none',
+            scrollTrigger: {
+              trigger: '.hgal', start: 'top top', end: () => '+=' + trackEl.scrollWidth,
+              pin: true, scrub: 1, invalidateOnRefresh: true,
+            },
+          });
+        }
+      }
       gsap.from('.credit-banner', {
         y: 70, opacity: 0, duration: 1, ease: 'power3.out', clearProps: 'transform,opacity',
         scrollTrigger: { trigger: '.credit-banner', start: 'top 85%' },
@@ -215,6 +229,11 @@ export default function useMotion() {
           const target = Math.max(-2.2, Math.min(2.2, sv * 0.045));
           skew += (target - skew) * 0.09;
           sv *= 0.88;
+          const ca = Math.min(Math.abs(sv) / 30, 1);
+          if (Math.abs(ca - (tickSkew.c || 0)) > 0.04) {
+            tickSkew.c = ca;
+            document.documentElement.style.setProperty('--ca', ca.toFixed(2));
+          }
           if (Math.abs(skew) > 0.01) mainEl.style.transform = `skewY(${skew.toFixed(3)}deg)`;
           else if (mainEl.style.transform) mainEl.style.transform = '';
         };
@@ -327,6 +346,23 @@ export default function useMotion() {
           b.addEventListener('pointerleave', leave);
           removers.push(() => { b.removeEventListener('pointermove', move); b.removeEventListener('pointerleave', leave); });
         });
+        // desk tilt: the workspace leans toward the cursor (Xenolex .panel.tilt)
+        const deskEl = root.querySelector('.desk');
+        if (deskEl) {
+          const dMove = (e) => {
+            const r = deskEl.getBoundingClientRect();
+            const px = (e.clientX - r.left) / r.width - 0.5;
+            const py = (e.clientY - r.top) / r.height - 0.5;
+            gsap.to(deskEl, { rotateY: px * 3.2, rotateX: -py * 3.2, transformPerspective: 1200, duration: 0.5, ease: 'power2.out' });
+          };
+          const dLeave = () => gsap.to(deskEl, { rotateX: 0, rotateY: 0, duration: 0.9, ease: 'elastic.out(1,.5)' });
+          deskEl.addEventListener('pointermove', dMove);
+          deskEl.addEventListener('pointerleave', dLeave);
+          removers.push(() => {
+            deskEl.removeEventListener('pointermove', dMove);
+            deskEl.removeEventListener('pointerleave', dLeave);
+          });
+        }
         root.querySelectorAll('.card').forEach((c) => {
           const move = (e) => {
             const r = c.getBoundingClientRect();

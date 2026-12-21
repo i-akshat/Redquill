@@ -157,7 +157,7 @@ export default function GateScene() {
         </mesh>
         <mesh ref={ring1Ref}>
           <torusGeometry args={[1.62, 0.02, 8, 140]} />
-          <meshStandardMaterial color="#ff5a36" metalness={0.9} roughness={0.3} envMapIntensity={1.5} transparent opacity={0.85} />
+          <meshStandardMaterial color="#ff4d1a" metalness={0.9} roughness={0.3} envMapIntensity={1.5} transparent opacity={0.85} />
         </mesh>
         <mesh ref={ring2Ref}>
           <torusGeometry args={[1.85, 0.014, 8, 140]} />

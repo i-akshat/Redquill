@@ -5,16 +5,66 @@ import Gate from './components/Gate';
 import Cursor from './components/Cursor';
 import InkField from './components/InkField';
 import ReviewDesk from './review/ReviewDesk';
-import { Header, Hero, Cards, Specimen, Manifesto, LanguageIndex, Story, WordmarkStrip, Marquee, Credit, Footer } from './components/Sections';
+import { Header, Hero, Cards, Specimen, Manifesto, HGal, LanguageIndex, Story, WordmarkStrip, Marquee, Credit, Footer } from './components/Sections';
 import useMotion from './hooks/useMotion';
 import { motion, REDUCED, scrollToEl } from './store';
+
+function GlowFollower() {
+  const ref = useRef(null);
+  useEffect(() => {
+    if (REDUCED || !ref.current) return undefined;
+    const el = ref.current;
+    let tx = window.innerWidth / 2;
+    let ty = window.innerHeight / 2;
+    let x = tx;
+    let y = ty;
+    let raf = 0;
+    const onMove = (e) => { tx = e.clientX; ty = e.clientY; };
+    const loop = () => {
+      raf = requestAnimationFrame(loop);
+      x += (tx - x) * 0.08;
+      y += (ty - y) * 0.08;
+      el.style.transform = `translate(${x}px,${y}px)`;
+    };
+    raf = requestAnimationFrame(loop);
+    window.addEventListener('pointermove', onMove, { passive: true });
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('pointermove', onMove);
+    };
+  }, []);
+  if (REDUCED) return null;
+  return <div ref={ref} className="glow-follow" aria-hidden="true" />;
+}
 
 export default function App() {
   const [lang, setLang] = useState('Auto-detect');
   const [toastMsg, setToastMsg] = useState('');
   const [degraded, setDegraded] = useState(false);
   const [small, setSmall] = useState(() => typeof window !== 'undefined' && window.innerWidth < 700);
+  const [demoNonce, setDemoNonce] = useState(0);
+  const [tipWord, setTipWord] = useState(null);
+  const tipRef = useRef(null);
   const toastTimer = useRef(0);
+  const lastMouse = useRef({ x: -999, y: -999 });
+
+  useEffect(() => {
+    const onMove = (e) => {
+      lastMouse.current = { x: e.clientX, y: e.clientY };
+      if (tipRef.current) {
+        tipRef.current.style.transform = `translate(${e.clientX + 18}px,${e.clientY - 14}px)`;
+      }
+    };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    return () => window.removeEventListener('pointermove', onMove);
+  }, []);
+
+  useEffect(() => {
+    if (tipWord && tipRef.current) {
+      const { x, y } = lastMouse.current;
+      if (x > -100) tipRef.current.style.transform = `translate(${x + 18}px,${y - 14}px)`;
+    }
+  }, [tipWord]);
 
   useMotion();
 
@@ -41,6 +91,14 @@ export default function App() {
     showToast(l + ' selected');
     scrollToEl(document.querySelector('#review'), -70);
   }, [showToast]);
+
+  const flyToDemo = useCallback((word) => {
+    setDemoNonce((n) => n + 1);
+    scrollToEl(document.querySelector('#review'), -70);
+    showToast(word ? `${word} · sample loaded locally` : 'Sample loaded locally');
+  }, [showToast]);
+
+  const onCardHover = useCallback((w) => setTipWord(w), []);
 
   const toTop = useCallback(() => {
     if (motion.lenis) motion.lenis.scrollTo(0, { duration: 1.8 });
@@ -110,12 +168,13 @@ export default function App() {
           gl={{ alpha: true, antialias: true, powerPreference: 'high-performance', stencil: false }}
           onCreated={(state) => { if (REDUCED) state.invalidate(); }}
         >
-          <WorldScene effects={!small && !degraded} />
+          <WorldScene effects={!small && !degraded} onCardHover={onCardHover} onCardClick={flyToDemo} />
           <QualityGuard onDegrade={() => setDegraded(true)} />
         </Canvas>
       </div>
       <div className="aurora" aria-hidden="true" />
       <div className="contours" aria-hidden="true" />
+      <GlowFollower />
       <InkField />
       <div className="vignette" aria-hidden="true" />
       <div className="grain" aria-hidden="true" />
@@ -132,16 +191,23 @@ export default function App() {
         <Cards />
         <Specimen />
         <Manifesto />
+        <HGal onPick={flyToDemo} />
         <LanguageIndex onPick={pickLanguage} />
         <Story />
         <WordmarkStrip />
-        <ReviewDesk lang={lang} setLang={setLang} onToast={showToast} />
+        <ReviewDesk lang={lang} setLang={setLang} onToast={showToast} demoNonce={demoNonce} />
         <Marquee />
         <Credit />
       </main>
       <Footer onTop={toTop} />
 
       <Cursor />
+      {tipWord && (
+        <div id="tip" ref={tipRef} className="on" role="status">
+          <small>Finding</small>
+          <b>{tipWord}</b>
+        </div>
+      )}
       <Gate onEntered={onEntered} />
     </>
   );

@@ -70,7 +70,7 @@ function QuillSet() {
       </mesh>
       <mesh ref={ringRef} position={[0, 0, -0.02]}>
         <ringGeometry args={[1.32, 1.38, 64]} />
-        <meshBasicMaterial color="#ff5a36" transparent opacity={0.55} depthWrite={false} side={THREE.DoubleSide} />
+        <meshBasicMaterial color="#ff4d1a" transparent opacity={0.55} depthWrite={false} side={THREE.DoubleSide} />
       </mesh>
       {/* the quill: GLB asset when loaded, procedural build as fallback */}
       <group position={[0.15, 0.1, 0.35]} rotation={[0.15, 0.2, -0.68]}>

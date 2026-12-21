@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import RedquillReview from './engine.js';
 import LottieMark from '../components/LottieMark';
-import { scrollToEl, REDUCED } from '../store';
+import { scrollToEl, REDUCED, motion } from '../store';
 
 const MAX_CHARS = RedquillReview.maxChars;
 const MAX_LINES = RedquillReview.maxLines;
@@ -89,7 +89,7 @@ function saveFile(name, text) {
   } catch (e) { /* download unavailable */ }
 }
 
-export default function ReviewDesk({ lang, setLang, onToast }) {
+export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
   const [code, setCode] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
@@ -187,6 +187,7 @@ export default function ReviewDesk({ lang, setLang, onToast }) {
     setFilter('all');
     setTab(0);
     setResult(r);
+    motion.burstSeq = (motion.burstSeq || 0) + 1;
     requestAnimationFrame(() => {
       scrollToEl(outRef.current, -80);
       if (headRef.current) headRef.current.focus({ preventScroll: true });
@@ -258,14 +259,19 @@ export default function ReviewDesk({ lang, setLang, onToast }) {
     setTimeout(() => scrollToLine(issue.line), 350);
   };
 
-  const demo = () => {
+  const demo = useCallback(() => {
     readIdRef.current++;
     if (fileRef.current) fileRef.current.value = '';
     setCode(SAMPLE);
     setLang('Python');
     extRef.current = 'py';
     setMsg('Example loaded locally. Press Annotate.');
-  };
+  }, [setLang]);
+
+  // external triggers (arc card click, horizontal gallery pick)
+  useEffect(() => {
+    if (demoNonce > 0) demo();
+  }, [demoNonce, demo]);
 
   const clear = () => {
     readIdRef.current++;
