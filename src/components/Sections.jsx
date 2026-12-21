@@ -84,6 +84,10 @@ export function SpinBadge({ text, className = '' }) {
 export function Hero() {
   return (
     <section className="hero tone-light">
+      <div className="hero-nebula" aria-hidden="true" />
+      <div className="hero-orbit" aria-hidden="true">
+        <ring /><ring /><ring />
+      </div>
       <span className="hero-kicker">Local code review</span>
       <h1 tabIndex={-1} id="hero-title" aria-label="Redquill — every line, annotated">
         <span className="mega-word-wrap" aria-hidden="true">

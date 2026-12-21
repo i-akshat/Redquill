@@ -86,6 +86,12 @@ const A_GREEN = new THREE.Color('#7dffb0');
 const B_GREEN = new THREE.Color('#2fbf71');
 const DUST_DARK = new THREE.Color('#ffa03d');
 const DUST_LIGHT = new THREE.Color('#9a5a28');
+// Nebula depth palette (plum/vermilion/ember, Xenolex depth adapted to Redquill signal)
+const NEBULA_INNER = new THREE.Color('#ff3d00');   // vermilion core
+const NEBULA_MID = new THREE.Color('#ff8a3d');     // ember mid
+const NEBULA_OUTER = new THREE.Color('#7a2a1a');   // deep plum-red falloff
+const ORBIT_GOLD = new THREE.Color('#c9a227');     // orbital lattice gold (subordinate)
+const STAR_COLOR = new THREE.Color('#f4f1ea');
 
 export function QualityGuard({ onDegrade }) {
   return <PerformanceMonitor flipFlops={3} onDecline={() => onDegrade && onDegrade()} />;
@@ -181,6 +187,52 @@ void main() {
   if (d > 0.5) discard;
   float a = smoothstep(0.5, 0.0, d);
   gl_FragColor = vec4(mix(vec3(1.0, 0.45, 0.10), vec3(0.25, 0.95, 0.55), vA) * 1.4, a * uAlpha);
+}`;
+
+// Nebula: multi-octave noise + domain warping, soft irregular layers,
+// slow time evolution, plum/vermilion/ember colour field. Depth via scale/alpha.
+const NEBULA_VERT = /* glsl */ `
+varying vec2 vUv;
+varying vec3 vWorldPos;
+void main() {
+  vUv = uv;
+  vWorldPos = (modelMatrix * vec4(position, 1.0)).xyz;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}`;
+const NEBULA_FRAG = /* glsl */ `
+uniform float uTime;
+uniform float uScale;
+uniform float uOpacity;
+uniform vec3 uColorA;
+uniform vec3 uColorB;
+uniform vec3 uColorC;
+varying vec2 vUv;
+varying vec3 vWorldPos;
+
+float hash21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float noise2d(vec2 p){
+  vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
+  float a=hash21(i), b=hash21(i+vec2(1.0,0.0)), c=hash21(i+vec2(0.0,1.0)), d=hash21(i+vec2(1.0,1.0));
+  return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);
+}
+float fbm(vec2 p){
+  float v=0.0, a=0.5; vec2 shift=vec2(100.0);
+  for(int i=0;i<5;i++){
+    v+=a*noise2d(p); p=p*2.0+shift; a*=0.5;
+  }
+  return v;
+}
+void main(){
+  vec2 uv=vUv*uScale;
+  vec2 q=vec2(fbm(uv+vec2(0.0,0.0)), fbm(uv+vec2(5.2,1.3)));
+  vec2 r=vec2(fbm(uv+4.0*q+vec2(1.7,9.2)), fbm(uv+4.0*q+vec2(8.3,2.8)));
+  float n=fbm(uv+4.0*r);
+  float layer=smoothstep(0.30,0.78,n);
+  float warp=1.0+0.35*sin(uTime*0.08+vWorldPos.x*0.5+vWorldPos.z*0.3);
+  float alpha=layer*uOpacity*warp;
+  vec3 col=mix(uColorC,uColorB,layer);
+  col=mix(col,uColorA,pow(layer,1.6));
+  gl_FragColor=vec4(col,alpha);
 }`;
 
 function buildWorld(gl, small) {
@@ -332,6 +384,21 @@ function buildWorld(gl, small) {
   ring.rotation.x = 1.25;
   group.add(ring);
 
+  // gold orbital accent ring (subordinate to the vermilion signal ring)
+  const goldRingMat = new THREE.MeshStandardMaterial({ color: ORBIT_GOLD.clone(), metalness: 0.9, roughness: 0.25, envMapIntensity: 1.6, emissive: ORBIT_GOLD.clone(), emissiveIntensity: 0.05, transparent: true, opacity: 0.7 });
+  const goldRing = new THREE.Mesh(new THREE.TorusGeometry(2.35, 0.012, 6, 120), goldRingMat);
+  goldRing.rotation.x = -0.9;
+  goldRing.rotation.z = 0.4;
+  group.add(goldRing);
+
+  // nebula depth shells behind the stage
+  const nebula = buildNebula(shared, small);
+  nebula.shells.forEach((m) => group.add(m));
+
+  // starfield at depth
+  const stars = buildStars(shared, small);
+  group.add(stars.points);
+
   // the finding-card arc (6G gallery gesture)
   const cardGeo = new THREE.PlaneGeometry(1.7, 2.27);
   const NC = 7;
@@ -422,7 +489,7 @@ function buildWorld(gl, small) {
   motes.frustumCulled = false;
   group.add(motes);
 
-  return { group, disc, discMat, ring, ringMat, cards, hitMeshes, cardGeo, dust, dustMat, glow, globe, globeMat, shared, arcs, arcMat, hotspots, hotMat, glyphGroup, glyphMats, moteMat };
+  return { group, disc, discMat, ring, ringMat, goldRing, cards, hitMeshes, cardGeo, dust, dustMat, glow, globe, globeMat, shared, arcs, arcMat, hotspots, hotMat, glyphGroup, glyphMats, moteMat, nebula, stars };
 }
 
 function buildBurstPoints() {
@@ -479,6 +546,84 @@ function buildBurstPoints() {
   points.frustumCulled = false;
   points.renderOrder = 9;
   return { points, mat, geo };
+}
+
+function buildNebula(shared, small) {
+  // Three depth-separated nebula shells with different noise scales and opacity.
+  const count = small ? 2 : 3;
+  const shells = [];
+  const rnd = makeRnd(121);
+  for (let i = 0; i < count; i++) {
+    const radius = 6.0 + i * 4.0;
+    const geo = new THREE.PlaneGeometry(radius * 2, radius * 2, 1, 1);
+    const mat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: shared.uTime,
+        uScale: { value: 1.6 + i * 0.5 },
+        uOpacity: { value: 0.14 + i * 0.06 },
+        uColorA: { value: NEBULA_INNER.clone() },
+        uColorB: { value: NEBULA_MID.clone() },
+        uColorC: { value: NEBULA_OUTER.clone() },
+      },
+      vertexShader: NEBULA_VERT, fragmentShader: NEBULA_FRAG,
+      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.z = -4.0 - i * 3.5;
+    mesh.position.y = (i % 2 === 0 ? 0.6 : -0.9);
+    mesh.rotation.x = 0.35 + i * 0.25;
+    mesh.rotation.z = rnd() * 0.6;
+    mesh.frustumCulled = false;
+    mesh.userData = { spin: 0.0015 + i * 0.0008, tilt: rnd() * 0.4 };
+    shells.push(mesh);
+  }
+  return { shells };
+}
+
+function buildStars(shared, small) {
+  const N = small ? 120 : 260;
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(N * 3);
+  const size = new Float32Array(N);
+  const rnd = makeRnd(77);
+  for (let i = 0; i < N; i++) {
+    pos[i * 3] = (rnd() - 0.5) * 24;
+    pos[i * 3 + 1] = (rnd() - 0.5) * 14;
+    pos[i * 3 + 2] = -rnd() * 20 - 2;
+    size[i] = 0.03 + rnd() * 0.09;
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 }, uPR: shared.uPR },
+    vertexShader: /* glsl */ `
+      attribute float aSize;
+      uniform float uTime, uPR;
+      varying float vA;
+      void main(){
+        vec3 p=position;
+        p.z=mod(p.z+uTime*(0.03+aSize*60.0), 22.0)-2.0;
+        vec4 mv=modelViewMatrix*vec4(p,1.0);
+        gl_Position=projectionMatrix*mv;
+        gl_PointSize=aSize*uPR*(9.0/-mv.z);
+        vA=0.45+aSize*1.6;
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      varying float vA;
+      void main(){
+        float d=length(gl_PointCoord-0.5);
+        if(d>0.5) discard;
+        float tw=0.55+0.45*sin(uTime*2.0);
+        float a=smoothstep(0.5,0.0,d)*vA*tw;
+        gl_FragColor=vec4(vec3(1.0,0.92,0.78)*1.2,a);
+      }`,
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+  });
+  const points = new THREE.Points(geo, mat);
+  points.frustumCulled = false;
+  return { points, mat };
 }
 
 const _bg = new THREE.Color('#f4f1ea');
@@ -559,6 +704,12 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
       world.cardGeo.dispose();
       burst.geo.dispose();
       burst.mat.dispose();
+      world.nebula.shells.forEach((sh) => {
+        sh.geometry.dispose();
+        sh.material.dispose();
+      });
+      world.stars.geo.dispose();
+      world.stars.mat.dispose();
     };
   }, [world, burst]);
 
@@ -680,6 +831,17 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
     w.discMat.opacity = env;
     w.glow.material.opacity = 0.18 * env * (1 - lightK * 0.7);
     w.ring.rotation.z = t * 0.16 + s.spin;
+    // gold orbital ring: counter-rotates, slower, subordinate to the signal ring
+    w.goldRing.rotation.z = -t * 0.11 + s.spin * 0.5;
+    w.goldRing.rotation.x = -0.9 + Math.sin(t * 0.22) * 0.06;
+    w.goldRing.rotation.y = Math.cos(t * 0.17) * 0.08;
+    // nebula shells drift slowly at depth
+    w.nebula.shells.forEach((sh) => {
+      sh.rotation.z += sh.userData.spin;
+      sh.rotation.x = sh.userData.tilt + Math.sin(t * 0.12 + sh.position.y) * 0.04;
+    });
+    // starfield time
+    w.stars.mat.uniforms.uTime.value = t;
     _tmpC.lerpColors(RING_RED, RING_GREEN, heal);
     _tmpC.lerp(new THREE.Color('#262019'), lightK * 0.85);
     w.ringMat.color.copy(_tmpC);
