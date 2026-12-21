@@ -94,7 +94,7 @@ export default function useMotion() {
       gsap.set('.mega-sub', { opacity: 0, y: 28 });
       gsap.set('.hero-kicker', { opacity: 0, y: 18 });
       gsap.set('.hero .lede, .hero-actions, .hero-bar', { opacity: 0, y: 24 });
-      gsap.set('.sticker', { opacity: 0 });
+      gsap.set('.sticker, .hero-chip', { opacity: 0 });
       gsap.set('.logo, .hr', { opacity: 0, y: 24 });
       motion.playIntro = () => {
         const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
@@ -104,7 +104,7 @@ export default function useMotion() {
           .to('.mega-sub', { opacity: 1, y: 0, duration: 0.9 }, 0.55)
           .to('.hero-kicker', { opacity: 1, y: 0, duration: 0.7 }, 0.35)
           .to('.hero .lede, .hero-actions, .hero-bar', { opacity: 1, y: 0, duration: 0.85, stagger: 0.1 }, 0.75)
-          .to('.sticker', { opacity: 1, duration: 0.5, stagger: 0.12, clearProps: 'opacity' }, 1.0)
+          .to('.sticker, .hero-chip', { opacity: 1, duration: 0.55, stagger: 0.1, clearProps: 'opacity' }, 0.95)
           .to('.logo, .hr', { opacity: 1, y: 0, duration: 0.9, stagger: 0.09 }, 0.85)
           .to('.hero .ann path', { strokeDashoffset: 0, duration: 1.3, ease: 'power2.inOut' }, 1.25);
         const rc = root.querySelector('#rule-count');
@@ -135,14 +135,15 @@ export default function useMotion() {
       });
       gsap.to('.mega-sub', { yPercent: -34, ease: 'none', scrollTrigger: hp });
       gsap.to('.hero .lede, .hero-actions', { yPercent: -52, ease: 'none', scrollTrigger: hp });
-      gsap.to('.sticker', { yPercent: -70, ease: 'none', scrollTrigger: hp });
+      gsap.to('.sticker, .hero-chip', { yPercent: -68, ease: 'none', scrollTrigger: hp });
+      gsap.to('.hero-orbit', { scale: 1.32, opacity: 0.1, ease: 'none', scrollTrigger: hp });
       gsap.to('.hero-bar', { yPercent: -24, ease: 'none', scrollTrigger: hp });
 
-      // hero mouse parallax: type and stickers drift at different depths
+      // hero mouse parallax: type, chips, and stickers drift at different depths
       const heroEl = root.querySelector('.hero');
       if (heroEl && window.matchMedia('(pointer:fine)').matches) {
         const layers = [
-          ...root.querySelectorAll('.sticker'),
+          ...root.querySelectorAll('.sticker, .hero-chip'),
         ].map((el) => ({ el, depth: parseFloat(el.dataset.depth || '20') }));
         const wordEl = root.querySelector('.mega-word');
         const subEl = root.querySelector('.mega-sub');
@@ -169,13 +170,21 @@ export default function useMotion() {
         scrollTrigger: { trigger: document.body, start: 'top top', end: 'bottom bottom', scrub: 1.1 },
       });
 
-      // reveals
+      // reveals + subtle alternating scroll parallax inside the cards deck
       gsap.utils.toArray('.card').forEach((card, i) => {
         gsap.from(card, {
           y: 70, x: i % 2 ? 70 : -70, opacity: 0, duration: 1.05, delay: i * 0.08, ease: 'power3.out',
           clearProps: 'transform,opacity',
           scrollTrigger: { trigger: card, start: 'top 90%' },
         });
+      });
+      gsap.to('.card:nth-child(odd)', {
+        y: -18, ease: 'none',
+        scrollTrigger: { trigger: '.cards', start: 'top bottom', end: 'bottom top', scrub: true },
+      });
+      gsap.to('.card:nth-child(even)', {
+        y: 18, ease: 'none',
+        scrollTrigger: { trigger: '.cards', start: 'top bottom', end: 'bottom top', scrub: true },
       });
       // desk arrival = crisp GPU settle (no blur paint hitch)
       gsap.from('#review .wrap > *', {

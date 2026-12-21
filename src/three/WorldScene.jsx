@@ -595,7 +595,117 @@ function buildWorld(gl, small) {
   const belt = buildOrbitalBelt(small);
   group.add(belt.mesh);
 
-  return { group, disc, discMat, reliefTex, atmo, atmoMat, beam, beamMat, ring, ringMat, goldRing, silverRing, silverRingMat, cards, hitMeshes, cardGeo, dust, dustMat, glow, globe, globeMat, shared, arcs, arcMat, hotspots, hotMat, glyphGroup, glyphMats, moteMat, nebula, stars, galaxy, satellites, backdrop, belt, topBeacon, botBeacon, beaconMat };
+  // expanding GLSL shockwave pulse ring (breathes continuously, bursts on review)
+  const pulseRing = buildPulseRing(shared);
+  group.add(pulseRing.mesh);
+
+  // 3 sculpted orbital prism relics (wireframe + core octahedra for 3D parallax drama)
+  const relics = buildPrismRelics(rnd);
+  group.add(relics.group);
+
+  // subtle deep-space shooting comet streaks (dark acts, velocity-reactive)
+  const comets = buildComets(rnd);
+  group.add(comets.group);
+
+  return { group, disc, discMat, reliefTex, atmo, atmoMat, beam, beamMat, ring, ringMat, goldRing, silverRing, silverRingMat, cards, hitMeshes, cardGeo, dust, dustMat, glow, globe, globeMat, shared, arcs, arcMat, hotspots, hotMat, glyphGroup, glyphMats, moteMat, nebula, stars, galaxy, satellites, backdrop, belt, pulseRing, relics, comets, topBeacon, botBeacon, beaconMat };
+}
+
+function buildPulseRing(shared) {
+  const geo = new THREE.PlaneGeometry(7.2, 7.2, 1, 1);
+  const mat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: shared.uTime,
+      uShock: { value: 0 },
+      uOpacity: { value: 0.36 },
+      uColor: { value: new THREE.Color('#ff5a2b') },
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform float uTime, uShock, uOpacity;
+      uniform vec3 uColor;
+      varying vec2 vUv;
+      void main() {
+        float d = length(vUv - 0.5) * 2.0;
+        float t1 = fract(uTime * 0.16);
+        float t2 = fract(uTime * 0.16 + 0.5);
+        float r1 = smoothstep(0.035, 0.0, abs(d - t1)) * (1.0 - t1);
+        float r2 = smoothstep(0.03, 0.0, abs(d - t2)) * (1.0 - t2) * 0.6;
+        float shock = smoothstep(0.06, 0.0, abs(d - uShock)) * (1.0 - uShock) * 1.45;
+        float a = (r1 + r2 + shock) * smoothstep(1.0, 0.85, d) * uOpacity;
+        gl_FragColor = vec4(uColor * 1.5, a);
+      }`,
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.rotation.x = -Math.PI * 0.42;
+  mesh.position.z = -0.25;
+  mesh.frustumCulled = false;
+  return { mesh, geo, mat };
+}
+
+function buildPrismRelics(rnd) {
+  const group = new THREE.Group();
+  const specs = [
+    { pos: [-3.4, 1.25, -1.2], scale: 0.24, speed: 0.36, color: '#ff3d00' },
+    { pos: [3.2, 1.45, -1.8], scale: 0.2, speed: -0.29, color: '#c9a227' },
+    { pos: [-2.6, -1.5, -0.8], scale: 0.18, speed: 0.44, color: '#d9dce2' },
+  ];
+  const coreGeo = new THREE.OctahedronGeometry(0.65, 0);
+  const wireGeo = new THREE.EdgesGeometry(new THREE.OctahedronGeometry(1.18, 0));
+  const items = specs.map((sp) => {
+    const holder = new THREE.Group();
+    holder.position.set(...sp.pos);
+    holder.scale.setScalar(sp.scale);
+    const coreMat = new THREE.MeshStandardMaterial({
+      color: sp.color, metalness: 0.85, roughness: 0.18,
+      emissive: sp.color, emissiveIntensity: 0.25, transparent: true, opacity: 0.88,
+    });
+    const wireMat = new THREE.LineBasicMaterial({ color: sp.color, transparent: true, opacity: 0.55 });
+    const core = new THREE.Mesh(coreGeo, coreMat);
+    const wire = new THREE.LineSegments(wireGeo, wireMat);
+    holder.add(core, wire);
+    group.add(holder);
+    return { holder, core, wire, baseY: sp.pos[1], baseX: sp.pos[0], phase: rnd() * Math.PI * 2, speed: sp.speed, coreMat, wireMat };
+  });
+  return { group, items, coreGeo, wireGeo };
+}
+
+function buildComets(rnd) {
+  const group = new THREE.Group();
+  const count = 4;
+  const geo = new THREE.PlaneGeometry(2.6, 0.032, 1, 1);
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uOpacity: { value: 0.45 }, uColor: { value: new THREE.Color('#ffb37a') } },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: /* glsl */ `
+      uniform float uOpacity; uniform vec3 uColor; varying vec2 vUv;
+      void main() {
+        float trail = smoothstep(0.0, 0.92, vUv.x) * smoothstep(1.0, 0.92, vUv.x);
+        float core = exp(-pow((vUv.y - 0.5) * 4.2, 2.0));
+        gl_FragColor = vec4(uColor * 1.6, trail * core * uOpacity);
+      }`,
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+  });
+  const items = Array.from({ length: count }, (_, i) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.rotation.z = -0.34 - rnd() * 0.14;
+    group.add(m);
+    return {
+      mesh: m,
+      speed: 0.22 + rnd() * 0.18,
+      offset: i / count + rnd() * 0.15,
+      yBase: -2.2 + i * 1.55,
+      z: -3.2 - rnd() * 4.5,
+    };
+  });
+  return { group, items, geo, mat };
 }
 
 function buildOrbitalBelt(small) {
@@ -999,6 +1109,13 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
       world.backdrop?.mat?.dispose();
       world.belt?.geo?.dispose();
       world.belt?.mat?.dispose();
+      world.pulseRing?.geo?.dispose();
+      world.pulseRing?.mat?.dispose();
+      world.relics?.coreGeo?.dispose();
+      world.relics?.wireGeo?.dispose();
+      world.relics?.items?.forEach((it) => { it.coreMat?.dispose(); it.wireMat?.dispose(); });
+      world.comets?.geo?.dispose();
+      world.comets?.mat?.dispose();
       world.reliefTex?.dispose();
     };
   }, [world, burst]);
@@ -1160,10 +1277,40 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
     w.backdrop.mat.uniforms.uLight.value = lightK;
     w.backdrop.mat.uniforms.uHeal.value = heal;
     w.backdrop.mat.uniforms.uMouse.value.set(s.mxCur, s.myCur);
-    // starfield time + spiral galaxy + satellite planets + instanced shard belt + quill flight
+    // starfield time + spiral galaxy + satellite planets + instanced shard belt + pulse ring + relics + comets + quill flight
     w.stars.mat.uniforms.uTime.value = t;
     w.galaxy.points.rotation.y = t * 0.045;
     w.galaxy.mat.opacity = 0.62 * env * (1 - lightK * 0.65);
+    if (w.pulseRing) {
+      const shockP = (bk >= 0 && bk < 1) ? bk : -1;
+      w.pulseRing.mat.uniforms.uShock.value = shockP;
+      w.pulseRing.mat.uniforms.uOpacity.value = (0.34 + (shockP >= 0 ? 0.28 : 0)) * env * (1 - lightK * 0.72);
+      w.pulseRing.mat.uniforms.uColor.value.lerpColors(new THREE.Color('#ff5a2b'), DISC_GREEN, heal);
+      w.pulseRing.mesh.rotation.z = t * 0.08;
+    }
+    if (w.relics) {
+      for (const r of w.relics.items) {
+        r.core.rotation.y = t * r.speed;
+        r.core.rotation.x = t * r.speed * 0.6;
+        r.wire.rotation.y = -t * r.speed * 0.75;
+        r.wire.rotation.z = t * r.speed * 0.35;
+        r.holder.position.y = r.baseY + Math.sin(t * 0.75 + r.phase) * 0.22;
+        r.holder.position.x = r.baseX + s.mxCur * 0.32;
+        r.coreMat.opacity = 0.88 * env * (1 - lightK * 0.45);
+        r.wireMat.opacity = 0.55 * env * (1 - lightK * 0.4);
+      }
+    }
+    if (w.comets) {
+      const velBoost = 1 + Math.min(Math.abs(s.vel) / 28, 2.2);
+      w.comets.mat.uniforms.uOpacity.value = 0.42 * env * (1 - lightK * 0.92);
+      w.comets.mat.uniforms.uColor.value.lerpColors(new THREE.Color('#ffb37a'), A_GREEN, heal * 0.8);
+      for (const cm of w.comets.items) {
+        const prog = ((t * cm.speed * velBoost * 0.28) + cm.offset) % 1;
+        const x = -11 + prog * 22;
+        const y = cm.yBase - (prog - 0.5) * 4.2;
+        cm.mesh.position.set(x, y, cm.z);
+      }
+    }
     if (w.belt) {
       w.belt.mesh.rotation.y = -t * 0.065 + s.spin * 0.3;
       w.belt.mesh.rotation.z = -0.28 + Math.sin(t * 0.14) * 0.05;

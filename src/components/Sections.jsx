@@ -118,6 +118,14 @@ export function Hero() {
       <span className="sticker s1" data-depth="26" aria-hidden="true">61 local checks</span>
       <span className="sticker s2 hot" data-depth="34" aria-hidden="true">Zero upload</span>
       <span className="sticker s3" data-depth="20" aria-hidden="true">13 languages</span>
+      <a className="hero-chip hc-left" data-depth="42" href="#specimen" aria-label="Jump to sample SQL injection finding">
+        <small>critical · line 2</small>
+        <code>eval(user_input)</code>
+      </a>
+      <a className="hero-chip hc-right" data-depth="30" href="#specimen" aria-label="Jump to sample weak hash finding">
+        <small>high · line 4</small>
+        <code>md5(pw.encode())</code>
+      </a>
       <SpinBadge text="LOCAL FIRST · NO SERVER · NO ACCOUNT · " className="badge-hero" />
       <div className="hero-bar" aria-hidden="true">
         <span><b id="rule-count">{RedquillReview.ruleCount}</b> pattern checks</span>
@@ -354,6 +362,7 @@ export function Story() {
   return (
     <section className="story" id="story" aria-label="A short passage through the Redquill reading experience">
       <div className="story-frame">
+        <span className="story-wipe-line" aria-hidden="true" />
         <div className="story-copy">
           <article className="story-step">
             <span className="story-ghost" aria-hidden="true">01</span>

@@ -475,11 +475,20 @@ section.manifesto p{margin:0;text-align:left;font:600 clamp(28px,4.5vw,54px)/1.2
 .story-frame{background-image:linear-gradient(color-mix(in srgb,var(--ink) 6%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--ink) 6%,transparent) 1px,transparent 1px);background-size:132px 132px}
 .story-ghost{position:absolute;right:-24%;top:50%;transform:translateY(-52%);z-index:-1;font:800 clamp(170px,26vw,360px)/1 Fraunces,serif;letter-spacing:-.05em;color:transparent;-webkit-text-stroke:1.5px color-mix(in srgb,var(--ink) 13%,transparent);pointer-events:none;user-select:none}
 .story-step{isolation:isolate}
+.story-wipe-line{position:absolute;left:0;right:0;top:calc(var(--m,0) * 100%);height:2px;pointer-events:none;z-index:4;opacity:calc(sin(var(--m,0) * 3.14159));background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--red) calc((1 - var(--m,0)) * 100%),var(--green)) 50%,transparent);box-shadow:0 0 22px color-mix(in srgb,var(--red) calc((1 - var(--m,0)) * 100%),var(--green))}
 
 /* hero 3D stage: disc orb + orbiting margin notes */
 .hero-stage{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
 .hero-stage canvas{width:100%!important;height:100%!important;display:block}
-.mega-ch{display:inline-block;will-change:transform}
+.mega-ch{display:inline-block;will-change:transform;transition:transform .28s cubic-bezier(.2,.8,.2,1),color .25s,text-shadow .25s}
+.mega-word:hover .mega-ch:hover{transform:translateY(-8px) scale(1.06) rotate(-2deg);color:var(--red);text-shadow:0 12px 32px color-mix(in srgb,var(--red) 45%,transparent)}
+.hero-chip{position:absolute;z-index:3;display:grid;gap:2px;padding:10px 14px;border-radius:12px;text-decoration:none;text-align:left;background:color-mix(in srgb,var(--panel) 84%,transparent);border:1px solid var(--line-strong);border-left:3px solid var(--red);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 18px 36px -18px rgba(0,0,0,.45);transition:border-color .25s,box-shadow .25s}
+.hero-chip:hover{border-color:var(--red);box-shadow:0 22px 42px -18px color-mix(in srgb,var(--red) 45%,transparent)}
+.hero-chip small{font:600 9px 'JetBrains Mono',monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--red)}
+.hero-chip code{font:500 12px 'JetBrains Mono',monospace;color:var(--ink);white-space:nowrap}
+.hero-chip.hc-left{left:3.5%;bottom:24%;transform:rotate(-2.5deg)}
+.hero-chip.hc-right{right:3.5%;top:22%;transform:rotate(2deg)}
+@media(max-width:1180px){.hero-chip{display:none}}
 
 /* credit 3D quill stage */
 .quill-stage{position:absolute;right:clamp(110px,17vw,250px);top:-96px;width:310px;height:310px;pointer-events:none;z-index:3;-webkit-mask-image:radial-gradient(circle at 50% 50%,#000 46%,transparent 74%);mask-image:radial-gradient(circle at 50% 50%,#000 46%,transparent 74%)}
