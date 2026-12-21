@@ -344,9 +344,8 @@ footer{padding:34px clamp(18px,5vw,56px) 44px;font:500 13px 'JetBrains Mono',mon
 .rq-gate-stroke{width:min(520px,72vw);height:20px;overflow:visible;margin:2px 0 6px}
 .rq-gate-stroke path{fill:none;stroke:#ff5a38;stroke-width:4;stroke-linecap:round;stroke-dasharray:1}
 .rq-gate-sub{font:400 clamp(17px,2vw,21px)/1.5 Fraunces,Georgia,serif;color:#cbbcA4;color:#cbbca4;margin:10px 0 28px;max-width:440px}
-#rq-enter{font:500 15px 'JetBrains Mono',monospace;padding:16px 32px;border:0;border-radius:999px;background:linear-gradient(120deg,#e83a1e,#ff5a38);color:#fff5ec;cursor:pointer;transition:transform .3s,box-shadow .3s,opacity .3s;box-shadow:0 20px 44px -14px rgba(232,58,30,.75)}
-#rq-enter:hover:not(:disabled){transform:translateY(-3px) scale(1.02);box-shadow:0 28px 54px -14px rgba(232,58,30,.9)}
-#rq-enter:disabled{opacity:.55;cursor:wait;box-shadow:none}
+#rq-enter{display:inline-block;font:500 15px 'JetBrains Mono',monospace;padding:16px 32px;border:0;border-radius:999px;background:linear-gradient(120deg,#d62e00,#ff3d00);color:#fff5ec;cursor:default;transition:opacity .3s,box-shadow .3s;box-shadow:0 20px 44px -14px rgba(240,58,0,.7);opacity:.55}
+#rq-enter.ready{opacity:1}
 #rq-enter.ready{animation:rqPulse 2.4s ease-in-out infinite}
 @keyframes rqPulse{0%,100%{box-shadow:0 20px 44px -14px rgba(232,58,30,.7)}50%{box-shadow:0 20px 58px -10px rgba(255,122,89,.95)}}
 .rq-gate-status{display:block;margin-top:16px;font:700 22px Caveat,cursive;color:#ff7a59;min-height:1.3em}

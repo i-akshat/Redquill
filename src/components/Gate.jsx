@@ -109,6 +109,14 @@ export default function Gate({ onEntered }) {
     setTimeout(onEntered, 480);
   };
 
+  // fully automatic: the moment loading completes, the disc flight plays
+  // itself — no manual step between the visitor and the hero
+  useEffect(() => {
+    if (!ready || doneRef.current) return undefined;
+    const t = setTimeout(enter, REDUCED ? 60 : 650);
+    return () => clearTimeout(t);
+  }, [ready]);
+
   if (gone) return null;
   const pct = Math.round(progress * 100);
   const msg = MSG[Math.min(5, Math.floor(progress * 5.99))];
@@ -157,16 +165,9 @@ export default function Gate({ onEntered }) {
           <path pathLength="1" style={{ strokeDashoffset: 1 - progress }} d="M6 18C90 6 200 22 330 12S470 14 514 10" />
         </svg>
         <p className="rq-gate-sub">A little room to look closer.<br />Enter the margins.</p>
-        <button
-          id="rq-enter"
-          type="button"
-          onClick={enter}
-          disabled={!ready}
-          aria-disabled={!ready}
-          className={ready ? 'ready' : ''}
-        >
-          {ready ? 'Open Redquill ↗' : 'Binding the pages…'}
-        </button>
+        <span id="rq-enter" aria-hidden="true" className={ready ? 'ready' : ''}>
+          {ready ? 'Entering the margins ↗' : 'Binding the pages…'}
+        </span>
         <span className="rq-gate-status" role="status">{msg}</span>
         <small className="rq-gate-foot">Independent project · Akshat Verma</small>
       </div>

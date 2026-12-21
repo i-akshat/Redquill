@@ -194,6 +194,8 @@ test('the opening gate is an accessible progressbar that hands over to the hero'
   assert.match(gate, /aria-valuenow=\{pct\}/);
   assert.match(gate, /motion\.gateProgress = p/);
   assert.match(read('src/App.jsx'), /<Gate onEntered=\{onEntered\} \/>/);
+  assert.doesNotMatch(gate, /Open Redquill|onClick=\{enter\}/);
+  assert.match(gate, /setTimeout\(enter/);
 });
 
 test('the reviewer keeps its finding model: count ring, severity profile, tabs', () => {
