@@ -167,9 +167,13 @@ export default function useMotion() {
         y: 70, opacity: 0, duration: 1, ease: 'power3.out', clearProps: 'transform,opacity',
         scrollTrigger: { trigger: '.credit-banner', start: 'top 85%' },
       });
-      // signature draws itself as the credit scrolls into view (Lando energy)
+      // signature writes itself in as the credit scrolls into view (Lando energy)
+      gsap.from('.signature .sig-text', {
+        opacity: 0, x: -14, duration: 1.2, ease: 'power3.out',
+        scrollTrigger: { trigger: '.credit-banner', start: 'top 70%' },
+      });
       gsap.to('.signature path', {
-        strokeDashoffset: 0, duration: 1.6, ease: 'power2.inOut',
+        strokeDashoffset: 0, duration: 1.4, delay: 0.5, ease: 'power2.inOut',
         scrollTrigger: { trigger: '.credit-banner', start: 'top 70%' },
       });
       // velocity skew: the whole page leans into fast scrolls, settles at rest

@@ -1,6 +1,22 @@
 import { Suspense, useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { Float, Sparkles, Environment } from '@react-three/drei';
+import { Float, Sparkles, Environment, useGLTF } from '@react-three/drei';
+
+const QUILL_MODEL_URL = `${import.meta.env.BASE_URL}models/quill.glb`;
+function GltfQuill() {
+  const { scene } = useGLTF(QUILL_MODEL_URL);
+  const obj = useMemo(() => {
+    const c = scene.clone(true);
+    c.traverse((o) => { if (o.isMesh) o.material.envMapIntensity = 1.3; });
+    return c;
+  }, [scene]);
+  return (
+    <group scale={0.8}>
+      <primitive object={obj} />
+    </group>
+  );
+}
+useGLTF.preload(QUILL_MODEL_URL);
 import * as THREE from 'three';
 import { motion, REDUCED, clamp01, damp, lerp } from '../store';
 import { makeGlowTexture, makeDiscMaterial } from './textures';
@@ -26,8 +42,8 @@ float fbm(vec2 p) {
 void main() {
   vec2 p = vUv * 3.0 + vec2(uTime * 0.028, -uTime * 0.019);
   float n = fbm(p);
-  vec3 col = mix(vec3(0.045, 0.02, 0.035), vec3(0.42, 0.07, 0.05), smoothstep(0.25, 0.78, n));
-  col = mix(col, vec3(0.52, 0.08, 0.21), smoothstep(0.55, 0.95, fbm(p * 1.4 + 7.0)) * 0.55);
+  vec3 col = mix(vec3(0.03, 0.015, 0.025), vec3(0.26, 0.045, 0.03), smoothstep(0.25, 0.78, n));
+  col = mix(col, vec3(0.33, 0.05, 0.13), smoothstep(0.55, 0.95, fbm(p * 1.4 + 7.0)) * 0.5);
   float vig = smoothstep(1.05, 0.32, length(vUv - 0.5) * 1.45);
   col *= mix(0.5, 1.0, vig);
   gl_FragColor = vec4(col, 1.0);
@@ -100,7 +116,7 @@ export default function GateScene() {
       g.rotation.y = damp(g.rotation.y, -0.18 + mx * 0.3 + open * 0.1, 3, dt);
       g.rotation.x = Math.sin(t * 0.35) * 0.03 - my * 0.12;
       g.position.y = damp(g.position.y, lerp(-0.1, 0.15, open), 3, dt);
-      const gx = state.size.width < 700 ? 0.35 : 1.35;
+      const gx = state.size.width < 700 ? 0.35 : 2.15;
       g.position.x = damp(g.position.x, gx, 4, dt);
     }
     if (ring1Ref.current) { ring1Ref.current.rotation.z = t * 0.16; ring1Ref.current.rotation.x = 1.12 + Math.sin(t * 0.3) * 0.07; }
@@ -120,19 +136,20 @@ export default function GateScene() {
     }
 
     // fly into the disc face as the gate opens
+    const discX = state.size.width < 700 ? 0.35 : 2.15;
     const cz = lerp(9.4, 3.1, open) + (state.size.width < 700 ? 2.6 : 0);
-    const cx = lerp(mx * 0.8, 1.35, open);
+    const cx = lerp(mx * 0.8, discX, open);
     const cy = lerp(0.35 - my * 0.5, 0.1, open);
     camera.position.x = damp(camera.position.x, cx, 3.2, dt);
     camera.position.y = damp(camera.position.y, cy, 3.2, dt);
     camera.position.z = damp(camera.position.z, cz, 3.2, dt);
-    camera.lookAt(lerp(0.4, 1.35, open), lerp(0.2, 0.05, open), 0);
+    camera.lookAt(lerp(0.4, discX, open), lerp(0.2, 0.05, open), 0);
     camera.fov = damp(camera.fov, lerp(42, 36, open), 4, dt);
     camera.updateProjectionMatrix();
   });
 
-  const quill = (
-    <group ref={quillRef} position={[1.9, 0.15, 0.55]} rotation={[0.15, 0.25, -0.68]}>
+  const quillFallback = (
+    <>
       <mesh scale={[0.15, 1.35, 0.045]} position={[0, 0.55, 0]}>
         <sphereGeometry args={[0.5, 20, 14]} />
         <meshStandardMaterial color="#f6ecd8" roughness={0.85} emissive="#2a1208" emissiveIntensity={0.55} />
@@ -145,6 +162,13 @@ export default function GateScene() {
         <coneGeometry args={[0.05, 0.26, 10]} />
         <meshStandardMaterial color="#ff4633" roughness={0.4} emissive="#5c0d05" emissiveIntensity={0.7} />
       </mesh>
+    </>
+  );
+  const quill = (
+    <group ref={quillRef} position={[1.9, 0.15, 0.55]} rotation={[0.15, 0.25, -0.68]}>
+      <Suspense fallback={quillFallback}>
+        <GltfQuill />
+      </Suspense>
     </group>
   );
 
@@ -161,7 +185,7 @@ export default function GateScene() {
       <mesh position={[0, 0, -7]} material={built.gradMat}>
         <planeGeometry args={[38, 22]} />
       </mesh>
-      <group ref={groupRef} position={[1.35, -0.1, 0]}>
+      <group ref={groupRef} position={[2.15, -0.1, 0]} scale={0.82}>
         <sprite scale={[9, 9, 1]}>
           <spriteMaterial map={built.glowTex} transparent opacity={0.45} depthWrite={false} blending={THREE.AdditiveBlending} />
         </sprite>

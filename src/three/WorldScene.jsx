@@ -68,6 +68,9 @@ const CAM_LOOK = [
   [0.45, [0, 0.35, 0]], [0.6, [0, 0.3, 0]], [0.75, [-1, 0.1, 0]], [1, [-1.4, 0.2, 0]],
 ];
 const DISC_OP = [[0, 1], [0.1, 0.45], [0.3, 0.2], [0.42, 0.95], [0.62, 1], [0.72, 0.08], [1, 0.04]];
+// the orb migrates across the stage by act: hero right-third (type owns the
+// clean center), story close-up center, desk exit left
+const ORB_X = [[0, 2.0], [0.12, 2.3], [0.3, 2.5], [0.45, 0.7], [0.6, 0], [0.75, -1.3], [1, -1.7]];
 
 const RING_RED = new THREE.Color('#ff4d8d');
 const RING_GREEN = new THREE.Color('#4fe3a5');
@@ -102,10 +105,10 @@ function buildWorld(gl) {
   glow.scale.set(4.2, 4.2, 1);
   group.add(glow);
 
-  const ring1Mat = new THREE.MeshStandardMaterial({ color: RING_RED.clone(), metalness: 0.85, roughness: 0.32, envMapIntensity: 1.3, transparent: true, opacity: 0.85 });
+  const ring1Mat = new THREE.MeshStandardMaterial({ color: RING_RED.clone(), metalness: 0.9, roughness: 0.28, envMapIntensity: 1.6, transparent: true, opacity: 0.85 });
   const ring1 = new THREE.Mesh(new THREE.TorusGeometry(1.95, 0.016, 8, 140), ring1Mat);
   group.add(ring1);
-  const ring2Mat = new THREE.MeshStandardMaterial({ color: RING2_RED.clone(), metalness: 0.85, roughness: 0.38, envMapIntensity: 1.15, transparent: true, opacity: 0.65 });
+  const ring2Mat = new THREE.MeshStandardMaterial({ color: RING2_RED.clone(), metalness: 0.9, roughness: 0.34, envMapIntensity: 1.45, transparent: true, opacity: 0.65 });
   const ring2 = new THREE.Mesh(new THREE.TorusGeometry(2.3, 0.012, 8, 140), ring2Mat);
   group.add(ring2);
 
@@ -143,7 +146,7 @@ function buildWorld(gl) {
   });
 
   // dust swirl (soft round sprites)
-  const N = 300;
+  const N = 170;
   const pg = new THREE.BufferGeometry();
   const pp = new Float32Array(N * 3);
   for (let i = 0; i < N; i++) {
@@ -155,7 +158,7 @@ function buildWorld(gl) {
   }
   pg.setAttribute('position', new THREE.BufferAttribute(pp, 3));
   const dustMat = new THREE.PointsMaterial({
-    color: 0xffa03d, size: 0.09, transparent: true, opacity: 0.5, depthWrite: false,
+    color: 0xffa03d, size: 0.055, transparent: true, opacity: 0.34, depthWrite: false,
     map: makeGlowTexture('rgba(255,190,120,1)', 'rgba(255,160,60,0)'),
     alphaTest: 0.01, blending: THREE.AdditiveBlending,
   });
@@ -267,7 +270,7 @@ export default function WorldScene({ effects = false }) {
     const ease = backOut(clamp01(hi));
     const gScale = Math.max(ease, 0.0001) * 0.8 * (small ? 0.5 : 1);
     w.group.scale.set(gScale, gScale, gScale);
-    w.group.position.set(s.mx * 0.4, 0.5 - s.my * 0.3 + Math.sin(t * 0.4) * 0.06, 0);
+    w.group.position.set(track(p, ORB_X) + s.mx * 0.4, 0.5 - s.my * 0.3 + Math.sin(t * 0.4) * 0.06, 0);
     w.group.rotation.y = Math.sin(p * Math.PI * 2) * 0.14 + s.mx * 0.3;
 
     const env = REDUCED ? 0.35 : track(p, DISC_OP) * (0.35 + 0.65 * clamp01(hi));
@@ -280,7 +283,7 @@ export default function WorldScene({ effects = false }) {
     w.glow.material.opacity = 0.18 * env;
     w.wire.rotation.y = -t * 0.07 - s.spin * 0.4;
     w.wire.rotation.x = t * 0.045;
-    w.wireMat.opacity = 0.09 * env;
+    w.wireMat.opacity = 0.07 * env;
     w.shadowMat.opacity = 0.5 * env * (1 - Math.sin(t * 1.25) * 0.08);
     const shadowS = 1 + Math.sin(t * 1.25) * 0.03;
     w.shadow.scale.set(shadowS, shadowS, 1);
@@ -298,7 +301,7 @@ export default function WorldScene({ effects = false }) {
     w.ribbonMat.color.lerpColors(RIBBON_RED, RIBBON_GREEN, heal);
     w.ribbonMat.opacity = 0.9 * env;
     w.dust.rotation.z = t * 0.05 + s.spin * 0.3;
-    w.dustMat.opacity = 0.5 * Math.max(env, 0.25);
+    w.dustMat.opacity = 0.34 * Math.max(env, 0.25);
 
     for (const pv of w.pivots) {
       pv.pivot.rotation.y = t * pv.speed * (0.35 + 0.65 * clamp01(hi)) + pv.phase;

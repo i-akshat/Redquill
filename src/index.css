@@ -11,12 +11,12 @@
 
 /* Single cinematic theme: plum-black void, hot coral/ember/pink accents. */
 :root{
-  --bg:#070507; --bg2:#0d090c; --paper:#140d12; --panel:rgba(20,13,18,.72);
-  --ink:#f8f2e9; --mute:#b3a09a; --red:#ff4633; --red-deep:#e8261a; --ember:#ffa03d; --pink:#ff4d8d;
+  --bg:#080708; --bg2:#0e0c0d; --paper:#141214; --panel:rgba(18,16,17,.74);
+  --ink:#f5f1ea; --mute:#a39a94; --red:#ff4a2d; --red-deep:#e8261a; --ember:#ffa03d; --pink:#ff4d8d;
   --green:#4fe3a5; --amber:#ffb03d;
-  --line:rgba(248,242,233,.12); --line-strong:rgba(248,242,233,.3);
-  --shadow:0 34px 80px -32px rgba(0,0,0,.9);
-  --editor:#050306;
+  --line:rgba(245,241,234,.11); --line-strong:rgba(245,241,234,.28);
+  --shadow:0 34px 80px -32px rgba(0,0,0,.92);
+  --editor:#060506;
   --mx:9.09vw; color-scheme:dark;
   --ease-out:cubic-bezier(.2,.8,.2,1);
 }
@@ -40,7 +40,7 @@ h1:focus,.tabs h3:focus{outline:none}
 .glwrap{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
 .glwrap canvas{width:100%!important;height:100%!important;display:block}
 #ink{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.4}
-.aurora{position:fixed;inset:0;z-index:0;pointer-events:none;mix-blend-mode:screen;opacity:.55;background:radial-gradient(ellipse 46% 34% at 84% -6%,color-mix(in srgb,var(--pink) 26%,transparent),transparent 68%),radial-gradient(ellipse 40% 32% at 6% 108%,color-mix(in srgb,var(--red) 22%,transparent),transparent 70%),radial-gradient(ellipse 34% 26% at 50% 118%,color-mix(in srgb,var(--ember) 14%,transparent),transparent 70%)}
+.aurora{position:fixed;inset:0;z-index:0;pointer-events:none;mix-blend-mode:screen;opacity:.32;background:radial-gradient(ellipse 46% 34% at 84% -6%,color-mix(in srgb,var(--pink) 12%,transparent),transparent 68%),radial-gradient(ellipse 40% 32% at 6% 108%,color-mix(in srgb,var(--red) 10%,transparent),transparent 70%),radial-gradient(ellipse 34% 26% at 50% 118%,color-mix(in srgb,var(--ember) 7%,transparent),transparent 70%)}
 .contours{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.5;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='900' viewBox='0 0 900 900'%3E%3Cg fill='none' stroke='%23f8f2e9' stroke-opacity='0.055'%3E%3Cpath d='M-40 300 C 180 180, 320 420, 560 300 S 860 180, 980 320'/%3E%3Cpath d='M-40 380 C 200 260, 340 500, 580 380 S 880 260, 980 400'/%3E%3Cpath d='M-40 470 C 220 350, 360 580, 600 460 S 900 340, 980 480'/%3E%3Cpath d='M120 -40 C 260 180, 60 340, 220 560 S 420 840, 380 980'/%3E%3Cpath d='M700 -40 C 820 160, 640 360, 800 560 S 980 820, 940 980'/%3E%3Ccircle cx='720' cy='180' r='120'/%3E%3Ccircle cx='720' cy='180' r='190'/%3E%3Ccircle cx='180' cy='720' r='100'/%3E%3Ccircle cx='180' cy='720' r='170'/%3E%3C/g%3E%3C/svg%3E");background-size:900px 900px;-webkit-mask-image:radial-gradient(ellipse at 50% 40%,#000 30%,transparent 78%);mask-image:radial-gradient(ellipse at 50% 40%,#000 30%,transparent 78%)}
 .vignette{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse 120% 90% at 50% 42%,transparent 52%,color-mix(in srgb,var(--bg) 52%,transparent) 100%)}
 .grain{position:fixed;inset:0;z-index:97;pointer-events:none;opacity:.07;mix-blend-mode:overlay;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .4 0 0 0 0 .3 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
@@ -306,6 +306,7 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:4px;padding:0 5px;ba
 .credit-rule{width:min(140px,35%);height:3px;margin:28px auto 0;border:0;border-radius:999px;background:linear-gradient(90deg,transparent,var(--red),var(--amber),transparent)}
 .signature{width:min(340px,70vw);height:auto;margin:26px auto 0;display:block}
 .signature path{fill:none;stroke:var(--red);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1}
+.signature .sig-text{font-family:Caveat,cursive;font-size:58px;fill:var(--red)}
 footer{padding:34px clamp(18px,5vw,56px) 44px;font:500 13px 'JetBrains Mono',monospace;color:var(--mute);text-align:center}
 .ft{display:grid;grid-template-columns:1fr auto;align-items:center;gap:16px 28px;max-width:1100px;margin:0 auto;text-align:left}
 .ft p{margin:0}.ft-note{font-size:13px;line-height:1.6}.ft-note strong{color:var(--ink)}

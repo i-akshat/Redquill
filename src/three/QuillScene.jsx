@@ -3,7 +3,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Float, Sparkles, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import { REDUCED } from '../store';
-import { makeGlowTexture } from './textures';
+import { makeGlowTexture, makeDiscMaterial } from './textures';
 
 const QUILL_MODEL_URL = `${import.meta.env.BASE_URL}models/quill.glb`;
 
@@ -31,6 +31,8 @@ function QuillSet() {
   const gl = useThree((s) => s.gl);
 
   const glowTex = useMemo(() => makeGlowTexture('rgba(255,150,90,.9)', 'rgba(255,77,141,0)'), []);
+  const discShared = useMemo(() => ({ uTime: { value: 0 }, uHeal: { value: 0 }, uOpacity: { value: 1 } }), []);
+  const discMat = useMemo(() => makeDiscMaterial(discShared), [discShared]);
 
   useEffect(() => {
     const onMove = (e) => {
@@ -42,10 +44,12 @@ function QuillSet() {
   }, []);
 
   useEffect(() => () => glowTex.dispose(), [glowTex]);
+  useEffect(() => () => discMat.dispose(), [discMat]);
   useEffect(() => () => { gl?.dispose(); }, [gl]);
 
   useFrame((state, rawDt) => {
     const t = state.clock.elapsedTime;
+    discShared.uTime.value = t;
     const g = groupRef.current;
     if (g) {
       g.rotation.y = Math.sin(t * 0.45) * 0.22 + mouseRef.current.x * 0.5;
@@ -64,9 +68,8 @@ function QuillSet() {
       <sprite scale={[5.2, 5.2, 1]}>
         <spriteMaterial map={glowTex} transparent opacity={0.5} depthWrite={false} blending={THREE.AdditiveBlending} />
       </sprite>
-      <mesh ref={discRef}>
+      <mesh ref={discRef} material={discMat}>
         <circleGeometry args={[1.05, 48]} />
-        <meshBasicMaterial color="#ff4633" transparent opacity={0.95} depthWrite={false} />
       </mesh>
       <mesh ref={ringRef} position={[0, 0, -0.02]}>
         <ringGeometry args={[1.32, 1.38, 64]} />
