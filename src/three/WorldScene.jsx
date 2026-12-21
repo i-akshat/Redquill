@@ -289,21 +289,28 @@ function buildWorld(gl, small) {
     uA: { value: A_LIGHT.clone() }, uB: { value: B_LIGHT.clone() },
   };
 
-  // disc core (engraved relief sphere) + polar diamond beacons + Fresnel atmosphere rim + halo glow + vertical light beam
+  // disc core (engraved relief sphere) + polar spikes & diamond beacons + Fresnel atmosphere rim + halo glow + vertical light beam
   const reliefTex = makePlanetReliefTexture();
   const discMat = new THREE.MeshStandardMaterial({
-    color: DISC_RED.clone(), roughness: 0.34, metalness: 0.28, envMapIntensity: 1.5,
-    bumpMap: reliefTex, bumpScale: 0.045, roughnessMap: reliefTex,
-    emissive: DISC_RED.clone(), emissiveIntensity: 0.2, transparent: true, opacity: 1,
+    color: DISC_RED.clone(), roughness: 0.32, metalness: 0.34, envMapIntensity: 1.65,
+    bumpMap: reliefTex, bumpScale: 0.055, roughnessMap: reliefTex,
+    emissive: DISC_RED.clone(), emissiveIntensity: 0.22, transparent: true, opacity: 1,
   });
   const disc = new THREE.Mesh(new THREE.SphereGeometry(1.12, 80, 60), discMat);
-  const beaconGeo = new THREE.OctahedronGeometry(0.075, 0);
-  const beaconMat = new THREE.MeshStandardMaterial({ color: '#ff5a2b', emissive: '#ff3d00', emissiveIntensity: 1.5, roughness: 0.2, metalness: 0.6 });
+  const spikeMat = new THREE.MeshStandardMaterial({ color: '#c9a227', metalness: 0.92, roughness: 0.22, envMapIntensity: 1.7 });
+  const spikeGeo = new THREE.ConeGeometry(0.032, 0.26, 8);
+  const topSpike = new THREE.Mesh(spikeGeo, spikeMat);
+  topSpike.position.set(0, 1.24, 0);
+  const botSpike = new THREE.Mesh(spikeGeo, spikeMat);
+  botSpike.position.set(0, -1.24, 0);
+  botSpike.rotation.x = Math.PI;
+  const beaconGeo = new THREE.OctahedronGeometry(0.082, 0);
+  const beaconMat = new THREE.MeshStandardMaterial({ color: '#ff5a2b', emissive: '#ff3d00', emissiveIntensity: 1.65, roughness: 0.18, metalness: 0.65 });
   const topBeacon = new THREE.Mesh(beaconGeo, beaconMat);
-  topBeacon.position.set(0, 1.36, 0);
+  topBeacon.position.set(0, 1.41, 0);
   const botBeacon = new THREE.Mesh(beaconGeo, beaconMat);
-  botBeacon.position.set(0, -1.36, 0);
-  disc.add(topBeacon, botBeacon);
+  botBeacon.position.set(0, -1.41, 0);
+  disc.add(topSpike, botSpike, topBeacon, botBeacon);
   group.add(disc);
   const atmoMat = new THREE.ShaderMaterial({
     uniforms: { uColor: { value: new THREE.Color('#ff6a2b') }, uOpacity: { value: 0.65 } },
@@ -584,7 +591,48 @@ function buildWorld(gl, small) {
   const backdrop = buildBackdrop(shared);
   group.add(backdrop.mesh);
 
-  return { group, disc, discMat, atmo, atmoMat, beam, beamMat, ring, ringMat, goldRing, silverRing, silverRingMat, cards, hitMeshes, cardGeo, dust, dustMat, glow, globe, globeMat, shared, arcs, arcMat, hotspots, hotMat, glyphGroup, glyphMats, moteMat, nebula, stars, galaxy, satellites, backdrop };
+  // instanced metallic orbital shard belt (1 draw call, rich specular depth)
+  const belt = buildOrbitalBelt(small);
+  group.add(belt.mesh);
+
+  return { group, disc, discMat, reliefTex, atmo, atmoMat, beam, beamMat, ring, ringMat, goldRing, silverRing, silverRingMat, cards, hitMeshes, cardGeo, dust, dustMat, glow, globe, globeMat, shared, arcs, arcMat, hotspots, hotMat, glyphGroup, glyphMats, moteMat, nebula, stars, galaxy, satellites, backdrop, belt, topBeacon, botBeacon, beaconMat };
+}
+
+function buildOrbitalBelt(small) {
+  const count = small ? 48 : 96;
+  const geo = new THREE.OctahedronGeometry(1, 0);
+  const mat = new THREE.MeshStandardMaterial({
+    color: '#d9c3a2', metalness: 0.88, roughness: 0.26, envMapIntensity: 1.65,
+    transparent: true, opacity: 0.82,
+  });
+  const mesh = new THREE.InstancedMesh(geo, mat, count);
+  const rnd = makeRnd(719);
+  const dummy = new THREE.Object3D();
+  const cGold = new THREE.Color('#c9a227');
+  const cObsidian = new THREE.Color('#3a322d');
+  const cVermilion = new THREE.Color('#ff5a2b');
+  const tmpC = new THREE.Color();
+  for (let i = 0; i < count; i++) {
+    const angle = (i / count) * Math.PI * 2 + (rnd() - 0.5) * 0.22;
+    const radius = 2.55 + rnd() * 1.15;
+    const y = (rnd() - 0.5) * 0.34;
+    dummy.position.set(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
+    dummy.rotation.set(rnd() * Math.PI, rnd() * Math.PI, rnd() * Math.PI);
+    const s = 0.018 + Math.pow(rnd(), 2.2) * 0.055;
+    dummy.scale.set(s * (0.8 + rnd() * 0.6), s * (0.5 + rnd() * 0.9), s * (0.8 + rnd() * 0.5));
+    dummy.updateMatrix();
+    mesh.setMatrixAt(i, dummy.matrix);
+    const pick = rnd();
+    if (pick < 0.48) tmpC.copy(cObsidian);
+    else if (pick < 0.84) tmpC.copy(cGold);
+    else tmpC.copy(cVermilion);
+    mesh.setColorAt(i, tmpC);
+  }
+  mesh.instanceMatrix.needsUpdate = true;
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  mesh.rotation.x = 0.42;
+  mesh.rotation.z = -0.28;
+  return { mesh, geo, mat };
 }
 
 function buildBackdrop(shared) {
@@ -861,6 +909,7 @@ const _look = new THREE.Vector3();
 const _lookCur = new THREE.Vector3(0, 0.3, 0);
 const _tmpC = new THREE.Color();
 const _tmpC2 = new THREE.Color();
+const _tmpScale = new THREE.Vector3();
 const _ray = new THREE.Raycaster();
 const _ndc = new THREE.Vector2();
 
@@ -868,6 +917,7 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
   const keyLightRef = useRef(null);
   const rimLightRef = useRef(null);
   const fillLightRef = useRef(null);
+  const cursorLightRef = useRef(null);
   const gridGroupRef = useRef(null);
   const quillGroupRef = useRef(null);
   const gl = useThree((s) => s.gl);
@@ -943,6 +993,13 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
       });
       world.stars.points?.geometry?.dispose();
       world.stars.mat?.dispose();
+      world.galaxy?.geo?.dispose();
+      world.galaxy?.mat?.dispose();
+      world.backdrop?.geo?.dispose();
+      world.backdrop?.mat?.dispose();
+      world.belt?.geo?.dispose();
+      world.belt?.mat?.dispose();
+      world.reliefTex?.dispose();
     };
   }, [world, burst]);
 
@@ -1103,10 +1160,21 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
     w.backdrop.mat.uniforms.uLight.value = lightK;
     w.backdrop.mat.uniforms.uHeal.value = heal;
     w.backdrop.mat.uniforms.uMouse.value.set(s.mxCur, s.myCur);
-    // starfield time + spiral galaxy + satellite planets + quill flight
+    // starfield time + spiral galaxy + satellite planets + instanced shard belt + quill flight
     w.stars.mat.uniforms.uTime.value = t;
     w.galaxy.points.rotation.y = t * 0.045;
     w.galaxy.mat.opacity = 0.62 * env * (1 - lightK * 0.65);
+    if (w.belt) {
+      w.belt.mesh.rotation.y = -t * 0.065 + s.spin * 0.3;
+      w.belt.mesh.rotation.z = -0.28 + Math.sin(t * 0.14) * 0.05;
+      w.belt.mat.opacity = 0.85 * env * (1 - lightK * 0.38);
+    }
+    if (w.topBeacon && w.botBeacon) {
+      w.topBeacon.rotation.y = t * 1.1;
+      w.botBeacon.rotation.y = -t * 1.1;
+      w.beaconMat.emissive.lerpColors(DISC_RED, DISC_GREEN, heal);
+      w.beaconMat.color.lerpColors(RING_RED, DISC_GREEN, heal);
+    }
     for (const sat of w.satellites.items) {
       sat.mesh.rotation.y = t * sat.speed;
       sat.holder.position.y = sat.basePos.y + Math.sin(t * 0.55 + sat.phase) * 0.14;
@@ -1134,7 +1202,8 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
     for (const c of w.cards) {
       const hovered = s.hoverWord && c.word === s.hoverWord;
       const targetScale = hovered ? 1.12 : 1.0;
-      c.holder.scale.lerp(c.holder.scale.clone().setScalar(targetScale), 1 - Math.exp(-8 * dt));
+      _tmpScale.setScalar(targetScale);
+      c.holder.scale.lerp(_tmpScale, 1 - Math.exp(-8 * dt));
       c.holder.position.y = c.baseY + Math.sin(t * 0.9 + c.phase) * 0.09 + (hovered ? 0.14 : 0);
       c.holder.rotation.y = c.baseRotY + Math.sin(t * 0.6 + c.phase) * 0.05;
       c.holder.rotation.z = Math.sin(t * 0.5 + c.phase * 1.7) * 0.03;
@@ -1161,20 +1230,26 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
     w.dustMat.opacity = 0.32 * Math.max(env, 0.22);
     w.dustMat.color.lerpColors(DUST_DARK, DUST_LIGHT, lightK);
 
-    // authored light breathing: rim breathes warm, fill drifts cool, key holds steady
+    // authored light breathing + live cursor specular light
     if (rimLightRef.current) rimLightRef.current.intensity = 22 + Math.sin(t * 1.1) * 4;
     if (fillLightRef.current) fillLightRef.current.intensity = 14 + Math.cos(t * 0.7) * 3;
     if (keyLightRef.current) keyLightRef.current.intensity = 1.15 + Math.sin(t * 0.5) * 0.06;
+    if (cursorLightRef.current) {
+      cursorLightRef.current.position.set(s.mxCur * 6.5, -s.myCur * 4.5, 3.6);
+      cursorLightRef.current.intensity = (1 - lightK * 0.6) * (10 + Math.min(Math.abs(s.vel) * 0.4, 8));
+      cursorLightRef.current.color.lerpColors(NEBULA_MID, A_GREEN, heal * 0.8);
+    }
   });
 
   return (
     <>
       <Suspense fallback={null}>
         <Environment files={HDRI_URL} resolution={64} frames={1} />
-        {/* Lighting rig: key + warm rim + cool fill, tuned to the vermilion signal palette */}
+        {/* Lighting rig: key + warm rim + cool fill + live cursor specular */}
         <directionalLight ref={keyLightRef} position={[-3, 4, 5]} intensity={1.15} color="#ffffff" castShadow />
         <pointLight ref={rimLightRef} position={[3, -1, 4]} intensity={22} distance={18} decay={2} color="#ff8a3d" />
         <pointLight ref={fillLightRef} position={[-3, 2, -4]} intensity={14} distance={16} decay={2} color="#34c47c" />
+        <pointLight ref={cursorLightRef} position={[0, 0, 3.6]} intensity={10} distance={12} decay={2} color="#ff8a3d" />
       </Suspense>
       <primitive object={world.group} />
       <group ref={quillGroupRef} position={[1.55, -0.55, 1.1]} rotation={[0.15, 0.3, -0.7]}>
@@ -1201,7 +1276,7 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
       <Sparkles count={70} scale={[11, 7, 4]} position={[0, 0, -1.5]} size={3} speed={REDUCED ? 0 : 0.3} color="#ffa03d" opacity={0.5} />
       {effects && !REDUCED && (
         <EffectComposer multisampling={4}>
-          <Bloom intensity={0.38} luminanceThreshold={0.58} luminanceSmoothing={0.35} mipmapBlur radius={0.75} />
+          <Bloom intensity={0.36} luminanceThreshold={0.62} luminanceSmoothing={0.38} mipmapBlur radius={0.72} />
         </EffectComposer>
       )}
     </>

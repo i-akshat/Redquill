@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import RedquillReview from './engine.js';
 import LottieMark from '../components/LottieMark';
 import { scrollToEl, REDUCED, motion } from '../store';
+import { highlightLine } from './highlight.jsx';
 
 const MAX_CHARS = RedquillReview.maxChars;
 const MAX_LINES = RedquillReview.maxLines;
@@ -293,7 +294,7 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
     try {
       await navigator.clipboard.writeText(text);
       btn.textContent = doneLabel;
-      onToast(doneLabel === 'Copied' ? 'Copied to clipboard' : doneLabel);
+      onToast(doneLabel === 'Copied ✓' ? 'Copied to clipboard' : doneLabel);
     } catch (e) {
       btn.textContent = 'Select it manually';
     }
@@ -409,9 +410,14 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
         )}
         {!!sorted.length && (
           <div className="fl" role="group" aria-label="Filter by severity">
-            {['all', ...ORDER].map((f) => (
-              <button key={f} type="button" className={filter === f ? 'on' : ''} onClick={() => setFilter(f)}>{f}</button>
-            ))}
+            {['all', ...ORDER].map((f) => {
+              const count = f === 'all' ? sorted.length : (cn[f] || 0);
+              return (
+                <button key={f} type="button" className={filter === f ? 'on' : ''} onClick={() => setFilter(f)}>
+                  {f} <span className="fl-n">{count}</span>
+                </button>
+              );
+            })}
           </div>
         )}
         {visible.map((issue, ix) => {
@@ -451,9 +457,9 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
             <button key={label} type="button" className={'btn sm' + (tab === n ? ' on' : ' ghost')} onClick={() => setTab(n)}>{label}</button>
           ))}
           <span className="sp" />
-          <button type="button" className="btn sm ghost" onClick={(e) => copyText(fixed, e.currentTarget, 'Copied')}>Copy suggested edits</button>
+          <button type="button" className="btn sm ghost" onClick={(e) => copyText(fixed, e.currentTarget, 'Copied ✓')}>Copy suggested edits</button>
           <button type="button" className="btn sm ghost" onClick={() => dlfile('redquill-suggested-edits.' + (EXT[lang] || extRef.current || 'txt'), fixed)}>Download edits</button>
-          <button type="button" className="btn sm ghost" onClick={(e) => copyText(reportText(result), e.currentTarget, 'Copied')}>Copy report</button>
+          <button type="button" className="btn sm ghost" onClick={(e) => copyText(reportText(result), e.currentTarget, 'Copied ✓')}>Copy report</button>
           <button type="button" className="btn sm ghost" onClick={() => dlfile('redquill-report.md', reportText(result))}>Report .md</button>
         </div>
         <div className="pages-view">
@@ -471,7 +477,7 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
                     style={iss ? { '--c': (SEV[iss.severity] || SEV.low)[0] } : undefined}
                   >
                     <span className="ln">{lineNo}</span>
-                    <span className="tx">{l || ' '}</span>
+                    <span className="tx">{highlightLine(l)}</span>
                     {iss && (
                       <span className="mn">
                         ← {iss.title}{annotated.more[lineNo] > 1 ? `  +${annotated.more[lineNo] - 1} more` : ''}
@@ -484,7 +490,11 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
           )}
           {tab === 1 && (
             <div className="code" data-lenis-prevent>
-              <pre className="fixed-pre">{fixed || ''}</pre>
+              <pre className="fixed-pre">
+                {(fixed || '').split('\n').map((l, idx) => (
+                  <span key={idx} className="fixed-line">{highlightLine(l)}{'\n'}</span>
+                ))}
+              </pre>
             </div>
           )}
           {tab === 2 && (
@@ -604,6 +614,7 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
           </div>
           <div className="desk-status">
             <div id="msg" role="status">{msg}</div>
+            {result?.language && <span className="lang-pill">{result.language}</span>}
             <span className={'cnt' + (over ? ' over' : '')}>{cntText}</span>
             <span className="hint"><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> to annotate</span>
           </div>

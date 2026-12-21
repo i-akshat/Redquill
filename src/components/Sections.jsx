@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import RedquillReview from '../review/engine.js';
 import QuillStage from '../three/QuillScene';
 import { scrollToEl } from '../store';
+import { highlightLine } from '../review/highlight.jsx';
 
 export const LANGS = [
   'JavaScript', 'TypeScript', 'Python', 'Java', 'C', 'C++', 'Go',
@@ -87,7 +88,7 @@ export function Hero() {
     <section className="hero tone-light">
       <div className="hero-nebula" aria-hidden="true" />
       <div className="hero-orbit" aria-hidden="true">
-        <ring /><ring /><ring />
+        <span className="orbit-ring" /><span className="orbit-ring" /><span className="orbit-ring" />
       </div>
       <span className="hero-kicker">Local code review</span>
       <h1 tabIndex={-1} id="hero-title" aria-label="Redquill — every line, annotated">
@@ -257,7 +258,7 @@ export function Specimen() {
               {...(l.note ? { 'data-n': l.note, role: 'button', tabIndex: 0, onClick: () => setActive(l.n), onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActive(l.n); } } } : {})}
             >
               <i>{l.n}</i>
-              <code>{l.code}</code>
+              <code>{highlightLine(l.code)}</code>
             </div>
           ))}
         </div>

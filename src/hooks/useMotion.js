@@ -177,11 +177,11 @@ export default function useMotion() {
           scrollTrigger: { trigger: card, start: 'top 90%' },
         });
       });
-      // desk arrival = focus pull (blur + scale resolves like a lens)
+      // desk arrival = crisp GPU settle (no blur paint hitch)
       gsap.from('#review .wrap > *', {
-        y: 44, opacity: 0, scale: 0.98, filter: 'blur(8px)', duration: 1.05, stagger: 0.12, ease: 'power3.out',
-        clearProps: 'transform,opacity,filter',
-        scrollTrigger: { trigger: '#review', start: 'top 70%' },
+        y: 36, opacity: 0, scale: 0.985, duration: 0.95, stagger: 0.1, ease: 'power3.out',
+        clearProps: 'transform,opacity',
+        scrollTrigger: { trigger: '#review', start: 'top 74%' },
       });
       // display headings wipe in with a hard clip edge
       gsap.utils.toArray('.spec h2, .index-title, .credit-heading, .hh').forEach((el) => {
@@ -424,16 +424,18 @@ export default function useMotion() {
           b.addEventListener('pointerleave', leave);
           removers.push(() => { b.removeEventListener('pointermove', move); b.removeEventListener('pointerleave', leave); });
         });
-        // desk tilt: the workspace leans toward the cursor (Xenolex .panel.tilt)
+        // desk perimeter spotlight: tracks pointer cleanly without blurring textarea code
         const deskEl = root.querySelector('.desk');
         if (deskEl) {
           const dMove = (e) => {
             const r = deskEl.getBoundingClientRect();
-            const px = (e.clientX - r.left) / r.width - 0.5;
-            const py = (e.clientY - r.top) / r.height - 0.5;
-            gsap.to(deskEl, { rotateY: px * 3.2, rotateX: -py * 3.2, transformPerspective: 1200, duration: 0.5, ease: 'power2.out' });
+            sv(deskEl, '--dgx', `${e.clientX - r.left}px`);
+            sv(deskEl, '--dgy', `${e.clientY - r.top}px`);
           };
-          const dLeave = () => gsap.to(deskEl, { rotateX: 0, rotateY: 0, duration: 0.9, ease: 'elastic.out(1,.5)' });
+          const dLeave = () => {
+            sv(deskEl, '--dgx', '50%');
+            sv(deskEl, '--dgy', '-120px');
+          };
           deskEl.addEventListener('pointermove', dMove);
           deskEl.addEventListener('pointerleave', dLeave);
           removers.push(() => {
