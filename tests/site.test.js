@@ -172,7 +172,7 @@ test('a single cinematic theme: no light mode, no theme toggle, monumental hero'
   assert.match(read('src/index.css'), /act-light/);
   assert.match(read('src/three/WorldScene.jsx'), /LIGHT_K/);
   assert.match(read('src/three/WorldScene.jsx'), /makeCardTexture/);
-  assert.match(read('src/three/WorldScene.jsx'), /CircleGeometry/);
+  assert.match(read('src/three/WorldScene.jsx'), /SphereGeometry/);
   assert.doesNotMatch(read('src/three/textures.js'), /DISC_FRAG/);
   assert.match(read('src/index.css'), /--red:#ff3d00/);
 });
