@@ -69,11 +69,11 @@ function QuillSet() {
         <spriteMaterial map={glowTex} transparent opacity={0.5} depthWrite={false} blending={THREE.AdditiveBlending} />
       </sprite>
       <mesh ref={discRef} material={discMat}>
-        <circleGeometry args={[1.05, 48]} />
+        <sphereGeometry args={[1.05, 48, 32]} />
       </mesh>
       <mesh ref={ringRef} position={[0, 0, -0.02]}>
         <ringGeometry args={[1.32, 1.38, 64]} />
-        <meshBasicMaterial color="#ff4d8d" transparent opacity={0.55} depthWrite={false} side={THREE.DoubleSide} />
+        <meshBasicMaterial color="#ff5a36" transparent opacity={0.55} depthWrite={false} side={THREE.DoubleSide} />
       </mesh>
       {/* the quill: GLB asset when loaded, procedural build as fallback */}
       <group position={[0.15, 0.1, 0.35]} rotation={[0.15, 0.2, -0.68]}>
@@ -103,7 +103,7 @@ function QuillSet() {
     <>
       <ambientLight intensity={0.6} />
       <directionalLight position={[-4, 3, 5]} intensity={1.1} color="#9db4ff" />
-      <pointLight position={[2.5, 1.5, 3.5]} intensity={26} distance={14} decay={2} color="#ff4d8d" />
+      <pointLight position={[2.5, 1.5, 3.5]} intensity={26} distance={14} decay={2} color="#ff7a3d" />
       <pointLight position={[-2, -1, 3]} intensity={10} distance={12} decay={2} color="#ffa03d" />
       {REDUCED ? inner : <Float speed={1.4} rotationIntensity={0.3} floatIntensity={0.65}>{inner}</Float>}
       <Sparkles count={70} scale={[5, 5, 2]} size={3} speed={REDUCED ? 0 : 0.4} color="#ffa03d" opacity={0.8} />

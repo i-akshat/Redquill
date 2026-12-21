@@ -6,7 +6,7 @@ import { PerformanceMonitor, Sparkles, Environment, Grid } from '@react-three/dr
 import { EffectComposer, Bloom } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import { motion, REDUCED, clamp01 } from '../store';
-import { makeRnd, makeGlowTexture, makeNoteTexture, makeDiscMaterial, NOTE_TEXT } from './textures';
+import { makeRnd, makeGlowTexture, makeNoteTexture, makeDiscMaterial, makeAtmosphereMaterial, NOTE_TEXT } from './textures';
 
 // One persistent 3D world behind the whole page: a cracked-ember disc orb
 // that heals red -> green at the story climax, wrapped in metallic gyroscope
@@ -70,19 +70,17 @@ const CAM_LOOK = [
 const DISC_OP = [[0, 1], [0.1, 0.45], [0.3, 0.2], [0.42, 0.95], [0.62, 1], [0.72, 0.08], [1, 0.04]];
 // tonal acts: warm paper light up top, deep black from the specimen onward
 const LIGHT_K = [[0, 1], [0.16, 1], [0.24, 0], [1, 0]];
-const BG_LIGHT = new THREE.Color('#f3eee5');
-const BG_DARK = new THREE.Color('#080708');
+const BG_LIGHT = new THREE.Color('#f2efe9');
+const BG_DARK = new THREE.Color('#0a0a0a');
 const RING_LIGHT = new THREE.Color('#2a2019');
 const RING2_LIGHT = new THREE.Color('#3a2417');
-const WIRE_LIGHT = new THREE.Color('#8a2a1a');
-const WIRE_DARK = new THREE.Color('#ff8a70');
 const DUST_DARK = new THREE.Color('#ffa03d');
 const DUST_LIGHT = new THREE.Color('#9a5a28');
 // the orb migrates across the stage by act: hero right-third (type owns the
 // clean center), story close-up center, desk exit left
 const ORB_X = [[0, 2.0], [0.12, 2.3], [0.3, 2.5], [0.45, 0.7], [0.6, 0], [0.75, -1.3], [1, -1.7]];
 
-const RING_RED = new THREE.Color('#ff4d8d');
+const RING_RED = new THREE.Color('#ff5a36');
 const RING_GREEN = new THREE.Color('#4fe3a5');
 const RING2_RED = new THREE.Color('#ffa03d');
 const RING2_GREEN = new THREE.Color('#2be8c8');
@@ -100,13 +98,12 @@ function buildWorld(gl) {
   const shared = { uTime: { value: 0 }, uHeal: { value: 0 }, uOpacity: { value: 1 }, uLight: { value: 1 } };
 
   const discMat = makeDiscMaterial(shared);
-  const disc = new THREE.Mesh(new THREE.CircleGeometry(1.5, 64), discMat);
+  const disc = new THREE.Mesh(new THREE.SphereGeometry(1.5, 96, 64), discMat);
   group.add(disc);
 
-  // wireframe globe shell — the blueprint layer over the orb (Lando helmet energy)
-  const wireMat = new THREE.MeshBasicMaterial({ color: 0xff8a70, wireframe: true, transparent: true, opacity: 0.16, depthWrite: false });
-  const wire = new THREE.Mesh(new THREE.IcosahedronGeometry(1.74, 2), wireMat);
-  group.add(wire);
+  // atmosphere halo shell (BackSide fresnel)
+  const atmos = new THREE.Mesh(new THREE.SphereGeometry(1.84, 64, 48), makeAtmosphereMaterial(shared));
+  group.add(atmos);
 
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({
     map: makeGlowTexture('rgba(255,160,95,.95)', 'rgba(255,77,141,0)'),
@@ -183,7 +180,7 @@ function buildWorld(gl) {
   shadow.position.y = -3.6;
   group.add(shadow);
 
-  return { group, disc, shared, ring1, ring1Mat, ring2, ring2Mat, ribbon, ribbonMat, ribbonGeo, pivots, dust, dustMat, glow, wire, wireMat, shadow, shadowMat };
+  return { group, disc, shared, ring1, ring1Mat, ring2, ring2Mat, ribbon, ribbonMat, ribbonGeo, pivots, dust, dustMat, glow, shadow, shadowMat };
 }
 
 const _pos = new THREE.Vector3();
@@ -298,12 +295,8 @@ export default function WorldScene({ effects = false }) {
     _bg.lerpColors(BG_DARK, BG_LIGHT, lightK);
 
     const pulse = 1 + Math.sin(t * 1.25) * 0.04;
-    w.disc.scale.set(pulse, pulse, 1);
+    w.disc.scale.set(pulse, pulse, pulse);
     w.glow.material.opacity = 0.18 * env;
-    w.wire.rotation.y = -t * 0.07 - s.spin * 0.4;
-    w.wire.rotation.x = t * 0.045;
-    w.wireMat.opacity = 0.07 * env;
-    w.wireMat.color.lerpColors(WIRE_DARK, WIRE_LIGHT, lightK);
     w.shadowMat.opacity = 0.5 * env * (1 - Math.sin(t * 1.25) * 0.08);
     const shadowS = 1 + Math.sin(t * 1.25) * 0.03;
     w.shadow.scale.set(shadowS, shadowS, 1);

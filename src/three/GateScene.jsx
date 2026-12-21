@@ -19,7 +19,7 @@ function GltfQuill() {
 useGLTF.preload(QUILL_MODEL_URL);
 import * as THREE from 'three';
 import { motion, REDUCED, clamp01, damp, lerp } from '../store';
-import { makeGlowTexture, makeDiscMaterial } from './textures';
+import { makeGlowTexture, makeDiscMaterial, makeAtmosphereMaterial } from './textures';
 
 const HDRI_URL = `${import.meta.env.BASE_URL}hdrs/art_studio_1k.hdr`;
 
@@ -42,8 +42,8 @@ float fbm(vec2 p) {
 void main() {
   vec2 p = vUv * 3.0 + vec2(uTime * 0.028, -uTime * 0.019);
   float n = fbm(p);
-  vec3 col = mix(vec3(0.03, 0.015, 0.025), vec3(0.26, 0.045, 0.03), smoothstep(0.25, 0.78, n));
-  col = mix(col, vec3(0.33, 0.05, 0.13), smoothstep(0.55, 0.95, fbm(p * 1.4 + 7.0)) * 0.5);
+  vec3 col = mix(vec3(0.015, 0.015, 0.015), vec3(0.30, 0.05, 0.02), smoothstep(0.25, 0.78, n));
+  col = mix(col, vec3(0.36, 0.07, 0.05), smoothstep(0.55, 0.95, fbm(p * 1.4 + 7.0)) * 0.5);
   float vig = smoothstep(1.05, 0.32, length(vUv - 0.5) * 1.45);
   col *= mix(0.5, 1.0, vig);
   gl_FragColor = vec4(col, 1.0);
@@ -81,7 +81,8 @@ export default function GateScene() {
       fragmentShader: GRAD_FRAG,
       depthWrite: false,
     });
-    return { shared, discMat, ribbonGeo, glowTex, gradMat };
+    const atmosMat = makeAtmosphereMaterial(shared);
+    return { shared, discMat, ribbonGeo, glowTex, gradMat, atmosMat };
   }, []);
 
   useEffect(() => {
@@ -100,6 +101,7 @@ export default function GateScene() {
       built.ribbonGeo.dispose();
       built.glowTex.dispose();
       built.gradMat.dispose();
+      built.atmosMat.dispose();
     };
   }, [built]);
 
@@ -180,7 +182,7 @@ export default function GateScene() {
       <ambientLight intensity={0.6} />
       <directionalLight position={[-5, 4, 6]} intensity={1.1} color="#9db4ff" />
       <pointLight position={[3, 2, 4]} intensity={28} distance={16} decay={2} color="#ffb37a" />
-      <pointLight position={[-2.5, -1.5, 3]} intensity={10} distance={12} decay={2} color="#ff4d8d" />
+      <pointLight position={[-2.5, -1.5, 3]} intensity={10} distance={12} decay={2} color="#ff7a3d" />
       {/* ShaderGradient-style animated backdrop */}
       <mesh position={[0, 0, -7]} material={built.gradMat}>
         <planeGeometry args={[38, 22]} />
@@ -190,11 +192,14 @@ export default function GateScene() {
           <spriteMaterial map={built.glowTex} transparent opacity={0.45} depthWrite={false} blending={THREE.AdditiveBlending} />
         </sprite>
         <mesh material={built.discMat}>
-          <circleGeometry args={[1.7, 64]} />
+          <sphereGeometry args={[1.7, 64, 48]} />
+        </mesh>
+        <mesh material={built.atmosMat}>
+          <sphereGeometry args={[2.08, 48, 32]} />
         </mesh>
         <mesh ref={ring1Ref}>
           <torusGeometry args={[2.2, 0.018, 8, 140]} />
-          <meshBasicMaterial color="#ff4d8d" transparent opacity={0.65} depthWrite={false} />
+          <meshBasicMaterial color="#ff5a36" transparent opacity={0.65} depthWrite={false} />
         </mesh>
         <mesh ref={ring2Ref}>
           <torusGeometry args={[2.55, 0.013, 8, 140]} />
