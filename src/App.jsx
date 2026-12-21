@@ -6,7 +6,7 @@ import Gate from './components/Gate';
 import Cursor from './components/Cursor';
 import InkField from './components/InkField';
 import ReviewDesk from './review/ReviewDesk';
-import { Header, Hero, Cards, Specimen, Manifesto, HGal, LanguageIndex, Story, WordmarkStrip, Marquee, Credit, Footer } from './components/Sections';
+import { Header, Hero, Cards, Specimen, Manifesto, HGal, LanguageIndex, Story, WordmarkStrip, Marquee, Credit, Footer, ChapterRail } from './components/Sections';
 import useMotion from './hooks/useMotion';
 import { motion, REDUCED, scrollToEl } from './store';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -203,13 +203,14 @@ export default function App() {
         <Specimen />
         <Manifesto />
         <HGal onPick={flyToDemo} />
-        <LanguageIndex onPick={pickLanguage} />
+        <LanguageIndex onPick={pickLanguage} activeLang={lang} />
         <Story />
         <WordmarkStrip />
         <ReviewDesk lang={lang} setLang={setLang} onToast={showToast} demoNonce={demoNonce} />
         <Marquee />
         <Credit />
       </main>
+      <ChapterRail />
       <Footer onTop={toTop} />
 
       <Cursor />

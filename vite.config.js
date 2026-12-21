@@ -14,5 +14,14 @@ export default defineConfig({
     emptyOutDir: true,
     sourcemap: false,
     chunkSizeWarningLimit: 1200,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          three: ['three'],
+          motion: ['gsap', 'lenis'],
+          lottie: ['lottie-web'],
+        },
+      },
+    },
   },
 });

@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import RedquillReview from '../review/engine.js';
 import QuillStage from '../three/QuillScene';
+import { scrollToEl } from '../store';
 
 export const LANGS = [
   'JavaScript', 'TypeScript', 'Python', 'Java', 'C', 'C++', 'Go',
@@ -130,16 +131,41 @@ const MANIFESTO_WORDS = (
   'Redquill reads your code where it lives — in this browser, offline, in the margin — and puts the risk in *red* *ink* before it ever ships.'
 ).split(' ');
 
+const MANIFESTO_BEATS = [
+  ['01', 'Runs in-browser'],
+  ['02', 'Works offline'],
+  ['03', 'Marks the margin'],
+];
+
 export function Manifesto() {
   return (
     <section className="manifesto" aria-label="Redquill statement">
-      <p>
-        {MANIFESTO_WORDS.map((w, i) => (
-          <span key={i} className={'mw' + (w.startsWith('*') ? ' em' : '')}>
-            {w.replace(/\*/g, '')}{' '}
-          </span>
-        ))}
-      </p>
+      <div className="manifesto-inner">
+        <span className="manifesto-kicker">00 · the premise</span>
+        <p>
+          {MANIFESTO_WORDS.map((w, i) => {
+            const clean = w.replace(/\*/g, '');
+            const isEm = w.startsWith('*');
+            const isLastEm = clean === 'ink';
+            return (
+              <span key={i} className={'mw' + (isEm ? ' em' : '')}>
+                {clean}
+                {isLastEm && (
+                  <svg className="mw-underline" viewBox="0 0 180 18" preserveAspectRatio="none" aria-hidden="true">
+                    <path pathLength="1" d="M3 12 C 48 4, 126 15, 177 7" />
+                  </svg>
+                )}{' '}
+              </span>
+            );
+          })}
+        </p>
+        <span className="manifesto-note" aria-hidden="true">← zero bytes leave your machine</span>
+        <div className="manifesto-beats" aria-hidden="true">
+          {MANIFESTO_BEATS.map(([n, label]) => (
+            <span className="mbeat" key={n}><b>{n}</b>{label}</span>
+          ))}
+        </div>
+      </div>
     </section>
   );
 }
@@ -197,15 +223,17 @@ export function Cards() {
 
 const SPEC_LINES = [
   { n: 1, code: 'def login(user, pw):' },
-  { n: 2, code: '  q = "SELECT * FROM u WHERE n=\'" + user', note: 'critical · SQL injection' },
+  { n: 2, code: '  q = "SELECT * FROM u WHERE n=\'" + user', note: 'critical · SQL injection', fix: 'Use parameterized queries (? or %s) instead of string concatenation.' },
   { n: 3, code: '  row = db.execute(q).fetchone()' },
-  { n: 4, code: '  h = md5(pw.encode()).hexdigest()', note: 'high · weak hash' },
+  { n: 4, code: '  h = md5(pw.encode()).hexdigest()', note: 'high · weak hash', fix: 'Replace MD5 with Argon2id or bcrypt for password hashing.' },
   { n: 5, code: '  ok = row and row[2] == h' },
-  { n: 6, code: '  print("login", user, pw)', note: 'medium · logs the password' },
+  { n: 6, code: '  print("login", user, pw)', note: 'medium · logs the password', fix: 'Never log raw credentials; omit pw from diagnostic output.' },
   { n: 7, code: '  return ok' },
 ];
 
 export function Specimen() {
+  const [active, setActive] = useState(2);
+  const current = SPEC_LINES.find((l) => l.n === active && l.note) || SPEC_LINES[1];
   return (
     <section className="spec tone-light">
       <div className="specwrap">
@@ -214,12 +242,20 @@ export function Specimen() {
           <h2>One line. One finding.</h2>
           <p>
             This example flags SQL built from user input, a weak hash, and a password in
-            debug output. Each annotation gives a severity, a reason, and a next step.
+            debug output. Click any marked line to inspect its severity, reason, and next step.
           </p>
+          <div className="spec-callout" role="status">
+            <small>Line {current.n} · {current.note}</small>
+            <p>{current.fix}</p>
+          </div>
         </div>
         <div className="paper" id="specimen" data-lenis-prevent>
           {SPEC_LINES.map((l) => (
-            <div className={'sl' + (l.note ? ' bad' : '')} key={l.n} {...(l.note ? { 'data-n': l.note } : {})}>
+            <div
+              className={'sl' + (l.note ? ' bad' : '') + (l.n === active ? ' is-selected' : '')}
+              key={l.n}
+              {...(l.note ? { 'data-n': l.note, role: 'button', tabIndex: 0, onClick: () => setActive(l.n), onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActive(l.n); } } } : {})}
+            >
               <i>{l.n}</i>
               <code>{l.code}</code>
             </div>
@@ -230,7 +266,7 @@ export function Specimen() {
   );
 }
 
-export function LanguageIndex({ onPick }) {
+export function LanguageIndex({ onPick, activeLang }) {
   return (
     <section className="language-index tone-light" aria-labelledby="index-title">
       <div className="index-inner">
@@ -241,7 +277,13 @@ export function LanguageIndex({ onPick }) {
         </div>
         <div className="language-chips" id="language-chips" role="group" aria-label="Choose a review language">
           {LANGS.map((lang) => (
-            <button key={lang} type="button" className="language-chip" onClick={() => onPick(lang)}>
+            <button
+              key={lang}
+              type="button"
+              className={'language-chip' + (activeLang === lang ? ' is-active' : '')}
+              aria-pressed={activeLang === lang}
+              onClick={() => onPick(lang)}
+            >
               {lang}
             </button>
           ))}
@@ -263,9 +305,36 @@ const FINDINGS = [
   ['os.system', 'Shell from a string', 'high · argv, never a shell'],
 ];
 
+const CHAPTERS = [
+  ['#top', '01', 'Hero'],
+  ['#specimen', '02', 'Specimen'],
+  ['#hgal-sec', '03', 'Gallery'],
+  ['#story', '04', 'Story'],
+  ['#review', '05', 'Desk'],
+];
+
+export function ChapterRail() {
+  return (
+    <nav className="chapter-rail" aria-label="Page chapters">
+      {CHAPTERS.map(([sel, num, label], i) => (
+        <button
+          key={sel}
+          type="button"
+          className={i === 0 ? 'on' : ''}
+          data-act={sel}
+          onClick={() => scrollToEl(document.querySelector(sel), sel === '#top' ? 0 : -40)}
+        >
+          <span>{num}</span>
+          <em>{label}</em>
+        </button>
+      ))}
+    </nav>
+  );
+}
+
 export function HGal({ onPick }) {
   return (
-    <section className="hgal" aria-label="Common findings, sideways">
+    <section className="hgal" id="hgal-sec" aria-label="Common findings, sideways">
       <h2 className="hh">A thousand ways to ship a bug</h2>
       <div className="track" id="track">
         {FINDINGS.map(([g, t, s]) => (
@@ -305,7 +374,15 @@ export function Story() {
           </article>
         </div>
         <div className="story-meter" aria-hidden="true">
-          <span>marks dissolving</span><b id="marks">23</b><em>hot signals</em>
+          <span>marks dissolving</span>
+          <span className="story-marks-wrap">
+            <svg className="story-arc" viewBox="0 0 80 80">
+              <circle className="story-arc-track" cx="40" cy="40" r="34" />
+              <circle className="story-arc-fill" cx="40" cy="40" r="34" pathLength="1" />
+            </svg>
+            <b id="marks">23</b>
+          </span>
+          <em>hot signals</em>
         </div>
         <div className="story-progress" aria-hidden="true">
           <span>follow the turn</span><i className="on" /><i /><i />
@@ -352,11 +429,6 @@ export function Footer({ onTop }) {
           Created by <strong>Akshat Verma</strong>. Source code stays in this browser;
           inspect findings and run your tests before applying changes.
         </p>
-        <div className="motion-stack" aria-label="Motion and scene tools">
-          <span><small>3D scene</small>React Three Fiber</span>
-          <span><small>Scroll choreography</small>GSAP ScrollTrigger</span>
-          <span><small>Smooth scroll</small>Lenis</span>
-        </div>
         <button className="btn ghost sm" id="up" type="button" onClick={onTop}>Back to top ↑</button>
       </div>
     </footer>

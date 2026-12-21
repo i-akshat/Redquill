@@ -126,10 +126,13 @@ export default function useMotion() {
       };
 
       // hero exit choreography: the 3D stage dissolves and scales open,
-      // the wordmark loosens its tracking as you leave it behind
+      // the wordmark loosens its tracking and fans letters at depth
       const hp = { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true };
       gsap.to('.hero-stage', { opacity: 0.06, scale: 1.14, ease: 'none', scrollTrigger: hp });
       gsap.to('.mega-word', { letterSpacing: '0.13em', ease: 'none', scrollTrigger: hp });
+      gsap.utils.toArray('.mega-ch').forEach((ch, idx) => {
+        gsap.to(ch, { y: idx % 2 ? -22 : 18, ease: 'none', scrollTrigger: hp });
+      });
       gsap.to('.mega-sub', { yPercent: -34, ease: 'none', scrollTrigger: hp });
       gsap.to('.hero .lede, .hero-actions', { yPercent: -52, ease: 'none', scrollTrigger: hp });
       gsap.to('.sticker', { yPercent: -70, ease: 'none', scrollTrigger: hp });
@@ -143,12 +146,14 @@ export default function useMotion() {
         ].map((el) => ({ el, depth: parseFloat(el.dataset.depth || '20') }));
         const wordEl = root.querySelector('.mega-word');
         const subEl = root.querySelector('.mega-sub');
+        const discEl = root.querySelector('.mega-disc');
         const onHeroMove = (e) => {
           const r = heroEl.getBoundingClientRect();
           const mx = (e.clientX - r.left) / Math.max(r.width, 1) - 0.5;
           const my = (e.clientY - r.top) / Math.max(r.height, 1) - 0.5;
-          if (wordEl) gsap.to(wordEl, { x: mx * 10, duration: 0.7, ease: 'power2.out', overwrite: 'auto' });
-          if (subEl) gsap.to(subEl, { x: mx * 16, duration: 0.8, ease: 'power2.out', overwrite: 'auto' });
+          if (wordEl) gsap.to(wordEl, { x: mx * 12, duration: 0.75, ease: 'power2.out', overwrite: 'auto' });
+          if (subEl) gsap.to(subEl, { x: mx * 18, duration: 0.85, ease: 'power2.out', overwrite: 'auto' });
+          if (discEl) gsap.to(discEl, { x: mx * 20, y: my * 14, duration: 0.65, ease: 'power2.out', overwrite: 'auto' });
           layers.forEach(({ el, depth }) => {
             gsap.to(el, { x: mx * depth, y: my * depth * 0.6, duration: 0.9, ease: 'power2.out', overwrite: 'auto' });
           });
@@ -207,10 +212,10 @@ export default function useMotion() {
         const trackEl = root.querySelector('#track');
         if (trackEl) {
           gsap.to(trackEl, {
-            x: () => -(trackEl.scrollWidth - window.innerWidth + window.innerWidth * 0.08),
+            x: () => Math.min(0, -(trackEl.scrollWidth - window.innerWidth + window.innerWidth * 0.08)),
             ease: 'none',
             scrollTrigger: {
-              trigger: '.hgal', start: 'top top', end: () => '+=' + trackEl.scrollWidth,
+              trigger: '.hgal', start: 'top top', end: () => '+=' + Math.max(trackEl.scrollWidth, window.innerWidth),
               pin: true, scrub: 1, invalidateOnRefresh: true,
             },
           });
@@ -229,15 +234,16 @@ export default function useMotion() {
         strokeDashoffset: 0, duration: 1.4, delay: 0.5, ease: 'power2.inOut',
         scrollTrigger: { trigger: '.credit-banner', start: 'top 70%' },
       });
-      // velocity skew: the whole page leans into fast scrolls, settles at rest
+      // velocity skew: non-pinned sections lean into fast scrolls without breaking
+      // ScrollTrigger position:fixed pins inside <main>
       {
-        const mainEl = root.querySelector('main');
+        const skewEls = root.querySelectorAll('.hero, .cards, .specwrap, .manifesto p, .index-inner, .wordmark-strip, .credit-banner');
         let sv = 0;
         let skew = 0;
         const onSkew = (e) => { sv = e.velocity || 0; };
         lenis.on('scroll', onSkew);
         const tickSkew = () => {
-          if (!alive || !mainEl) return;
+          if (!alive || !skewEls.length) return;
           const target = Math.max(-2.2, Math.min(2.2, sv * 0.045));
           skew += (target - skew) * 0.09;
           sv *= 0.88;
@@ -246,11 +252,17 @@ export default function useMotion() {
             tickSkew.c = ca;
             document.documentElement.style.setProperty('--ca', ca.toFixed(2));
           }
-          if (Math.abs(skew) > 0.01) mainEl.style.transform = `skewY(${skew.toFixed(3)}deg)`;
-          else if (mainEl.style.transform) mainEl.style.transform = '';
+          const val = Math.abs(skew) > 0.01 ? `skewY(${skew.toFixed(3)}deg)` : '';
+          skewEls.forEach((el) => {
+            if (val) el.style.transform = val;
+            else if (el.style.transform) el.style.transform = '';
+          });
         };
         gsap.ticker.add(tickSkew);
-        removers.push(() => gsap.ticker.remove(tickSkew));
+        removers.push(() => {
+          gsap.ticker.remove(tickSkew);
+          skewEls.forEach((el) => { el.style.transform = ''; });
+        });
       }
       gsap.to('#review .ann path', {
         strokeDashoffset: 0, duration: 1.3, ease: 'power2.inOut',
@@ -258,7 +270,7 @@ export default function useMotion() {
       });
 
       // manifesto: words ink in as you read down the statement,
-      // with a light sweep travelling through the gradient text
+      // with a light sweep, red-pen underline, and margin beats
       gsap.to('.mw', {
         opacity: 1, stagger: 0.08, ease: 'none',
         scrollTrigger: { trigger: '.manifesto', start: 'top 78%', end: 'bottom 42%', scrub: true },
@@ -266,6 +278,18 @@ export default function useMotion() {
       gsap.fromTo('.manifesto p', { backgroundPosition: '115% 0' }, {
         backgroundPosition: '-15% 0', ease: 'none',
         scrollTrigger: { trigger: '.manifesto', start: 'top 85%', end: 'bottom 35%', scrub: true },
+      });
+      gsap.to('.mw-underline path', {
+        strokeDashoffset: 0, ease: 'none',
+        scrollTrigger: { trigger: '.manifesto', start: 'top 52%', end: 'bottom 44%', scrub: true },
+      });
+      gsap.fromTo('.manifesto-note', { opacity: 0, x: -16 }, {
+        opacity: 1, x: 0, ease: 'none',
+        scrollTrigger: { trigger: '.manifesto', start: 'top 62%', end: 'bottom 46%', scrub: true },
+      });
+      gsap.to('.mbeat', {
+        opacity: 1, y: 0, stagger: 0.2, ease: 'none',
+        scrollTrigger: { trigger: '.manifesto', start: 'top 68%', end: 'bottom 40%', scrub: true },
       });
 
       // the giant outline wordmark drifts across the frame before the desk
@@ -289,9 +313,9 @@ export default function useMotion() {
         clipPath: 'inset(0 0 100% 0)', duration: 1.15, ease: 'power4.inOut', clearProps: 'clipPath',
         scrollTrigger: { trigger: '#review', start: 'top 65%' },
       });
-      // gallery glyphs drift against the card rail (depth inside the pin)
+      // gallery glyphs drift subtly against the card rail (depth inside the pin)
       gsap.to('.hcard-g', {
-        x: -70, ease: 'none',
+        x: -14, ease: 'none',
         scrollTrigger: { trigger: '.hgal', start: 'top top', end: 'bottom top', scrub: true },
       });
       // ghost numerals parallax through the story
@@ -300,12 +324,33 @@ export default function useMotion() {
         scrollTrigger: { trigger: '#story', start: 'top bottom', end: 'bottom top', scrub: true },
       });
 
-      // the desk approach: sheets thin out so the workspace owns the frame
+      // the desk approach: sheets thin out so the workspace owns the frame,
+      // then restore smoothly as you leave the desk into Credit/Footer
       const gl = root.querySelector('.glwrap');
       if (gl) {
         gsap.to(gl, { opacity: 0.14, ease: 'none', scrollTrigger: { trigger: '#review', start: 'top 85%', end: 'top 30%', scrub: true } });
+        gsap.fromTo(gl, { opacity: 0.14 }, { opacity: 1, ease: 'none', immediateRender: false, scrollTrigger: { trigger: '#review', start: 'bottom 75%', end: 'bottom 20%', scrub: true } });
       }
       gsap.to(motion, { deskFade: 0.18, ease: 'none', scrollTrigger: { trigger: '#review', start: 'top 90%', end: 'top 25%', scrub: true } });
+      gsap.fromTo(motion, { deskFade: 0.18 }, { deskFade: 1, ease: 'none', immediateRender: false, scrollTrigger: { trigger: '#review', start: 'bottom 75%', end: 'bottom 20%', scrub: true } });
+
+      // keep ScrollTrigger & tonal zones synced when ReviewDesk expands/collapses
+      const reviewEl = root.querySelector('#review');
+      if (reviewEl && typeof ResizeObserver !== 'undefined') {
+        let rRaf = 0;
+        const ro = new ResizeObserver(() => {
+          cancelAnimationFrame(rRaf);
+          rRaf = requestAnimationFrame(() => {
+            measureZones();
+            ScrollTrigger.refresh();
+          });
+        });
+        ro.observe(reviewEl);
+        removers.push(() => {
+          cancelAnimationFrame(rRaf);
+          ro.disconnect();
+        });
+      }
 
       // marquee follows the reader's pace and direction
       const mq = root.querySelector('#mq');
@@ -396,21 +441,43 @@ export default function useMotion() {
             deskEl.removeEventListener('pointerleave', dLeave);
           });
         }
-        root.querySelectorAll('.card').forEach((c) => {
+        root.querySelectorAll('.card, .hcard, .language-chip').forEach((c) => {
           const move = (e) => {
             const r = c.getBoundingClientRect();
             const px = (e.clientX - r.left) / r.width;
             const py = (e.clientY - r.top) / r.height;
-            sv(c, '--ry', `${(px - 0.5) * 10}deg`);
-            sv(c, '--rx', `${(0.5 - py) * 8}deg`);
+            if (c.classList.contains('card')) {
+              sv(c, '--ry', `${(px - 0.5) * 10}deg`);
+              sv(c, '--rx', `${(0.5 - py) * 8}deg`);
+            }
             sv(c, '--gx', `${px * 100}%`);
             sv(c, '--gy', `${py * 100}%`);
           };
-          const leave = () => { sv(c, '--rx', '0deg'); sv(c, '--ry', '0deg'); };
+          const leave = () => {
+            if (c.classList.contains('card')) { sv(c, '--rx', '0deg'); sv(c, '--ry', '0deg'); }
+          };
           c.addEventListener('pointermove', move);
           c.addEventListener('pointerleave', leave);
           removers.push(() => { c.removeEventListener('pointermove', move); c.removeEventListener('pointerleave', leave); });
         });
+
+        // chapter rail active state synced with Lenis scroll
+        const railBtns = [...root.querySelectorAll('.chapter-rail button[data-act]')];
+        if (railBtns.length) {
+          const onRailScroll = (e) => {
+            const mid = (e.scroll ?? window.scrollY) + window.innerHeight * 0.42;
+            let activeIdx = 0;
+            railBtns.forEach((btn, idx) => {
+              const targetEl = root.querySelector(btn.dataset.act);
+              if (!targetEl) return;
+              const sec = targetEl.closest('section') || targetEl;
+              const top = sec.getBoundingClientRect().top + (e.scroll ?? window.scrollY);
+              if (mid >= top) activeIdx = idx;
+            });
+            railBtns.forEach((btn, idx) => btn.classList.toggle('on', idx === activeIdx));
+          };
+          lenis.on('scroll', onRailScroll);
+        }
       }
     });
 

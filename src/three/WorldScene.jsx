@@ -4,7 +4,7 @@ import { PerformanceMonitor, Sparkles, Environment, Grid, useGLTF } from '@react
 import { EffectComposer, Bloom } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import { motion, REDUCED, clamp01 } from '../store';
-import { makeRnd, makeGlowTexture, makeCardTexture, makeNoteTexture, NOTE_TEXT } from './textures';
+import { makeRnd, makeGlowTexture, makeCardTexture, makeNoteTexture, makePlanetReliefTexture, NOTE_TEXT } from './textures';
 
 // Persistent world, rebuilt on Xenolex's systems: a morphing particle globe
 // (globe -> galaxy -> orbit rings) wrapped around the vermilion disc core,
@@ -91,6 +91,7 @@ const NEBULA_INNER = new THREE.Color('#ff3d00');   // vermilion core
 const NEBULA_MID = new THREE.Color('#ff8a3d');     // ember mid
 const NEBULA_OUTER = new THREE.Color('#7a2a1a');   // deep plum-red falloff
 const ORBIT_GOLD = new THREE.Color('#c9a227');     // orbital lattice gold (subordinate)
+const ORBIT_SILVER = new THREE.Color('#d9dce2');   // third-axis hairline silver ring
 const STAR_COLOR = new THREE.Color('#f4f1ea');
 
 export function QualityGuard({ onDegrade }) {
@@ -203,6 +204,7 @@ const NEBULA_FRAG = /* glsl */ `
 uniform float uTime;
 uniform float uScale;
 uniform float uOpacity;
+uniform float uVel;
 uniform vec3 uColorA;
 uniform vec3 uColorB;
 uniform vec3 uColorC;
@@ -223,7 +225,7 @@ float fbm(vec2 p){
   return v;
 }
 void main(){
-  vec2 uv=vUv*uScale;
+  vec2 uv=vUv*uScale + vec2(0.0, uVel * 0.08);
   vec2 q=vec2(fbm(uv+vec2(0.0,0.0)), fbm(uv+vec2(5.2,1.3)));
   vec2 r=vec2(fbm(uv+4.0*q+vec2(1.7,9.2)), fbm(uv+4.0*q+vec2(8.3,2.8)));
   float n=fbm(uv+4.0*r);
@@ -233,6 +235,47 @@ void main(){
   vec3 col=mix(uColorC,uColorB,layer);
   col=mix(col,uColorA,pow(layer,1.6));
   gl_FragColor=vec4(col,alpha);
+}`;
+
+// Fresnel atmosphere rim shell around the central signal disc
+const FRESNEL_VERT = /* glsl */ `
+varying vec3 vWorldNormal;
+varying vec3 vWorldPos;
+void main() {
+  vec4 wp = modelMatrix * vec4(position, 1.0);
+  vWorldPos = wp.xyz;
+  vWorldNormal = normalize(mat3(modelMatrix) * normal);
+  gl_Position = projectionMatrix * viewMatrix * wp;
+}`;
+const FRESNEL_FRAG = /* glsl */ `
+uniform vec3 uColor;
+uniform float uOpacity;
+varying vec3 vWorldNormal;
+varying vec3 vWorldPos;
+void main() {
+  vec3 V = normalize(cameraPosition - vWorldPos);
+  float rim = pow(1.0 - max(dot(normalize(vWorldNormal), V), 0.0), 3.1);
+  gl_FragColor = vec4(uColor * 1.45, rim * uOpacity);
+}`;
+
+// Monumental vertical light beam along the central axis
+const BEAM_VERT = /* glsl */ `
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}`;
+const BEAM_FRAG = /* glsl */ `
+uniform float uTime, uOpacity;
+uniform vec3 uColor;
+varying vec2 vUv;
+void main() {
+  float x = abs(vUv.x - 0.5) * 2.0;
+  float core = exp(-x * x * 14.0);
+  float axial = smoothstep(0.0, 0.25, vUv.y) * smoothstep(1.0, 0.72, vUv.y);
+  float shimmer = 0.88 + 0.12 * sin(uTime * 1.3 + vUv.y * 10.0);
+  float a = core * axial * shimmer * uOpacity;
+  gl_FragColor = vec4(uColor * 1.35, a);
 }`;
 
 function buildWorld(gl, small) {
@@ -246,10 +289,37 @@ function buildWorld(gl, small) {
     uA: { value: A_LIGHT.clone() }, uB: { value: B_LIGHT.clone() },
   };
 
-  // disc core (lit sphere) + halo glow
-  const discMat = new THREE.MeshStandardMaterial({ color: DISC_RED.clone(), roughness: 0.3, metalness: 0.2, envMapIntensity: 1.4, emissive: DISC_RED.clone(), emissiveIntensity: 0.18, transparent: true, opacity: 1 });
+  // disc core (engraved relief sphere) + polar diamond beacons + Fresnel atmosphere rim + halo glow + vertical light beam
+  const reliefTex = makePlanetReliefTexture();
+  const discMat = new THREE.MeshStandardMaterial({
+    color: DISC_RED.clone(), roughness: 0.34, metalness: 0.28, envMapIntensity: 1.5,
+    bumpMap: reliefTex, bumpScale: 0.045, roughnessMap: reliefTex,
+    emissive: DISC_RED.clone(), emissiveIntensity: 0.2, transparent: true, opacity: 1,
+  });
   const disc = new THREE.Mesh(new THREE.SphereGeometry(1.12, 80, 60), discMat);
+  const beaconGeo = new THREE.OctahedronGeometry(0.075, 0);
+  const beaconMat = new THREE.MeshStandardMaterial({ color: '#ff5a2b', emissive: '#ff3d00', emissiveIntensity: 1.5, roughness: 0.2, metalness: 0.6 });
+  const topBeacon = new THREE.Mesh(beaconGeo, beaconMat);
+  topBeacon.position.set(0, 1.36, 0);
+  const botBeacon = new THREE.Mesh(beaconGeo, beaconMat);
+  botBeacon.position.set(0, -1.36, 0);
+  disc.add(topBeacon, botBeacon);
   group.add(disc);
+  const atmoMat = new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: new THREE.Color('#ff6a2b') }, uOpacity: { value: 0.65 } },
+    vertexShader: FRESNEL_VERT, fragmentShader: FRESNEL_FRAG,
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.FrontSide,
+  });
+  const atmo = new THREE.Mesh(new THREE.SphereGeometry(1.24, 64, 48), atmoMat);
+  group.add(atmo);
+  const beamMat = new THREE.ShaderMaterial({
+    uniforms: { uTime: shared.uTime, uOpacity: { value: 0.22 }, uColor: { value: new THREE.Color('#ff4d1a') } },
+    vertexShader: BEAM_VERT, fragmentShader: BEAM_FRAG,
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+  });
+  const beam = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 16), beamMat);
+  beam.position.z = -0.35;
+  group.add(beam);
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({
     map: makeGlowTexture('rgba(255,150,90,.9)', 'rgba(255,90,40,0)'),
     transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending,
@@ -378,18 +448,31 @@ function buildWorld(gl, small) {
   });
   group.add(glyphGroup);
 
-  // metallic instrument ring
+  // metallic instrument ring + orbiting satellite diamond
   const ringMat = new THREE.MeshStandardMaterial({ color: RING_RED.clone(), metalness: 0.95, roughness: 0.2, envMapIntensity: 1.8, emissive: RING_RED.clone(), emissiveIntensity: 0.1, transparent: true, opacity: 0.95 });
   const ring = new THREE.Mesh(new THREE.TorusGeometry(1.95, 0.018, 8, 140), ringMat);
   ring.rotation.x = 1.25;
+  const sat1 = new THREE.Mesh(new THREE.OctahedronGeometry(0.065, 0), beaconMat);
+  sat1.position.set(1.95, 0, 0);
+  ring.add(sat1);
   group.add(ring);
 
-  // gold orbital accent ring (subordinate to the vermilion signal ring)
+  // gold orbital accent ring (subordinate to the vermilion signal ring) + gold satellite
   const goldRingMat = new THREE.MeshStandardMaterial({ color: ORBIT_GOLD.clone(), metalness: 0.9, roughness: 0.25, envMapIntensity: 1.6, emissive: ORBIT_GOLD.clone(), emissiveIntensity: 0.05, transparent: true, opacity: 0.7 });
   const goldRing = new THREE.Mesh(new THREE.TorusGeometry(2.35, 0.012, 6, 120), goldRingMat);
   goldRing.rotation.x = -0.9;
   goldRing.rotation.z = 0.4;
+  const sat2 = new THREE.Mesh(new THREE.SphereGeometry(0.048, 16, 16), goldRingMat);
+  sat2.position.set(-2.35, 0, 0);
+  goldRing.add(sat2);
   group.add(goldRing);
+
+  // silver third-axis hairline ring (completes the 3-axis gyroscope lattice)
+  const silverRingMat = new THREE.MeshStandardMaterial({ color: ORBIT_SILVER.clone(), metalness: 0.95, roughness: 0.18, envMapIntensity: 1.5, transparent: true, opacity: 0.48 });
+  const silverRing = new THREE.Mesh(new THREE.TorusGeometry(2.75, 0.008, 6, 128), silverRingMat);
+  silverRing.rotation.y = 0.75;
+  silverRing.rotation.x = 0.35;
+  group.add(silverRing);
 
   // nebula depth shells behind the stage
   const nebula = buildNebula(shared, small);
@@ -489,7 +572,143 @@ function buildWorld(gl, small) {
   motes.frustumCulled = false;
   group.add(motes);
 
-  return { group, disc, discMat, ring, ringMat, goldRing, cards, hitMeshes, cardGeo, dust, dustMat, glow, globe, globeMat, shared, arcs, arcMat, hotspots, hotMat, glyphGroup, glyphMats, moteMat, nebula, stars };
+  // upper-right logarithmic spiral galaxy (deep cosmic depth layer)
+  const galaxy = buildGalaxy(shared, small);
+  group.add(galaxy.points);
+
+  // satellite planetary cluster (foreground/midground/background depth)
+  const satellites = buildSatellites(rnd);
+  group.add(satellites.group);
+
+  // far-field ShaderGradient / Aurora backdrop plane (scroll, pointer, and act reactive)
+  const backdrop = buildBackdrop(shared);
+  group.add(backdrop.mesh);
+
+  return { group, disc, discMat, atmo, atmoMat, beam, beamMat, ring, ringMat, goldRing, silverRing, silverRingMat, cards, hitMeshes, cardGeo, dust, dustMat, glow, globe, globeMat, shared, arcs, arcMat, hotspots, hotMat, glyphGroup, glyphMats, moteMat, nebula, stars, galaxy, satellites, backdrop };
+}
+
+function buildBackdrop(shared) {
+  const geo = new THREE.PlaneGeometry(58, 36, 1, 1);
+  const mat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: shared.uTime,
+      uScroll: { value: 0 },
+      uVel: shared.uV,
+      uLight: { value: 1 },
+      uHeal: { value: 0 },
+      uMouse: { value: new THREE.Vector2(0, 0) },
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform float uTime, uScroll, uVel, uLight, uHeal;
+      uniform vec2 uMouse;
+      varying vec2 vUv;
+      float h21(vec2 p){p=fract(p*vec2(127.1,311.7));p+=dot(p,p+34.5);return fract(p.x*p.y);}
+      float n2(vec2 p){
+        vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
+        return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+vec2(1.,1.)),f.x),f.y);
+      }
+      void main() {
+        vec2 uv = vUv - 0.5;
+        vec2 m = uMouse * 0.14;
+        float t = uTime * 0.08 + uScroll * 1.4;
+        float w1 = n2(uv * 2.4 + vec2(t, -t * 0.7) + m);
+        float w2 = n2(uv * 4.2 - vec2(t * 0.6, t * 0.9) - m * 1.5);
+        float flow = smoothstep(0.22, 0.86, w1 * 0.62 + w2 * 0.38);
+        float radial = exp(-dot(uv - m * 0.5, uv - m * 0.5) * (2.6 - min(uVel, 1.0) * 0.5));
+        vec3 darkBase = vec3(0.047, 0.047, 0.043);
+        vec3 darkPlum = vec3(0.14, 0.045, 0.04);
+        vec3 darkEmber = mix(vec3(0.45, 0.11, 0.03), vec3(0.09, 0.36, 0.22), uHeal * 0.8);
+        vec3 darkCol = mix(darkBase, darkPlum, flow * 0.7);
+        darkCol = mix(darkCol, darkEmber, flow * radial * 0.42);
+        vec3 lightBase = vec3(0.957, 0.945, 0.918);
+        vec3 lightWarm = vec3(0.92, 0.87, 0.80);
+        vec3 lightCol = mix(lightBase, lightWarm, flow * 0.55 * (1.0 - radial * 0.35));
+        vec3 col = mix(darkCol, lightCol, uLight);
+        float alpha = mix(0.88, 0.38, uLight);
+        gl_FragColor = vec4(col, alpha);
+      }`,
+    transparent: true, depthWrite: false, side: THREE.FrontSide,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.set(0, 0, -14.5);
+  mesh.frustumCulled = false;
+  return { mesh, geo, mat };
+}
+
+function buildGalaxy(shared, small) {
+  const N = small ? 900 : 2200;
+  const pos = new Float32Array(N * 3);
+  const col = new Float32Array(N * 3);
+  const rnd = makeRnd(503);
+  const cCore = new THREE.Color('#ff8a3d');
+  const cArm = new THREE.Color('#ff3d00');
+  const cOut = new THREE.Color('#8f3d28');
+  const tmp = new THREE.Color();
+  for (let i = 0; i < N; i++) {
+    const r = Math.pow(rnd(), 1.35) * 3.1;
+    const arm = (i % 3) * ((Math.PI * 2) / 3);
+    const spin = r * 1.65;
+    const scatter = (rnd() - 0.5) * (0.28 + r * 0.16);
+    const a = arm + spin + scatter;
+    pos[i * 3] = Math.cos(a) * r;
+    pos[i * 3 + 1] = (rnd() - 0.5) * (0.22 * (1 - r / 3.4));
+    pos[i * 3 + 2] = Math.sin(a) * r;
+    const k = Math.min(1, r / 2.8);
+    tmp.copy(cCore).lerp(cArm, Math.min(1, k * 1.4)).lerp(cOut, Math.max(0, k - 0.45));
+    col[i * 3] = tmp.r;
+    col[i * 3 + 1] = tmp.g;
+    col[i * 3 + 2] = tmp.b;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const mat = new THREE.PointsMaterial({
+    size: 0.055, vertexColors: true, transparent: true, opacity: 0.62,
+    depthWrite: false, blending: THREE.AdditiveBlending,
+    map: makeGlowTexture('rgba(255,220,180,1)', 'rgba(255,90,40,0)'),
+  });
+  const points = new THREE.Points(geo, mat);
+  points.position.set(4.5, 2.4, -5.6);
+  points.rotation.set(0.75, -0.3, -0.45);
+  return { points, geo, mat };
+}
+
+function buildSatellites(rnd) {
+  const group = new THREE.Group();
+  const specs = [
+    { pos: [-4.6, 2.1, -3.2], r: 0.28, color: '#2b2623', metal: 0.65, rough: 0.45, ring: true, speed: 0.14 },
+    { pos: [4.2, -1.9, -2.0], r: 0.36, color: '#8f2410', metal: 0.35, rough: 0.5, ring: false, speed: -0.11 },
+    { pos: [-3.5, -2.2, -4.4], r: 0.21, color: '#c9a227', metal: 0.85, rough: 0.28, ring: false, speed: 0.19 },
+    { pos: [2.4, 3.0, -6.2], r: 0.44, color: '#1b1918', metal: 0.5, rough: 0.65, ring: true, speed: 0.08 },
+    { pos: [-5.3, 0.3, -6.8], r: 0.32, color: '#d6cfc4', metal: 0.25, rough: 0.7, ring: false, speed: -0.09 },
+  ];
+  const items = specs.map((sp) => {
+    const holder = new THREE.Group();
+    holder.position.set(...sp.pos);
+    const mesh = new THREE.Mesh(
+      new THREE.SphereGeometry(sp.r, 32, 24),
+      new THREE.MeshStandardMaterial({ color: sp.color, metalness: sp.metal, roughness: sp.rough, envMapIntensity: 1.3 })
+    );
+    holder.add(mesh);
+    if (sp.ring) {
+      const rMesh = new THREE.Mesh(
+        new THREE.TorusGeometry(sp.r * 1.65, 0.008, 6, 48),
+        new THREE.MeshStandardMaterial({ color: '#c9a227', metalness: 0.9, roughness: 0.25, transparent: true, opacity: 0.6 })
+      );
+      rMesh.rotation.x = 1.15;
+      rMesh.rotation.y = (rnd() - 0.5) * 0.6;
+      holder.add(rMesh);
+    }
+    group.add(holder);
+    return { holder, mesh, basePos: new THREE.Vector3(...sp.pos), phase: rnd() * Math.PI * 2, speed: sp.speed };
+  });
+  return { group, items };
 }
 
 function buildBurstPoints() {
@@ -561,6 +780,7 @@ function buildNebula(shared, small) {
         uTime: shared.uTime,
         uScale: { value: 1.6 + i * 0.5 },
         uOpacity: { value: 0.14 + i * 0.06 },
+        uVel: shared.uV,
         uColorA: { value: NEBULA_INNER.clone() },
         uColorB: { value: NEBULA_MID.clone() },
         uColorC: { value: NEBULA_OUTER.clone() },
@@ -582,25 +802,30 @@ function buildNebula(shared, small) {
 }
 
 function buildStars(shared, small) {
-  const N = small ? 120 : 260;
+  const N = small ? 120 : 280;
   const geo = new THREE.BufferGeometry();
   const pos = new Float32Array(N * 3);
   const size = new Float32Array(N);
+  const phase = new Float32Array(N);
   const rnd = makeRnd(77);
   for (let i = 0; i < N; i++) {
     pos[i * 3] = (rnd() - 0.5) * 24;
     pos[i * 3 + 1] = (rnd() - 0.5) * 14;
     pos[i * 3 + 2] = -rnd() * 20 - 2;
-    size[i] = 0.03 + rnd() * 0.09;
+    size[i] = 0.03 + rnd() * 0.095;
+    phase[i] = rnd() * Math.PI * 2;
   }
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
+  geo.setAttribute('aPhase', new THREE.BufferAttribute(phase, 1));
   const mat = new THREE.ShaderMaterial({
     uniforms: { uTime: { value: 0 }, uPR: shared.uPR },
     vertexShader: /* glsl */ `
       attribute float aSize;
+      attribute float aPhase;
       uniform float uTime, uPR;
       varying float vA;
+      varying float vP;
       void main(){
         vec3 p=position;
         p.z=mod(p.z+uTime*(0.03+aSize*60.0), 22.0)-2.0;
@@ -608,16 +833,19 @@ function buildStars(shared, small) {
         gl_Position=projectionMatrix*mv;
         gl_PointSize=aSize*uPR*(9.0/-mv.z);
         vA=0.45+aSize*1.6;
+        vP=aPhase;
       }`,
     fragmentShader: /* glsl */ `
       uniform float uTime;
       varying float vA;
+      varying float vP;
       void main(){
         float d=length(gl_PointCoord-0.5);
         if(d>0.5) discard;
-        float tw=0.55+0.45*sin(uTime*2.0);
+        float tw=0.52+0.48*sin(uTime*1.8+vP*6.2831);
         float a=smoothstep(0.5,0.0,d)*vA*tw;
-        gl_FragColor=vec4(vec3(1.0,0.92,0.78)*1.2,a);
+        vec3 starCol=mix(vec3(1.0,0.88,0.74),vec3(0.86,0.92,1.0),fract(vP));
+        gl_FragColor=vec4(starCol*1.25,a);
       }`,
     transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
   });
@@ -628,17 +856,20 @@ function buildStars(shared, small) {
 
 const _bg = new THREE.Color('#f4f1ea');
 const _pos = new THREE.Vector3();
+const _camGoal = new THREE.Vector3();
 const _look = new THREE.Vector3();
 const _lookCur = new THREE.Vector3(0, 0.3, 0);
 const _tmpC = new THREE.Color();
 const _tmpC2 = new THREE.Color();
-  const _ray = new THREE.Raycaster();
-  const _ndc = new THREE.Vector2();
+const _ray = new THREE.Raycaster();
+const _ndc = new THREE.Vector2();
+
+export default function WorldScene({ effects = false, onCardHover = null, onCardClick = null }) {
   const keyLightRef = useRef(null);
   const rimLightRef = useRef(null);
   const fillLightRef = useRef(null);
-
-export default function WorldScene({ effects = false, onCardHover = null, onCardClick = null }) {
+  const gridGroupRef = useRef(null);
+  const quillGroupRef = useRef(null);
   const gl = useThree((s) => s.gl);
   const camera = useThree((s) => s.camera);
   const scene = useThree((s) => s.scene);
@@ -648,7 +879,7 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
   const burst = useMemo(() => buildBurstPoints(), []);
   const st = useRef({
     lastY: typeof window !== 'undefined' ? window.scrollY : 0,
-    vel: 0, mx: 0, my: 0, frames: 0, acc: 0, degraded: false, spin: 0, roll: 0,
+    vel: 0, mx: 0, my: 0, mxCur: 0, myCur: 0, clientX: -999, clientY: -999, frames: 0, acc: 0, degraded: false, spin: 0, roll: 0,
     burstStart: -10, burstSeqSeen: 0, hoverWord: null, frameN: 0,
     lightCur: 1, lightZones: [],
   });
@@ -658,6 +889,8 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
   useEffect(() => {
     const s = st.current;
     const onMove = (e) => {
+      s.clientX = e.clientX;
+      s.clientY = e.clientY;
       s.mx = e.clientX / window.innerWidth - 0.5;
       s.my = e.clientY / window.innerHeight - 0.5;
     };
@@ -705,11 +938,11 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
       burst.geo.dispose();
       burst.mat.dispose();
       world.nebula.shells.forEach((sh) => {
-        sh.geometry.dispose();
-        sh.material.dispose();
+        sh.geometry?.dispose();
+        sh.material?.dispose();
       });
-      world.stars.geo.dispose();
-      world.stars.mat.dispose();
+      world.stars.points?.geometry?.dispose();
+      world.stars.mat?.dispose();
     };
   }, [world, burst]);
 
@@ -778,31 +1011,43 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
       burst.mat.uniforms.uAlpha.value = 0;
     }
 
-    // hover raycast against arc cards (throttled)
+    // hover raycast against arc cards (throttled, suppressed over DOM UI/desk)
     s.frameN++;
     if (!REDUCED && propsRef.current.onCardHover && s.frameN % 4 === 0) {
-      _ndc.set(s.mx * 2, -s.my * 2);
-      _ray.setFromCamera(_ndc, camera);
-      const hits = _ray.intersectObjects(w.hitMeshes, false);
-      const word = hits.length ? (hits[0].object.userData.word || null) : null;
+      let word = null;
+      const canHit = motion.deskFade >= 0.5 && env >= 0.35 && s.clientX >= 0 && s.clientY >= 0;
+      if (canHit) {
+        const hitEl = document.elementFromPoint(s.clientX, s.clientY);
+        const blocked = hitEl && hitEl.closest && hitEl.closest('a,button,textarea,input,select,.desk,.card,.paper,.hcard,.language-chip,.credit-banner,header,footer,#rq-gate');
+        if (!blocked) {
+          _ndc.set(s.mx * 2, -s.my * 2);
+          _ray.setFromCamera(_ndc, camera);
+          const hits = _ray.intersectObjects(w.hitMeshes, false);
+          word = hits.length ? (hits[0].object.userData.word || null) : null;
+        }
+      }
       if (word !== s.hoverWord) {
         s.hoverWord = word;
         propsRef.current.onCardHover(word);
       }
     }
 
-    // camera on spline + handheld life
+    // camera on spline + silk Steadicam damping + handheld life
+    const pLerp = 1 - Math.exp(-6.5 * dt);
+    s.mxCur += (s.mx - s.mxCur) * pLerp;
+    s.myCur += (s.my - s.myCur) * pLerp;
     splineVec(p, CAM_POS, _pos);
     splineVec(p, CAM_LOOK, _look);
     const introPull = (1 - clamp01(hi)) * 2.6;
     const hx = REDUCED ? 0 : Math.sin(t * 1.7) * 0.016 + Math.sin(t * 2.9) * 0.008;
     const hy = REDUCED ? 0 : Math.cos(t * 1.3) * 0.013 + Math.sin(t * 3.7) * 0.006;
-    camera.position.set(
-      _pos.x + s.mx * 0.5 + hx,
-      _pos.y - s.my * 0.35 + hy,
+    _camGoal.set(
+      _pos.x + s.mxCur * 0.55 + hx,
+      _pos.y - s.myCur * 0.38 + hy,
       _pos.z + introPull + (small ? 1.4 : 0)
     );
-    _lookCur.lerp(_look, 1 - Math.exp(-4 * dt));
+    camera.position.lerp(_camGoal, 1 - Math.exp(-5.5 * dt));
+    _lookCur.lerp(_look, 1 - Math.exp(-4.5 * dt));
     camera.lookAt(_lookCur);
     const rollT = THREE.MathUtils.clamp(s.vel * 0.0012, -0.045, 0.045);
     s.roll += (rollT - s.roll) * 0.07;
@@ -819,42 +1064,84 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
     const ease = backOut(clamp01(hi));
     const gScale = Math.max(ease, 0.0001) * (small ? 0.5 : 0.82);
     w.group.scale.set(gScale, gScale, gScale);
-    w.group.position.set(s.mx * 0.35, 0.35 - s.my * 0.25 + Math.sin(t * 0.4) * 0.06, 0);
+    w.group.position.set(s.mxCur * 0.35, 0.35 - s.myCur * 0.25 + Math.sin(t * 0.4) * 0.06, 0);
     // two full turns across the page (Xenolex sc.rot energy) + spin inertia
-    w.group.rotation.y = p * Math.PI * 4 + s.mx * 0.22 + s.spin * 0.55;
+    w.group.rotation.y = p * Math.PI * 4 + s.mxCur * 0.22 + s.spin * 0.55;
 
     const pulse = 1 + Math.sin(t * 1.25) * 0.035;
     w.disc.scale.set(pulse, pulse, pulse);
+    w.atmo.scale.set(pulse, pulse, pulse);
     _tmpC.lerpColors(DISC_RED, DISC_GREEN, heal);
-    _tmpC.lerp(new THREE.Color('#7a3b26'), lightK * 0.9);
+    _tmpC.lerp(new THREE.Color('#d93814'), lightK * 0.45);
     w.discMat.color.copy(_tmpC);
-    w.discMat.opacity = env;
+    w.discMat.emissiveIntensity = 0.18 * (1 - lightK * 0.5);
+    w.discMat.opacity = env * (1 - lightK * 0.18);
+    w.atmoMat.uniforms.uColor.value.lerpColors(new THREE.Color('#ff6a2b'), DISC_GREEN, heal);
+    w.atmoMat.uniforms.uOpacity.value = 0.65 * env * (1 - lightK * 0.72);
+    w.beamMat.uniforms.uColor.value.lerpColors(new THREE.Color('#ff4d1a'), DISC_GREEN, heal);
+    w.beamMat.uniforms.uOpacity.value = 0.22 * env * (1 - lightK * 0.92);
     w.glow.material.opacity = 0.18 * env * (1 - lightK * 0.7);
     w.ring.rotation.z = t * 0.16 + s.spin;
     // gold orbital ring: counter-rotates, slower, subordinate to the signal ring
     w.goldRing.rotation.z = -t * 0.11 + s.spin * 0.5;
     w.goldRing.rotation.x = -0.9 + Math.sin(t * 0.22) * 0.06;
     w.goldRing.rotation.y = Math.cos(t * 0.17) * 0.08;
-    // nebula shells drift slowly at depth
-    w.nebula.shells.forEach((sh) => {
+    // silver third-axis ring: slow architectural drift
+    w.silverRing.rotation.z = t * 0.07 - s.spin * 0.25;
+    w.silverRing.rotation.y = 0.75 + Math.sin(t * 0.15) * 0.08;
+    w.silverRingMat.opacity = 0.48 * env * (1 - lightK * 0.35);
+    // nebula shells drift slowly at depth with pointer parallax and tint emerald when healed
+    w.nebula.shells.forEach((sh, idx) => {
       sh.rotation.z += sh.userData.spin;
       sh.rotation.x = sh.userData.tilt + Math.sin(t * 0.12 + sh.position.y) * 0.04;
+      sh.position.x = s.mxCur * (0.45 + idx * 0.25);
+      sh.material.uniforms.uColorA.value.lerpColors(NEBULA_INNER, DISC_GREEN, heal * 0.75);
+      sh.material.uniforms.uColorB.value.lerpColors(NEBULA_MID, A_GREEN, heal * 0.65);
     });
-    // starfield time
+    // far-field ShaderGradient backdrop
+    w.backdrop.mat.uniforms.uScroll.value = p;
+    w.backdrop.mat.uniforms.uLight.value = lightK;
+    w.backdrop.mat.uniforms.uHeal.value = heal;
+    w.backdrop.mat.uniforms.uMouse.value.set(s.mxCur, s.myCur);
+    // starfield time + spiral galaxy + satellite planets + quill flight
     w.stars.mat.uniforms.uTime.value = t;
+    w.galaxy.points.rotation.y = t * 0.045;
+    w.galaxy.mat.opacity = 0.62 * env * (1 - lightK * 0.65);
+    for (const sat of w.satellites.items) {
+      sat.mesh.rotation.y = t * sat.speed;
+      sat.holder.position.y = sat.basePos.y + Math.sin(t * 0.55 + sat.phase) * 0.14;
+      sat.holder.position.x = sat.basePos.x + s.mxCur * 0.22;
+    }
+    if (quillGroupRef.current && !REDUCED) {
+      const q = quillGroupRef.current;
+      q.position.x = 1.55 + Math.sin(t * 0.55 + p * 6.0) * 0.32 - s.mxCur * 0.28;
+      q.position.y = -0.55 + Math.cos(t * 0.7 + p * 4.0) * 0.22 + s.myCur * 0.18;
+      q.position.z = 1.1 + Math.sin(t * 0.4) * 0.18;
+      q.rotation.z = -0.7 + Math.sin(t * 0.65) * 0.14;
+      q.rotation.y = 0.3 + Math.cos(t * 0.45) * 0.16;
+    }
     _tmpC.lerpColors(RING_RED, RING_GREEN, heal);
-    _tmpC.lerp(new THREE.Color('#262019'), lightK * 0.85);
+    _tmpC.lerp(new THREE.Color('#4a281e'), lightK * 0.55);
     w.ringMat.color.copy(_tmpC);
     w.ringMat.opacity = 0.9 * env;
 
+    if (gridGroupRef.current) {
+      gridGroupRef.current.visible = lightK < 0.72;
+      gridGroupRef.current.position.y = -2.4 - lightK * 3.0;
+    }
+
+    const cardLightFade = 1 - lightK * 0.65;
     for (const c of w.cards) {
-      c.holder.position.y = c.baseY + Math.sin(t * 0.9 + c.phase) * 0.09;
+      const hovered = s.hoverWord && c.word === s.hoverWord;
+      const targetScale = hovered ? 1.12 : 1.0;
+      c.holder.scale.lerp(c.holder.scale.clone().setScalar(targetScale), 1 - Math.exp(-8 * dt));
+      c.holder.position.y = c.baseY + Math.sin(t * 0.9 + c.phase) * 0.09 + (hovered ? 0.14 : 0);
       c.holder.rotation.y = c.baseRotY + Math.sin(t * 0.6 + c.phase) * 0.05;
       c.holder.rotation.z = Math.sin(t * 0.5 + c.phase * 1.7) * 0.03;
       let k = clamp01((heal - c.idx * 0.07) / 0.58);
       k = k * k * (3 - 2 * k);
-      c.redMat.opacity = (1 - k) * env;
-      c.greenMat.opacity = k * env;
+      c.redMat.opacity = (1 - k) * env * cardLightFade;
+      c.greenMat.opacity = k * env * cardLightFade;
     }
 
     // glyph depth layer: slow counter-orbit, tint adapts to act light
@@ -890,30 +1177,31 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
         <pointLight ref={fillLightRef} position={[-3, 2, -4]} intensity={14} distance={16} decay={2} color="#34c47c" />
       </Suspense>
       <primitive object={world.group} />
-      <group position={[1.55, -0.55, 1.1]} rotation={[0.15, 0.3, -0.7]}>
+      <group ref={quillGroupRef} position={[1.55, -0.55, 1.1]} rotation={[0.15, 0.3, -0.7]}>
         <Suspense fallback={null}>
           <GltfQuill />
         </Suspense>
       </group>
       <primitive object={burst.points} position={[0, 0.9, 3.4]} scale={1.35} />
-      <Grid
-        position={[0, -2.4, 0]}
-        args={[10, 10]}
-        cellSize={0.55}
-        cellThickness={0.6}
-        cellColor="#232120"
-        sectionSize={2.75}
-        sectionThickness={1}
-        sectionColor="#38332e"
-        fadeDistance={26}
-        fadeStrength={2.2}
-        followCamera={false}
-        infiniteGrid
-      />
+      <group ref={gridGroupRef} position={[0, -2.4, 0]}>
+        <Grid
+          args={[10, 10]}
+          cellSize={0.55}
+          cellThickness={0.6}
+          cellColor="#232120"
+          sectionSize={2.75}
+          sectionThickness={1}
+          sectionColor="#38332e"
+          fadeDistance={18}
+          fadeStrength={3.0}
+          followCamera={false}
+          infiniteGrid
+        />
+      </group>
       <Sparkles count={70} scale={[11, 7, 4]} position={[0, 0, -1.5]} size={3} speed={REDUCED ? 0 : 0.3} color="#ffa03d" opacity={0.5} />
       {effects && !REDUCED && (
         <EffectComposer multisampling={4}>
-          <Bloom intensity={0.3} luminanceThreshold={0.6} luminanceSmoothing={0.35} mipmapBlur radius={0.7} />
+          <Bloom intensity={0.38} luminanceThreshold={0.58} luminanceSmoothing={0.35} mipmapBlur radius={0.75} />
         </EffectComposer>
       )}
     </>

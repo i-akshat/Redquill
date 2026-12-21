@@ -129,3 +129,48 @@ export function makeCardTexture(word, ok, aniso, rnd) {
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
+
+// Engraved meridian + plated relief map for the central signal planet so it
+// catches HDRI specular highlights instead of reading as a smooth sphere.
+export function makePlanetReliefTexture() {
+  const W = 512;
+  const H = 256;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const x = c.getContext('2d');
+  x.fillStyle = '#808080';
+  x.fillRect(0, 0, W, H);
+  // latitude & longitude instrument grooves
+  x.strokeStyle = 'rgba(28,28,28,0.65)';
+  x.lineWidth = 1.5;
+  for (let i = 1; i < 12; i++) {
+    const y = (i / 12) * H;
+    x.beginPath();
+    x.moveTo(0, y);
+    x.lineTo(W, y);
+    x.stroke();
+  }
+  for (let j = 0; j < 24; j++) {
+    const lx = (j / 24) * W;
+    x.beginPath();
+    x.moveTo(lx, 0);
+    x.lineTo(lx, H);
+    x.stroke();
+  }
+  // plated micro-relief cells
+  const rnd = makeRnd(409);
+  for (let k = 0; k < 420; k++) {
+    const px = rnd() * W;
+    const py = rnd() * H;
+    const rw = 8 + rnd() * 28;
+    const rh = 4 + rnd() * 14;
+    const v = Math.round(105 + rnd() * 95);
+    x.fillStyle = `rgba(${v},${v},${v},0.35)`;
+    x.fillRect(px, py, rw, rh);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = THREE.RepeatWrapping;
+  t.wrapT = THREE.ClampToEdgeWrapping;
+  return t;
+}

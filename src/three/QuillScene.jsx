@@ -198,9 +198,8 @@ function QuillSet() {
       nebShells.forEach((s) => { s.geo.dispose(); s.mat.dispose(); });
       stars.geo.dispose(); stars.mat.dispose();
       goldRing.mesh.geometry.dispose(); goldRing.mat.dispose();
-      gl?.dispose();
     };
-  }, [nebShells, stars, goldRing, gl]);
+  }, [nebShells, stars, goldRing]);
 
   useFrame((state, rawDt) => {
     const t = state.clock.elapsedTime;
@@ -233,8 +232,6 @@ function QuillSet() {
 
   const inner = (
     <group ref={groupRef}>
-      {/* nebula depth shells behind the stage */}
-      {nebShells.map((s, i) => <primitive key={i} object={s.mesh} />)}
       {/* starfield at depth */}
       <primitive object={stars.points} />
       {/* the accent disc + halo ring (DigitalPanda dot, made 3D) */}
@@ -285,12 +282,7 @@ function QuillSet() {
       <pointLight position={[2.5, 1.5, 3.5]} intensity={26} distance={14} decay={2} color="#ff7a3d" />
       <pointLight position={[-2, -1, 3]} intensity={10} distance={12} decay={2} color="#ffa03d" />
       {REDUCED ? inner : <Float speed={1.4} rotationIntensity={0.3} floatIntensity={0.65}>{inner}</Float>}
-      <Sparkles count={70} scale={[5, 5, 2]} size={3} speed={REDUCED ? 0 : 0.4} color="#ffa03d" opacity={0.8} />
-      {!REDUCED && (
-        <EffectComposer multisampling={4}>
-          <Bloom intensity={0.2} luminanceThreshold={0.6} luminanceSmoothing={0.35} mipmapBlur radius={0.7} />
-        </EffectComposer>
-      )}
+      <Sparkles count={48} scale={[5, 5, 2]} size={3} speed={REDUCED ? 0 : 0.4} color="#ffa03d" opacity={0.8} />
     </>
   );
 }
@@ -305,7 +297,7 @@ export default function QuillStage() {
     if (!el) return undefined;
     const io = new IntersectionObserver(
       (entries) => setLive(entries[0].isIntersecting),
-      { threshold: 0.05 }
+      { rootMargin: '400px 0px', threshold: 0.01 }
     );
     io.observe(el);
     return () => io.disconnect();
