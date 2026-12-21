@@ -68,6 +68,16 @@ const CAM_LOOK = [
   [0.45, [0, 0.35, 0]], [0.6, [0, 0.3, 0]], [0.75, [-1, 0.1, 0]], [1, [-1.4, 0.2, 0]],
 ];
 const DISC_OP = [[0, 1], [0.1, 0.45], [0.3, 0.2], [0.42, 0.95], [0.62, 1], [0.72, 0.08], [1, 0.04]];
+// tonal acts: warm paper light up top, deep black from the specimen onward
+const LIGHT_K = [[0, 1], [0.16, 1], [0.24, 0], [1, 0]];
+const BG_LIGHT = new THREE.Color('#f3eee5');
+const BG_DARK = new THREE.Color('#080708');
+const RING_LIGHT = new THREE.Color('#2a2019');
+const RING2_LIGHT = new THREE.Color('#3a2417');
+const WIRE_LIGHT = new THREE.Color('#8a2a1a');
+const WIRE_DARK = new THREE.Color('#ff8a70');
+const DUST_DARK = new THREE.Color('#ffa03d');
+const DUST_LIGHT = new THREE.Color('#9a5a28');
 // the orb migrates across the stage by act: hero right-third (type owns the
 // clean center), story close-up center, desk exit left
 const ORB_X = [[0, 2.0], [0.12, 2.3], [0.3, 2.5], [0.45, 0.7], [0.6, 0], [0.75, -1.3], [1, -1.7]];
@@ -87,7 +97,7 @@ function buildWorld(gl) {
   const aniso = Math.min(4, gl.capabilities.getMaxAnisotropy());
   const rnd = makeRnd(99);
   const group = new THREE.Group();
-  const shared = { uTime: { value: 0 }, uHeal: { value: 0 }, uOpacity: { value: 1 } };
+  const shared = { uTime: { value: 0 }, uHeal: { value: 0 }, uOpacity: { value: 1 }, uLight: { value: 1 } };
 
   const discMat = makeDiscMaterial(shared);
   const disc = new THREE.Mesh(new THREE.CircleGeometry(1.5, 64), discMat);
@@ -180,9 +190,15 @@ const _pos = new THREE.Vector3();
 const _look = new THREE.Vector3();
 const _lookCur = new THREE.Vector3(0, 0.5, 0);
 
+const _bg = new THREE.Color('#f3eee5');
+const _ringTmp = new THREE.Color();
+const _ringTmp2 = new THREE.Color();
+
 export default function WorldScene({ effects = false }) {
   const gl = useThree((s) => s.gl);
   const camera = useThree((s) => s.camera);
+  const scene = useThree((s) => s.scene);
+  useEffect(() => { scene.background = _bg; }, [scene]);
   const world = useMemo(() => buildWorld(gl), [gl]);
   const st = useRef({
     lastY: typeof window !== 'undefined' ? window.scrollY : 0,
@@ -274,9 +290,12 @@ export default function WorldScene({ effects = false }) {
     w.group.rotation.y = Math.sin(p * Math.PI * 2) * 0.14 + s.mx * 0.3;
 
     const env = REDUCED ? 0.35 : track(p, DISC_OP) * (0.35 + 0.65 * clamp01(hi));
+    const lightK = REDUCED ? 1 : track(p, LIGHT_K);
     w.shared.uTime.value = t;
     w.shared.uHeal.value = heal;
     w.shared.uOpacity.value = env;
+    w.shared.uLight.value = lightK;
+    _bg.lerpColors(BG_DARK, BG_LIGHT, lightK);
 
     const pulse = 1 + Math.sin(t * 1.25) * 0.04;
     w.disc.scale.set(pulse, pulse, 1);
@@ -284,17 +303,22 @@ export default function WorldScene({ effects = false }) {
     w.wire.rotation.y = -t * 0.07 - s.spin * 0.4;
     w.wire.rotation.x = t * 0.045;
     w.wireMat.opacity = 0.07 * env;
+    w.wireMat.color.lerpColors(WIRE_DARK, WIRE_LIGHT, lightK);
     w.shadowMat.opacity = 0.5 * env * (1 - Math.sin(t * 1.25) * 0.08);
     const shadowS = 1 + Math.sin(t * 1.25) * 0.03;
     w.shadow.scale.set(shadowS, shadowS, 1);
 
     w.ring1.rotation.z = t * 0.18 + s.spin;
     w.ring1.rotation.x = 1.15 + Math.sin(t * 0.3) * 0.08;
-    w.ring1Mat.color.lerpColors(RING_RED, RING_GREEN, heal);
+    _ringTmp.lerpColors(RING_RED, RING_GREEN, heal);
+    _ringTmp2.copy(RING_LIGHT).lerp(_ringTmp, 1 - lightK);
+    w.ring1Mat.color.copy(_ringTmp2);
     w.ring1Mat.opacity = 0.85 * env;
     w.ring2.rotation.z = -t * 0.12 - s.spin * 0.6;
     w.ring2.rotation.y = 0.5 + Math.cos(t * 0.24) * 0.1;
-    w.ring2Mat.color.lerpColors(RING2_RED, RING2_GREEN, heal);
+    _ringTmp.lerpColors(RING2_RED, RING2_GREEN, heal);
+    _ringTmp2.copy(RING2_LIGHT).lerp(_ringTmp, 1 - lightK);
+    w.ring2Mat.color.copy(_ringTmp2);
     w.ring2Mat.opacity = 0.65 * env;
 
     w.ribbon.rotation.z = t * 0.1 + s.spin * 0.5;
@@ -302,6 +326,7 @@ export default function WorldScene({ effects = false }) {
     w.ribbonMat.opacity = 0.9 * env;
     w.dust.rotation.z = t * 0.05 + s.spin * 0.3;
     w.dustMat.opacity = 0.34 * Math.max(env, 0.25);
+    w.dustMat.color.lerpColors(DUST_DARK, DUST_LIGHT, lightK);
 
     for (const pv of w.pivots) {
       pv.pivot.rotation.y = t * pv.speed * (0.35 + 0.65 * clamp01(hi)) + pv.phase;
@@ -312,7 +337,6 @@ export default function WorldScene({ effects = false }) {
 
   return (
     <>
-      <color attach="background" args={['#070507']} />
       {/* Poly Haven art_studio HDRI (CC0, self-hosted) for metallic reflections */}
       <Suspense fallback={null}>
         <Environment files={HDRI_URL} resolution={64} frames={1} />

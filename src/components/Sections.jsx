@@ -83,7 +83,7 @@ export function SpinBadge({ text, className = '' }) {
 
 export function Hero() {
   return (
-    <section className="hero">
+    <section className="hero tone-light">
       <span className="hero-kicker">Local code review</span>
       <h1 tabIndex={-1} id="hero-title" aria-label="Redquill — every line, annotated">
         <span className="mega-word-wrap" aria-hidden="true">
@@ -176,7 +176,7 @@ const CARDS = [
 
 export function Cards() {
   return (
-    <section aria-label="What Redquill does">
+    <section aria-label="What Redquill does" className="tone-light">
       <div className="cards">
         {CARDS.map((c) => (
           <article className="card" key={c.n}>

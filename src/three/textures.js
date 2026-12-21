@@ -68,6 +68,7 @@ export const DISC_FRAG = /* glsl */ `
 uniform float uTime;
 uniform float uHeal;
 uniform float uOpacity;
+uniform float uLight;
 varying vec2 vUv;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -102,6 +103,11 @@ void main() {
   // molten edge light that shifts hue with the heal
   float rim = smoothstep(0.62, 1.0, r) * (1.0 - smoothstep(0.97, 1.0, r));
   col += mix(vec3(1.0, 0.42, 0.12), vec3(0.30, 0.85, 0.52), uHeal) * rim * 0.5;
+  // light-act state: charcoal disc, ember veins glowing through the cracks
+  vec3 lightCol = mix(vec3(0.16, 0.12, 0.13), vec3(0.05, 0.04, 0.05), n);
+  lightCol += vec3(1.0, 0.30, 0.10) * cracks * 0.9;
+  lightCol += vec3(0.85, 0.25, 0.08) * rim * 0.7;
+  col = mix(col, lightCol, uLight);
   float alpha = (1.0 - smoothstep(0.965, 1.0, r)) * uOpacity;
   gl_FragColor = vec4(col, alpha);
 }`;
@@ -112,6 +118,7 @@ export function makeDiscMaterial(shared) {
       uTime: shared.uTime,
       uHeal: shared.uHeal,
       uOpacity: shared.uOpacity,
+      uLight: shared.uLight || { value: 0 },
     },
     vertexShader: DISC_VERT,
     fragmentShader: DISC_FRAG,

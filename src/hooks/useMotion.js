@@ -14,6 +14,9 @@ export default function useMotion() {
 
     if (REDUCED) {
       showInk();
+      const setAct = () => document.body.classList.toggle('act-light', window.scrollY < window.innerHeight * 0.92);
+      setAct();
+      window.addEventListener('scroll', setAct, { passive: true });
       root.querySelectorAll('.sl.bad').forEach((e) => e.classList.add('on'));
       motion.beginEntry = () => {
         const t = nowHeroTitle();
@@ -43,7 +46,9 @@ export default function useMotion() {
           hd.classList.toggle('hide', e.direction === 1 && e.scroll > 320);
           hd.classList.toggle('solid', e.scroll > 40);
         }
+        document.body.classList.toggle('act-light', e.scroll < window.innerHeight * 0.92);
       };
+      document.body.classList.add('act-light');
       lenis.on('scroll', onLenisScroll);
 
       // anchor links ride Lenis

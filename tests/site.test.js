@@ -167,6 +167,10 @@ test('a single cinematic theme: no light mode, no theme toggle, monumental hero'
   assert.match(read('src/three/GateScene.jsx'), /GRAD_FRAG/);
   assert.ok(existsSync(path.join(root, 'src/assets/lottie/scribble.json')), 'lottie animation present');
   assert.match(read('src/index.css'), /liquid glass/);
+  assert.match(read('src/index.css'), /tone-light/);
+  assert.match(read('src/index.css'), /act-light/);
+  assert.match(read('src/three/WorldScene.jsx'), /LIGHT_K/);
+  assert.match(read('src/three/textures.js'), /uLight/);
 });
 
 test('the opening gate is an accessible progressbar that hands over to the hero', () => {
