@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { Suspense, useEffect, useMemo, useRef } from 'react';
+
+const HDRI_URL = `${import.meta.env.BASE_URL}hdrs/art_studio_1k.hdr`;
 import { useFrame, useThree } from '@react-three/fiber';
-import { PerformanceMonitor, Sparkles, Environment, Lightformer, Grid } from '@react-three/drei';
+import { PerformanceMonitor, Sparkles, Environment, Grid } from '@react-three/drei';
 import { EffectComposer, Bloom } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import { motion, REDUCED, clamp01 } from '../store';
@@ -308,15 +310,10 @@ export default function WorldScene({ effects = false }) {
   return (
     <>
       <color attach="background" args={['#070507']} />
-      {/* procedural HDRI for the metallic rings — generated, never fetched */}
-      <Environment resolution={64} frames={1}>
-        <group rotation={[-Math.PI / 3, 0, 1]}>
-          <Lightformer form="circle" intensity={5} position={[0, 5, -9]} scale={2} color="#ff8a5c" />
-          <Lightformer form="rect" intensity={2} position={[-5, 1, -1]} scale={[3, 1.5, 1]} color="#ff4d8d" />
-          <Lightformer form="rect" intensity={1.4} position={[5, -1, -1]} scale={[3, 1.5, 1]} color="#7dd8ff" />
-          <Lightformer form="circle" intensity={3} position={[0, -5, 2]} scale={1.6} color="#ffb37a" />
-        </group>
-      </Environment>
+      {/* Poly Haven art_studio HDRI (CC0, self-hosted) for metallic reflections */}
+      <Suspense fallback={null}>
+        <Environment files={HDRI_URL} resolution={64} frames={1} />
+      </Suspense>
       <primitive object={world.group} />
       <Grid
         position={[0, -2.4, 0]}

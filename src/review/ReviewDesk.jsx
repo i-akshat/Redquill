@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import RedquillReview from './engine.js';
+import LottieMark from '../components/LottieMark';
 import { scrollToEl, REDUCED } from '../store';
 
 const MAX_CHARS = RedquillReview.maxChars;
@@ -610,6 +611,7 @@ export default function ReviewDesk({ lang, setLang, onToast }) {
             </>
           ) : (
             <div className="desk-empty" aria-hidden="true">
+              <LottieMark className="lottie-scribble" />
               <span className="desk-empty-hand">the margin is blank</span>
               <p>Paste code, drop a file, or load the sample — then annotate. Findings appear here as notes in the margin, each with a severity, a reason and a next step.</p>
             </div>

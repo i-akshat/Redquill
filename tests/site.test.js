@@ -159,6 +159,14 @@ test('a single cinematic theme: no light mode, no theme toggle, monumental hero'
   assert.match(read('src/three/WorldScene.jsx'), /splineVec/);
   assert.match(read('src/components/Sections.jsx'), /className="signature"/);
   assert.match(read('src/hooks/useMotion.js'), /skewY/);
+  assert.ok(existsSync(path.join(root, 'public/hdrs/art_studio_1k.hdr')), 'Poly Haven HDRI bundled');
+  assert.ok(existsSync(path.join(root, 'public/models/quill.glb')), 'GLB quill bundled');
+  const glbHead = readFileSync(path.join(root, 'public/models/quill.glb')).subarray(0, 4).toString('ascii');
+  assert.equal(glbHead, 'glTF');
+  assert.match(read('src/three/QuillScene.jsx'), /useGLTF/);
+  assert.match(read('src/three/GateScene.jsx'), /GRAD_FRAG/);
+  assert.ok(existsSync(path.join(root, 'src/assets/lottie/scribble.json')), 'lottie animation present');
+  assert.match(read('src/index.css'), /liquid glass/);
 });
 
 test('the opening gate is an accessible progressbar that hands over to the hero', () => {
@@ -191,7 +199,7 @@ test('the app identity is Redquill in its metadata and reviewer engine', () => {
   assert.equal(manifest.name, 'Redquill — your code, annotated');
   assert.equal(manifest.short_name, 'Redquill');
   assert.equal(pkg.name, '@i-akshat/redquill');
-  assert.equal(pkg.version, '3.0.0');
+  assert.equal(pkg.version, '3.1.0');
   assert.match(read('review-engine.js'), /root\.RedquillReview = api/);
   assert.match(read('public/icon.svg'), />R<\/text>/);
 });

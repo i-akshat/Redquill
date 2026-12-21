@@ -1,9 +1,37 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { Suspense, useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { Float, Sparkles, Environment, Lightformer } from '@react-three/drei';
+import { Float, Sparkles, Environment } from '@react-three/drei';
 import * as THREE from 'three';
 import { motion, REDUCED, clamp01, damp, lerp } from '../store';
 import { makeGlowTexture, makeDiscMaterial } from './textures';
+
+const HDRI_URL = `${import.meta.env.BASE_URL}hdrs/art_studio_1k.hdr`;
+
+const GRAD_VERT = /* glsl */ `
+varying vec2 vUv;
+void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const GRAD_FRAG = /* glsl */ `
+uniform float uTime;
+varying vec2 vUv;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) {
+  vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float fbm(vec2 p) {
+  float v = 0.0; float a = 0.55;
+  for (int i = 0; i < 4; i++) { v += a * noise(p); p *= 2.03; a *= 0.5; }
+  return v;
+}
+void main() {
+  vec2 p = vUv * 3.0 + vec2(uTime * 0.028, -uTime * 0.019);
+  float n = fbm(p);
+  vec3 col = mix(vec3(0.045, 0.02, 0.035), vec3(0.42, 0.07, 0.05), smoothstep(0.25, 0.78, n));
+  col = mix(col, vec3(0.52, 0.08, 0.21), smoothstep(0.55, 0.95, fbm(p * 1.4 + 7.0)) * 0.55);
+  float vig = smoothstep(1.05, 0.32, length(vUv - 0.5) * 1.45);
+  col *= mix(0.5, 1.0, vig);
+  gl_FragColor = vec4(col, 1.0);
+}`;
 
 // The opening act, rebuilt around the orb (no book, no pages): a hot cracked
 // disc with gyroscope rings and a quill resting against it. The red ribbon
@@ -31,7 +59,13 @@ export default function GateScene() {
     }
     const ribbonGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, 0.026, 6, false);
     const glowTex = makeGlowTexture('rgba(255,160,95,.95)', 'rgba(255,77,141,0)');
-    return { shared, discMat, ribbonGeo, glowTex };
+    const gradMat = new THREE.ShaderMaterial({
+      uniforms: { uTime: shared.uTime },
+      vertexShader: GRAD_VERT,
+      fragmentShader: GRAD_FRAG,
+      depthWrite: false,
+    });
+    return { shared, discMat, ribbonGeo, glowTex, gradMat };
   }, []);
 
   useEffect(() => {
@@ -49,6 +83,7 @@ export default function GateScene() {
       built.discMat.dispose();
       built.ribbonGeo.dispose();
       built.glowTex.dispose();
+      built.gradMat.dispose();
     };
   }, [built]);
 
@@ -115,16 +150,17 @@ export default function GateScene() {
 
   return (
     <>
-      <Environment resolution={64} frames={1}>
-        <group rotation={[-Math.PI / 3, 0, 1]}>
-          <Lightformer form="circle" intensity={5} position={[0, 5, -9]} scale={2} color="#ff8a5c" />
-          <Lightformer form="rect" intensity={2} position={[-5, 1, -1]} scale={[3, 1.5, 1]} color="#ff4d8d" />
-        </group>
-      </Environment>
+      <Suspense fallback={null}>
+        <Environment files={HDRI_URL} resolution={64} frames={1} />
+      </Suspense>
       <ambientLight intensity={0.6} />
       <directionalLight position={[-5, 4, 6]} intensity={1.1} color="#9db4ff" />
       <pointLight position={[3, 2, 4]} intensity={28} distance={16} decay={2} color="#ffb37a" />
       <pointLight position={[-2.5, -1.5, 3]} intensity={10} distance={12} decay={2} color="#ff4d8d" />
+      {/* ShaderGradient-style animated backdrop */}
+      <mesh position={[0, 0, -7]} material={built.gradMat}>
+        <planeGeometry args={[38, 22]} />
+      </mesh>
       <group ref={groupRef} position={[1.35, -0.1, 0]}>
         <sprite scale={[9, 9, 1]}>
           <spriteMaterial map={built.glowTex} transparent opacity={0.45} depthWrite={false} blending={THREE.AdditiveBlending} />

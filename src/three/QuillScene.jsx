@@ -1,9 +1,27 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Float, Sparkles } from '@react-three/drei';
+import { Float, Sparkles, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import { REDUCED } from '../store';
 import { makeGlowTexture } from './textures';
+
+const QUILL_MODEL_URL = `${import.meta.env.BASE_URL}models/quill.glb`;
+
+// The GLB quill (procedurally modelled, exported by scripts/make-glb.mjs).
+function GltfQuill() {
+  const { scene } = useGLTF(QUILL_MODEL_URL);
+  const obj = useMemo(() => {
+    const c = scene.clone(true);
+    c.traverse((o) => { if (o.isMesh) o.material.envMapIntensity = 1.25; });
+    return c;
+  }, [scene]);
+  return (
+    <group scale={0.62}>
+      <primitive object={obj} />
+    </group>
+  );
+}
+useGLTF.preload(QUILL_MODEL_URL);
 
 function QuillSet() {
   const groupRef = useRef(null);
@@ -54,20 +72,26 @@ function QuillSet() {
         <ringGeometry args={[1.32, 1.38, 64]} />
         <meshBasicMaterial color="#ff4d8d" transparent opacity={0.55} depthWrite={false} side={THREE.DoubleSide} />
       </mesh>
-      {/* the quill, nib dipped red */}
+      {/* the quill: GLB asset when loaded, procedural build as fallback */}
       <group position={[0.15, 0.1, 0.35]} rotation={[0.15, 0.2, -0.68]}>
-        <mesh scale={[0.17, 1.5, 0.05]} position={[0, 0.62, 0]}>
-          <sphereGeometry args={[0.5, 20, 14]} />
-          <meshStandardMaterial color="#f6ecd8" roughness={0.85} emissive="#2a1208" emissiveIntensity={0.55} />
-        </mesh>
-        <mesh position={[0, -0.3, 0.01]}>
-          <cylinderGeometry args={[0.015, 0.028, 2.4, 8]} />
-          <meshStandardMaterial color="#dcc79f" roughness={0.6} />
-        </mesh>
-        <mesh position={[0, -1.42, 0.01]} rotation={[Math.PI, 0, 0]}>
-          <coneGeometry args={[0.045, 0.22, 10]} />
-          <meshStandardMaterial color="#ff4633" roughness={0.4} emissive="#5c0d05" emissiveIntensity={0.7} />
-        </mesh>
+        <Suspense fallback={
+          <>
+            <mesh scale={[0.17, 1.5, 0.05]} position={[0, 0.62, 0]}>
+              <sphereGeometry args={[0.5, 20, 14]} />
+              <meshStandardMaterial color="#f6ecd8" roughness={0.85} emissive="#2a1208" emissiveIntensity={0.55} />
+            </mesh>
+            <mesh position={[0, -0.3, 0.01]}>
+              <cylinderGeometry args={[0.015, 0.028, 2.4, 8]} />
+              <meshStandardMaterial color="#dcc79f" roughness={0.6} />
+            </mesh>
+            <mesh position={[0, -1.42, 0.01]} rotation={[Math.PI, 0, 0]}>
+              <coneGeometry args={[0.045, 0.22, 10]} />
+              <meshStandardMaterial color="#ff4633" roughness={0.4} emissive="#5c0d05" emissiveIntensity={0.7} />
+            </mesh>
+          </>
+        }>
+          <GltfQuill />
+        </Suspense>
       </group>
     </group>
   );
