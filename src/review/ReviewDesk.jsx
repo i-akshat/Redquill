@@ -188,7 +188,10 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
     setFilter('all');
     setTab(0);
     setResult(r);
-    motion.burstSeq = (motion.burstSeq || 0) + 1;
+    const hasHigh = !!(r.severityCounts?.critical || r.severityCounts?.high);
+    motion.deskMood = r.issues.length === 0 ? 1 : (hasHigh ? -1 : 0);
+    if (r.issues.length === 0) motion.burstSeq = (motion.burstSeq || 0) + 1;
+    else if (hasHigh) motion.pulseSeq = (motion.pulseSeq || 0) + 1;
     requestAnimationFrame(() => {
       scrollToEl(outRef.current, -80);
       if (headRef.current) headRef.current.focus({ preventScroll: true });
@@ -280,6 +283,7 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
     setCode('');
     extRef.current = 'txt';
     setResult(null);
+    motion.deskMood = 0;
     setMsg('');
     onToast('Desk cleared');
     if (taRef.current) taRef.current.focus();
@@ -441,7 +445,18 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
               <div>
                 <h3>{issue.title || ''}</h3>
                 <p>{issue.why || ''}</p>
-                <div className="fix">{issue.fix || ''}</div>
+                <div className="fix">
+                  <span>{issue.fix || ''}</span>
+                  {issue.fix && (
+                    <button
+                      type="button"
+                      className="issue-copy"
+                      onClick={(e) => { e.stopPropagation(); copyText(issue.fix, e.currentTarget, 'Copied ✓'); }}
+                    >
+                      Copy fix
+                    </button>
+                  )}
+                </div>
               </div>
             </article>
           );
@@ -594,7 +609,14 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
           <div className="ta">
             <label className="sr-only" htmlFor="code">Code to review</label>
             <div className="gutter" ref={gutRef} aria-hidden="true">
-              {Array.from({ length: Math.max(1, Math.min(linesCount, 800)) }, (_, i) => <span key={i}>{i + 1}</span>)}
+              {Array.from({ length: Math.max(1, Math.min(linesCount, 800)) }, (_, i) => {
+                const iss = annotated?.by[i + 1];
+                return (
+                  <span key={i} className={iss ? `g-hit sev-${iss.severity}` : undefined}>
+                    {i + 1}
+                  </span>
+                );
+              })}
               {linesCount > 800 && <span>…</span>}
             </div>
             <textarea
@@ -610,6 +632,21 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
                 if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); runReview(); }
               }}
             />
+            {result && sorted.length > 0 && (
+              <div className="ta-minimap" aria-label="Issue line minimap">
+                {sorted.filter((i) => i.line).map((iss, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    className={`mm-tick sev-${iss.severity}`}
+                    style={{ top: `${Math.min(96, Math.max(2, ((iss.line - 1) / Math.max(1, linesCount - 1)) * 100))}%` }}
+                    title={`Line ${iss.line} · ${iss.severity}: ${iss.title}`}
+                    aria-label={`Jump to line ${iss.line}: ${iss.title}`}
+                    onClick={() => jumpTo(iss)}
+                  />
+                ))}
+              </div>
+            )}
             <div className="scan" aria-hidden="true" />
           </div>
           <div className="desk-status">

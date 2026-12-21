@@ -1080,7 +1080,7 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
   const st = useRef({
     lastY: typeof window !== 'undefined' ? window.scrollY : 0,
     vel: 0, mx: 0, my: 0, mxCur: 0, myCur: 0, clientX: -999, clientY: -999, frames: 0, acc: 0, degraded: false, spin: 0, roll: 0,
-    burstStart: -10, burstSeqSeen: 0, hoverWord: null, frameN: 0, zeroG: 0,
+    burstStart: -10, burstSeqSeen: 0, pulseStart: -10, pulseSeqSeen: 0, hoverWord: null, frameN: 0, zeroG: 0,
     lightCur: 1, lightZones: [],
   });
   const propsRef = useRef({ onCardHover, onCardClick });
@@ -1197,7 +1197,7 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
 
     const p = REDUCED ? 0 : motion.progress;
     const hi = REDUCED ? 1 : motion.heroIn;
-    const heal = REDUCED ? 0 : motion.wipe;
+    const heal = REDUCED ? 0 : clamp01(motion.wipe + Math.max(0, motion.deskMood || 0) * (1 - motion.deskFade));
     const small = state.size.width < 700;
     // light state from measured DOM zones (damped), falling back to the
     // progress track only until zones are measured
@@ -1230,6 +1230,11 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
     if (seq !== s.burstSeqSeen) {
       s.burstSeqSeen = seq;
       s.burstStart = t;
+    }
+    const pSeq = motion.pulseSeq || 0;
+    if (pSeq !== s.pulseSeqSeen) {
+      s.pulseSeqSeen = pSeq;
+      s.pulseStart = t;
     }
     const bk = (t - s.burstStart) / 3.2;
     if (bk >= 0 && bk < 1) {
@@ -1350,7 +1355,8 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
     w.galaxy.points.rotation.y = t * 0.045;
     w.galaxy.mat.opacity = 0.62 * env * (1 - lightK * 0.65);
     if (w.pulseRing) {
-      const shockP = (bk >= 0 && bk < 1) ? bk : -1;
+      const pk = (t - s.pulseStart) / 1.4;
+      const shockP = (bk >= 0 && bk < 1) ? bk : ((pk >= 0 && pk < 1) ? pk : -1);
       w.pulseRing.mat.uniforms.uShock.value = shockP;
       w.pulseRing.mat.uniforms.uOpacity.value = (0.34 + (shockP >= 0 ? 0.28 : 0)) * env * (1 - lightK * 0.72);
       w.pulseRing.mat.uniforms.uColor.value.lerpColors(new THREE.Color('#ff5a2b'), DISC_GREEN, heal);

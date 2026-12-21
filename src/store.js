@@ -9,6 +9,8 @@ export const motion = {
   gateOpen: 0, // opening-act exit dolly 0..1
   heroIn: 0, // hero disc-scene intro 0..1 (played by the hero timeline)
   burstSeq: 0, // increment to fire the particle checkmark burst
+  pulseSeq: 0, // increment to fire a vermilion shockwave pulse
+  deskMood: 0, // -1 critical/high at desk, 0 neutral, 1 clean/healed at desk
   lenis: null,
   playIntro: null,
 };

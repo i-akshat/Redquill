@@ -230,41 +230,56 @@ export function Cards() {
   );
 }
 
-const SPEC_LINES = [
-  { n: 1, code: 'def login(user, pw):', healed: 'def login(user, pw):' },
-  {
-    n: 2,
-    pin: '01',
-    code: '  q = "SELECT * FROM u WHERE n=\'" + user',
-    healed: '  q = db.execute("SELECT * FROM u WHERE n = %s", (user,))',
-    note: 'critical · SQL injection',
-    fix: 'Use parameterized queries (? or %s) instead of string concatenation.',
-  },
-  { n: 3, code: '  row = db.execute(q).fetchone()', healed: '  row = q.fetchone()' },
-  {
-    n: 4,
-    pin: '02',
-    code: '  h = md5(pw.encode()).hexdigest()',
-    healed: '  h = argon2.hash(pw.encode())',
-    note: 'high · weak hash',
-    fix: 'Replace MD5 with Argon2id or bcrypt for password hashing.',
-  },
-  { n: 5, code: '  ok = row and row[2] == h', healed: '  ok = row and verify_hash(row[2], pw)' },
-  {
-    n: 6,
-    pin: '03',
-    code: '  print("login", user, pw)',
-    healed: '  logger.info("login", extra={"user": user})',
-    note: 'medium · logs the password',
-    fix: 'Never log raw credentials; omit pw from diagnostic output.',
-  },
-  { n: 7, code: '  return ok', healed: '  return ok' },
-];
+const SPEC_SAMPLES = {
+  Python: [
+    { n: 1, code: 'def login(user, pw):', healed: 'def login(user, pw):' },
+    { n: 2, pin: '01', code: '  q = "SELECT * FROM u WHERE n=\'" + user', healed: '  q = db.execute("SELECT * FROM u WHERE n = %s", (user,))', note: 'critical · SQL injection', fix: 'Use parameterized queries (? or %s) instead of string concatenation.' },
+    { n: 3, code: '  row = db.execute(q).fetchone()', healed: '  row = q.fetchone()' },
+    { n: 4, pin: '02', code: '  h = md5(pw.encode()).hexdigest()', healed: '  h = argon2.hash(pw.encode())', note: 'high · weak hash', fix: 'Replace MD5 with Argon2id or bcrypt for password hashing.' },
+    { n: 5, code: '  ok = row and row[2] == h', healed: '  ok = row and verify_hash(row[2], pw)' },
+    { n: 6, pin: '03', code: '  print("login", user, pw)', healed: '  logger.info("login", extra={"user": user})', note: 'medium · logs the password', fix: 'Never log raw credentials; omit pw from diagnostic output.' },
+    { n: 7, code: '  return ok', healed: '  return ok' },
+  ],
+  JS: [
+    { n: 1, code: 'function run(req, res) {', healed: 'function run(req, res) {' },
+    { n: 2, pin: '01', code: '  const out = eval(req.query.expr);', healed: '  const out = parseExpr(req.query.expr);', note: 'critical · dynamic eval()', fix: 'Avoid eval() on user input; use a strict parser or allowlist.' },
+    { n: 3, code: '  const role = req.body.role;', healed: '  const role = req.body.role;' },
+    { n: 4, pin: '02', code: '  if (role == "admin") grant();', healed: '  if (role === "admin") grant();', note: 'medium · loose equality', fix: 'Use strict equality (===) to avoid type coercion bugs.' },
+    { n: 5, code: '  try { save(out); }', healed: '  try { save(out); }' },
+    { n: 6, pin: '03', code: '  catch (e) {}', healed: '  catch (e) { log.error(e); }', note: 'medium · swallowed error', fix: 'Log or rethrow caught errors instead of leaving catch empty.' },
+    { n: 7, code: '}', healed: '}' },
+  ],
+  'C++': [
+    { n: 1, code: 'void copy(const char* in) {', healed: 'void copy(std::string_view in) {' },
+    { n: 2, pin: '01', code: '  char buf[32];', healed: '  std::string buf(in);', note: 'high · fixed stack buffer', fix: 'Prefer std::string or bounded std::array over raw char buffers.' },
+    { n: 3, pin: '02', code: '  strcpy(buf, in);', healed: '  if (buf.size() > 31) return;', note: 'critical · unbounded strcpy', fix: 'Replace strcpy with std::string or bounds-checked copying.' },
+    { n: 4, code: '  int* p = new int(7);', healed: '  auto p = std::make_unique<int>(7);' },
+    { n: 5, pin: '03', code: '  if (!ok()) return;', healed: '  if (!ok()) return;', note: 'high · raw pointer leak', fix: 'Use std::unique_ptr so early returns cannot leak heap memory.' },
+    { n: 6, code: '  delete p;', healed: '  use(*p);' },
+    { n: 7, code: '}', healed: '}' },
+  ],
+  SQL: [
+    { n: 1, code: '-- Audit user query', healed: '-- Audit user query' },
+    { n: 2, pin: '01', code: 'SELECT * FROM users;', healed: 'SELECT id, email FROM users WHERE active = 1;', note: 'low · unbounded SELECT *', fix: 'Name explicit columns and add a WHERE or LIMIT clause.' },
+    { n: 3, code: '-- Cleanup inactive rows', healed: '-- Cleanup inactive rows' },
+    { n: 4, pin: '02', code: 'DELETE FROM sessions;', healed: 'DELETE FROM sessions WHERE expires_at < NOW();', note: 'critical · DELETE without WHERE', fix: 'Always scope DELETE statements with an explicit WHERE predicate.' },
+    { n: 5, code: '-- Update user role', healed: '-- Update user role' },
+    { n: 6, pin: '03', code: 'UPDATE accounts SET tier = "pro";', healed: 'UPDATE accounts SET tier = \'pro\' WHERE id = ?;', note: 'high · UPDATE without WHERE', fix: 'Bind a WHERE condition so updates cannot affect the entire table.' },
+    { n: 7, code: 'COMMIT;', healed: 'COMMIT;' },
+  ],
+};
 
 export function Specimen() {
+  const [langKey, setLangKey] = useState('Python');
+  const lines = SPEC_SAMPLES[langKey];
   const [active, setActive] = useState(2);
   const [wipe, setWipe] = useState(62);
-  const current = SPEC_LINES.find((l) => l.n === active && l.note) || SPEC_LINES[1];
+  const current = lines.find((l) => l.n === active && l.note) || lines.find((l) => l.note);
+  const pickLang = (k) => {
+    setLangKey(k);
+    const first = SPEC_SAMPLES[k].find((l) => l.note);
+    if (first) setActive(first.n);
+  };
   return (
     <section className="spec tone-light">
       <div className="specwrap">
@@ -272,16 +287,20 @@ export function Specimen() {
           <span className="kicker">sample findings</span>
           <h2>One line. One finding.</h2>
           <p>
-            This example flags SQL built from user input, a weak hash, and a password in
-            debug output. Click any marked line or drag the laser beam to compare before and healed code.
+            Switch languages, click any numbered pin, or drag the laser beam to compare risky code against its healed counterpart.
           </p>
           <div className="spec-callout" role="status">
-            <small>Pin {current.pin} · Line {current.n} · {current.note}</small>
+            <small>{langKey} · Pin {current.pin} · Line {current.n} · {current.note}</small>
             <p>{current.fix}</p>
           </div>
         </div>
         <div className="spec-stage">
           <div className="spec-bar">
+            <div className="spec-langs" role="group" aria-label="Sample language">
+              {Object.keys(SPEC_SAMPLES).map((k) => (
+                <button key={k} type="button" className={langKey === k ? 'on' : ''} onClick={() => pickLang(k)}>{k}</button>
+              ))}
+            </div>
             <div className="spec-modes" role="group" aria-label="Code comparison presets">
               <button type="button" className={wipe >= 95 ? 'on' : ''} onClick={() => setWipe(100)}>Risky</button>
               <button type="button" className={wipe > 5 && wipe < 95 ? 'on' : ''} onClick={() => setWipe(50)}>Split</button>
@@ -291,7 +310,7 @@ export function Specimen() {
           </div>
           <div className="paper spec-compare" id="specimen" data-lenis-prevent style={{ '--wipe': `${wipe}%` }}>
             <div className="paper-layer paper-risky">
-              {SPEC_LINES.map((l) => (
+              {lines.map((l) => (
                 <div
                   className={'sl' + (l.note ? ' bad' : '') + (l.n === active ? ' is-selected' : '')}
                   key={l.n}
@@ -315,7 +334,7 @@ export function Specimen() {
               ))}
             </div>
             <div className="paper-layer paper-healed" aria-hidden="true">
-              {SPEC_LINES.map((l) => (
+              {lines.map((l) => (
                 <div className={'sl' + (l.note ? ' good' : '')} key={l.n}>
                   <i>{l.n}</i>
                   {l.pin && <span className="hotspot-pin ok">✓</span>}

@@ -470,10 +470,29 @@ section.manifesto p{margin:0;text-align:left;font:600 clamp(28px,4.5vw,54px)/1.2
 
 /* Specimen laser-wipe before/healed comparator & hotspot pins */
 .spec-stage{min-width:0}
-.spec-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
-.spec-modes{display:inline-flex;gap:4px;padding:3px;border-radius:999px;background:color-mix(in srgb,var(--ink) 6%,transparent);border:1px solid var(--line)}
-.spec-modes button{border:0;background:transparent;padding:4px 11px;border-radius:999px;font:600 10px 'JetBrains Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);cursor:pointer;transition:background .2s,color .2s}
+.spec-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.spec-langs,.spec-modes{display:inline-flex;gap:4px;padding:3px;border-radius:999px;background:color-mix(in srgb,var(--ink) 6%,transparent);border:1px solid var(--line)}
+.spec-langs button,.spec-modes button{border:0;background:transparent;padding:4px 10px;border-radius:999px;font:600 10px 'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);cursor:pointer;transition:background .2s,color .2s}
+.spec-langs button.on{background:var(--red);color:#fff}
 .spec-modes button.on{background:var(--ink);color:var(--bg)}
+
+/* ReviewDesk gutter severity markers, clickable minimap & per-issue copy fix */
+.gutter span{position:relative}
+.gutter span.g-hit{color:var(--ink);font-weight:700}
+.gutter span.g-hit::before{content:"";position:absolute;left:7px;top:50%;width:6px;height:6px;border-radius:50%;transform:translateY(-50%);background:var(--mute)}
+.gutter span.g-hit.sev-critical::before,.gutter span.g-hit.sev-high::before{background:var(--red);box-shadow:0 0 6px color-mix(in srgb,var(--red) 75%,transparent)}
+.gutter span.g-hit.sev-medium::before{background:var(--amber)}
+.ta-minimap{position:relative;flex:none;width:12px;border-left:1px solid var(--line);background:color-mix(in srgb,var(--ink) 3%,transparent)}
+.mm-tick{position:absolute;left:2px;right:2px;height:4px;padding:0;border:0;border-radius:2px;cursor:pointer;background:var(--mute);transition:transform .15s}
+.mm-tick:hover{transform:scaleX(1.35)}
+.mm-tick.sev-critical,.mm-tick.sev-high{background:var(--red)}
+.mm-tick.sev-medium{background:var(--amber)}
+.issue .fix{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.issue-copy{flex:none;border:1px solid var(--line-strong);border-radius:999px;background:transparent;color:var(--ink);padding:3px 10px;font:600 10px 'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+.issue-copy:hover{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+/* Velocity-reactive subtle specular sheen on display headings */
+.mega-word{text-shadow:0 calc(var(--ca,0) * 14px) calc(22px + var(--ca,0) * 18px) color-mix(in srgb,var(--red) calc(var(--ca,0) * 32%),transparent)}
 .spec-meter{font:600 11px 'JetBrains Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--green);font-variant-numeric:tabular-nums}
 .spec-compare{position:relative;overflow:hidden;user-select:none}
 .paper-healed{position:absolute;inset:0;padding:inherit;background:linear-gradient(135deg,#f1f7f2 0%,#e9f3ec 100%);clip-path:inset(0 0 0 var(--wipe,62%));pointer-events:none;z-index:2}
@@ -673,10 +692,29 @@ header{backdrop-filter:blur(16px) saturate(1.6);-webkit-backdrop-filter:blur(16p
 
 /* Specimen laser-wipe before/healed comparator & hotspot pins */
 .spec-stage{min-width:0}
-.spec-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
-.spec-modes{display:inline-flex;gap:4px;padding:3px;border-radius:999px;background:color-mix(in srgb,var(--ink) 6%,transparent);border:1px solid var(--line)}
-.spec-modes button{border:0;background:transparent;padding:4px 11px;border-radius:999px;font:600 10px 'JetBrains Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);cursor:pointer;transition:background .2s,color .2s}
+.spec-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.spec-langs,.spec-modes{display:inline-flex;gap:4px;padding:3px;border-radius:999px;background:color-mix(in srgb,var(--ink) 6%,transparent);border:1px solid var(--line)}
+.spec-langs button,.spec-modes button{border:0;background:transparent;padding:4px 10px;border-radius:999px;font:600 10px 'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);cursor:pointer;transition:background .2s,color .2s}
+.spec-langs button.on{background:var(--red);color:#fff}
 .spec-modes button.on{background:var(--ink);color:var(--bg)}
+
+/* ReviewDesk gutter severity markers, clickable minimap & per-issue copy fix */
+.gutter span{position:relative}
+.gutter span.g-hit{color:var(--ink);font-weight:700}
+.gutter span.g-hit::before{content:"";position:absolute;left:7px;top:50%;width:6px;height:6px;border-radius:50%;transform:translateY(-50%);background:var(--mute)}
+.gutter span.g-hit.sev-critical::before,.gutter span.g-hit.sev-high::before{background:var(--red);box-shadow:0 0 6px color-mix(in srgb,var(--red) 75%,transparent)}
+.gutter span.g-hit.sev-medium::before{background:var(--amber)}
+.ta-minimap{position:relative;flex:none;width:12px;border-left:1px solid var(--line);background:color-mix(in srgb,var(--ink) 3%,transparent)}
+.mm-tick{position:absolute;left:2px;right:2px;height:4px;padding:0;border:0;border-radius:2px;cursor:pointer;background:var(--mute);transition:transform .15s}
+.mm-tick:hover{transform:scaleX(1.35)}
+.mm-tick.sev-critical,.mm-tick.sev-high{background:var(--red)}
+.mm-tick.sev-medium{background:var(--amber)}
+.issue .fix{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.issue-copy{flex:none;border:1px solid var(--line-strong);border-radius:999px;background:transparent;color:var(--ink);padding:3px 10px;font:600 10px 'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+.issue-copy:hover{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+/* Velocity-reactive subtle specular sheen on display headings */
+.mega-word{text-shadow:0 calc(var(--ca,0) * 14px) calc(22px + var(--ca,0) * 18px) color-mix(in srgb,var(--red) calc(var(--ca,0) * 32%),transparent)}
 .spec-meter{font:600 11px 'JetBrains Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--green);font-variant-numeric:tabular-nums}
 .spec-compare{position:relative;overflow:hidden;user-select:none}
 .paper-healed{position:absolute;inset:0;padding:inherit;background:linear-gradient(135deg,#f1f7f2 0%,#e9f3ec 100%);clip-path:inset(0 0 0 var(--wipe,62%));pointer-events:none;z-index:2}
