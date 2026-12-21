@@ -179,16 +179,28 @@ export default function useMotion() {
         scrollTrigger: { trigger: '#review', start: 'top 70%' },
       });
       // display headings wipe in with a hard clip edge
-      gsap.utils.toArray('.spec h2, .index-title, .credit-heading').forEach((el) => {
+      gsap.utils.toArray('.spec h2, .index-title, .credit-heading, .hh').forEach((el) => {
         gsap.from(el, {
           clipPath: 'inset(0 100% 0 0)', duration: 1.15, ease: 'power4.out', clearProps: 'clipPath',
           scrollTrigger: { trigger: el, start: 'top 86%' },
         });
       });
       gsap.from('.language-chip', {
-        y: 26, opacity: 0, scale: 0.9, duration: 0.6,
-        stagger: { each: 0.03, from: 'random' }, ease: 'back.out(1.6)', clearProps: 'transform,opacity',
+        rotateX: 78, opacity: 0, transformOrigin: '50% 0%', duration: 0.7,
+        stagger: { each: 0.035, from: 'random' }, ease: 'power3.out', clearProps: 'transform,opacity',
         scrollTrigger: { trigger: '#language-chips', start: 'top 88%' },
+      });
+      // card icons draw themselves in as each card lands
+      root.querySelectorAll('.card .ic path, .card .ic circle').forEach((p) => {
+        try {
+          const len = p.getTotalLength();
+          p.style.strokeDasharray = len;
+          p.style.strokeDashoffset = len;
+          gsap.to(p, {
+            strokeDashoffset: 0, duration: 1.1, ease: 'power2.out',
+            scrollTrigger: { trigger: p.closest('.card'), start: 'top 85%' },
+          });
+        } catch (e) { /* geometry API unavailable — icon stays static */ }
       });
       // horizontal finding gallery (Xenolex hgal gesture)
       {
@@ -245,10 +257,15 @@ export default function useMotion() {
         scrollTrigger: { trigger: '#review .t', start: 'top 80%' },
       });
 
-      // manifesto: words ink in as you read down the statement
+      // manifesto: words ink in as you read down the statement,
+      // with a light sweep travelling through the gradient text
       gsap.to('.mw', {
         opacity: 1, stagger: 0.08, ease: 'none',
         scrollTrigger: { trigger: '.manifesto', start: 'top 78%', end: 'bottom 42%', scrub: true },
+      });
+      gsap.fromTo('.manifesto p', { backgroundPosition: '115% 0' }, {
+        backgroundPosition: '-15% 0', ease: 'none',
+        scrollTrigger: { trigger: '.manifesto', start: 'top 85%', end: 'bottom 35%', scrub: true },
       });
 
       // the giant outline wordmark drifts across the frame before the desk
@@ -259,12 +276,28 @@ export default function useMotion() {
 
       // specimen marks appear one by one
       gsap.from('.sl', {
-        opacity: 0, x: -24, stagger: 0.1, duration: 0.7, ease: 'power3.out', clearProps: 'transform,opacity',
+        clipPath: 'inset(0 100% 0 0)', stagger: 0.09, duration: 0.65, ease: 'power3.out', clearProps: 'clipPath',
         scrollTrigger: { trigger: '#specimen', start: 'top 80%' },
       });
       ScrollTrigger.create({
         trigger: '#specimen', start: 'top 68%', once: true,
         onEnter: () => root.querySelectorAll('.sl.bad').forEach((e, i) => setTimeout(() => e.classList.add('on'), 600 + i * 450)),
+      });
+
+      // desk scans in with a hard clip edge, then the focus-pull settles it
+      gsap.from('.desk', {
+        clipPath: 'inset(0 0 100% 0)', duration: 1.15, ease: 'power4.inOut', clearProps: 'clipPath',
+        scrollTrigger: { trigger: '#review', start: 'top 65%' },
+      });
+      // gallery glyphs drift against the card rail (depth inside the pin)
+      gsap.to('.hcard-g', {
+        x: -70, ease: 'none',
+        scrollTrigger: { trigger: '.hgal', start: 'top top', end: 'bottom top', scrub: true },
+      });
+      // ghost numerals parallax through the story
+      gsap.to('.story-ghost', {
+        yPercent: -24, ease: 'none',
+        scrollTrigger: { trigger: '#story', start: 'top bottom', end: 'bottom top', scrub: true },
       });
 
       // the desk approach: sheets thin out so the workspace owns the frame

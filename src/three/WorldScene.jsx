@@ -74,7 +74,7 @@ const BG_LIGHT = new THREE.Color('#f4f1ea');
 const BG_DARK = new THREE.Color('#0c0c0b');
 const DISC_RED = new THREE.Color('#ff3d00');
 const DISC_GREEN = new THREE.Color('#34c47c');
-const DISC_CHARCOAL = new THREE.Color('#241d19');
+const DISC_CHARCOAL = new THREE.Color('#7a3b26');
 const RING_RED = new THREE.Color('#ff4d1a');
 const RING_GREEN = new THREE.Color('#34c47c');
 const RING_LIGHT = new THREE.Color('#262019');
@@ -215,7 +215,7 @@ function buildWorld(gl, small) {
     const yy = 1 - 2 * ((i + 0.5) / N);
     const rr0 = Math.sqrt(Math.max(0, 1 - yy * yy));
     const th = i * 2.399963;
-    const rs = 1.58;
+    const rs = 1.9;
     P0.set([Math.cos(th) * rr0 * rs, yy * rs, Math.sin(th) * rr0 * rs], i * 3);
     const gr = Math.pow(rnd(), 0.6) * 3.6;
     const ga = gr * 1.15 + (i % 3) * 2.094 + (rnd() - 0.5) * 0.5;
@@ -236,7 +236,7 @@ function buildWorld(gl, small) {
   globeGeo.setAttribute('aP2', new THREE.BufferAttribute(P2, 3));
   globeGeo.setAttribute('aR', new THREE.BufferAttribute(AR, 1));
   const globeMat = new THREE.ShaderMaterial({
-    uniforms: { ...shared, uSize: { value: 2.6 } },
+    uniforms: { ...shared, uSize: { value: 3.2 } },
     vertexShader: GLOBE_VERT, fragmentShader: GLOBE_FRAG,
     transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
   });
@@ -333,13 +333,13 @@ function buildWorld(gl, small) {
   group.add(ring);
 
   // the finding-card arc (6G gallery gesture)
-  const cardGeo = new THREE.PlaneGeometry(1.5, 2.0);
+  const cardGeo = new THREE.PlaneGeometry(1.7, 2.27);
   const NC = 7;
   const cards = [];
   const hitMeshes = [];
   for (let i = 0; i < NC; i++) {
     const a = -0.95 + (i / (NC - 1)) * 1.9;
-    const R = 4.3;
+    const R = 5.2;
     const holder = new THREE.Group();
     holder.position.set(Math.sin(a) * R, Math.cos(a) * 0.55 - 0.55, -Math.cos(a) * 1.1 - 0.4);
     holder.rotation.y = -a * 0.62;
@@ -379,7 +379,50 @@ function buildWorld(gl, small) {
   const dust = new THREE.Points(pg, dustMat);
   group.add(dust);
 
-  return { group, disc, discMat, ring, ringMat, cards, hitMeshes, cardGeo, dust, dustMat, glow, globe, globeMat, shared, arcs, arcMat, hotspots, hotMat, glyphGroup, glyphMats };
+  // rising ember motes — dark-act atmosphere (Xenolex nebula drift energy)
+  const MN = 160;
+  const mg = new THREE.BufferGeometry();
+  const mp = new Float32Array(MN * 3);
+  const mr = new Float32Array(MN);
+  for (let i = 0; i < MN; i++) {
+    mp[i * 3] = (rnd() - 0.5) * 12;
+    mp[i * 3 + 1] = (rnd() - 0.5) * 7;
+    mp[i * 3 + 2] = -rnd() * 4 - 0.5;
+    mr[i] = rnd();
+  }
+  mg.setAttribute('position', new THREE.BufferAttribute(mp, 3));
+  mg.setAttribute('aR', new THREE.BufferAttribute(mr, 1));
+  const moteMat = new THREE.ShaderMaterial({
+    uniforms: { uTime: shared.uTime, uFade: { value: 0 }, uPR: shared.uPR },
+    vertexShader: /* glsl */ `
+      attribute float aR;
+      uniform float uTime, uPR;
+      varying float vA;
+      void main() {
+        vec3 p = position;
+        p.y = mod(p.y + uTime * (0.12 + aR * 0.22), 7.0) - 3.5;
+        p.x += sin(uTime * 0.4 + aR * 40.0) * 0.35;
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        gl_Position = projectionMatrix * mv;
+        gl_PointSize = (2.2 + aR * 3.0) * uPR * (9.0 / -mv.z);
+        vA = aR;
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform float uFade;
+      varying float vA;
+      void main() {
+        float d = length(gl_PointCoord - 0.5);
+        if (d > 0.5) discard;
+        float a = smoothstep(0.5, 0.0, d) * uFade * (0.35 + vA * 0.65);
+        gl_FragColor = vec4(vec3(1.0, 0.55, 0.22) * 1.4, a);
+      }`,
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+  });
+  const motes = new THREE.Points(mg, moteMat);
+  motes.frustumCulled = false;
+  group.add(motes);
+
+  return { group, disc, discMat, ring, ringMat, cards, hitMeshes, cardGeo, dust, dustMat, glow, globe, globeMat, shared, arcs, arcMat, hotspots, hotMat, glyphGroup, glyphMats, moteMat };
 }
 
 function buildBurstPoints() {
@@ -662,6 +705,7 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
     });
 
     w.dust.rotation.y = t * 0.02 + s.spin * 0.3;
+    w.moteMat.uniforms.uFade.value = (1 - lightK) * env * 0.85;
     w.dustMat.opacity = 0.32 * Math.max(env, 0.22);
     w.dustMat.color.lerpColors(DUST_DARK, DUST_LIGHT, lightK);
   });
