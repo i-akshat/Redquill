@@ -607,7 +607,47 @@ function buildWorld(gl, small) {
   const comets = buildComets(rnd);
   group.add(comets.group);
 
-  return { group, disc, discMat, reliefTex, atmo, atmoMat, beam, beamMat, ring, ringMat, goldRing, silverRing, silverRingMat, cards, hitMeshes, cardGeo, dust, dustMat, glow, globe, globeMat, shared, arcs, arcMat, hotspots, hotMat, glyphGroup, glyphMats, moteMat, nebula, stars, galaxy, satellites, backdrop, belt, pulseRing, relics, comets, topBeacon, botBeacon, beaconMat };
+  // fluted-glass volumetric light-ray & dithered horizon glow behind the disc
+  const horizonGlow = buildHorizonGlow(shared);
+  group.add(horizonGlow.mesh);
+
+  return { group, disc, discMat, reliefTex, atmo, atmoMat, beam, beamMat, ring, ringMat, goldRing, silverRing, silverRingMat, cards, hitMeshes, cardGeo, dust, dustMat, glow, globe, globeMat, shared, arcs, arcMat, hotspots, hotMat, glyphGroup, glyphMats, moteMat, nebula, stars, galaxy, satellites, backdrop, belt, pulseRing, relics, comets, horizonGlow, topBeacon, botBeacon, beaconMat };
+}
+
+function buildHorizonGlow(shared) {
+  const geo = new THREE.PlaneGeometry(24, 14, 1, 1);
+  const mat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: shared.uTime,
+      uOpacity: { value: 0.24 },
+      uColor: { value: new THREE.Color('#ff5a2b') },
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform float uTime, uOpacity;
+      uniform vec3 uColor;
+      varying vec2 vUv;
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      void main() {
+        vec2 uv = vUv - 0.5;
+        float flute = 0.5 + 0.5 * sin(uv.x * 46.0 + sin(uv.y * 5.0 + uTime * 0.25) * 1.4);
+        float rays = pow(flute, 2.4) * exp(-abs(uv.y) * 4.2) * exp(-abs(uv.x) * 2.2);
+        float horizon = exp(-pow(uv.y * 5.5, 2.0)) * exp(-pow(uv.x * 1.8, 2.0)) * 0.65;
+        float dither = (hash(gl_FragCoord.xy + fract(uTime) * 13.0) - 0.5) * 0.04;
+        float a = clamp((rays * 0.58 + horizon + dither) * uOpacity, 0.0, 0.48);
+        gl_FragColor = vec4(uColor * 1.35, a);
+      }`,
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.set(0, 0.2, -7.8);
+  mesh.frustumCulled = false;
+  return { mesh, geo, mat };
 }
 
 function buildPulseRing(shared) {
@@ -670,7 +710,7 @@ function buildPrismRelics(rnd) {
     const wire = new THREE.LineSegments(wireGeo, wireMat);
     holder.add(core, wire);
     group.add(holder);
-    return { holder, core, wire, baseY: sp.pos[1], baseX: sp.pos[0], phase: rnd() * Math.PI * 2, speed: sp.speed, coreMat, wireMat };
+    return { holder, core, wire, baseY: sp.pos[1], baseX: sp.pos[0], baseZ: sp.pos[2], phase: rnd() * Math.PI * 2, speed: sp.speed, coreMat, wireMat };
   });
   return { group, items, coreGeo, wireGeo };
 }
@@ -1040,7 +1080,7 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
   const st = useRef({
     lastY: typeof window !== 'undefined' ? window.scrollY : 0,
     vel: 0, mx: 0, my: 0, mxCur: 0, myCur: 0, clientX: -999, clientY: -999, frames: 0, acc: 0, degraded: false, spin: 0, roll: 0,
-    burstStart: -10, burstSeqSeen: 0, hoverWord: null, frameN: 0,
+    burstStart: -10, burstSeqSeen: 0, hoverWord: null, frameN: 0, zeroG: 0,
     lightCur: 1, lightZones: [],
   });
   const propsRef = useRef({ onCardHover, onCardClick });
@@ -1055,9 +1095,22 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
       s.my = e.clientY / window.innerHeight - 0.5;
     };
     const onDown = (e) => {
-      if (!s.hoverWord) return;
-      if (e.target.closest && e.target.closest('a,button,textarea,select,input,.desk,.hcard')) return;
-      if (propsRef.current.onCardClick) propsRef.current.onCardClick(s.hoverWord);
+      if (e.target.closest && e.target.closest('a,button,textarea,select,input,.desk,.hcard,.paper,.language-chip,.credit-banner,header,footer,#rq-gate')) return;
+      if (s.hoverWord && propsRef.current.onCardClick) {
+        propsRef.current.onCardClick(s.hoverWord);
+        return;
+      }
+      if (!REDUCED) {
+        const nx = (e.clientX / window.innerWidth) * 2 - 1;
+        const ny = -(e.clientY / window.innerHeight) * 2 + 1;
+        _ndc.set(nx, ny);
+        _ray.setFromCamera(_ndc, camera);
+        const targets = [world.disc, ...(world.relics ? world.relics.items.map((r) => r.core) : [])];
+        if (_ray.intersectObjects(targets, false).length > 0) {
+          s.zeroG = 1.0;
+          s.spin += 1.6;
+        }
+      }
     };
     const measure = () => {
       s.lightZones = [];
@@ -1116,6 +1169,8 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
       world.relics?.items?.forEach((it) => { it.coreMat?.dispose(); it.wireMat?.dispose(); });
       world.comets?.geo?.dispose();
       world.comets?.mat?.dispose();
+      world.horizonGlow?.geo?.dispose();
+      world.horizonGlow?.mat?.dispose();
       world.reliefTex?.dispose();
     };
   }, [world, burst]);
@@ -1255,15 +1310,28 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
     w.beamMat.uniforms.uColor.value.lerpColors(new THREE.Color('#ff4d1a'), DISC_GREEN, heal);
     w.beamMat.uniforms.uOpacity.value = 0.22 * env * (1 - lightK * 0.92);
     w.glow.material.opacity = 0.18 * env * (1 - lightK * 0.7);
+    if (s.zeroG > 0.001) {
+      s.zeroG *= Math.exp(-1.75 * dt);
+      if (s.zeroG < 0.001) s.zeroG = 0;
+    }
+    const zg = REDUCED ? 0 : s.zeroG;
+
     w.ring.rotation.z = t * 0.16 + s.spin;
+    w.ring.scale.setScalar(1 + zg * 0.28);
     // gold orbital ring: counter-rotates, slower, subordinate to the signal ring
     w.goldRing.rotation.z = -t * 0.11 + s.spin * 0.5;
     w.goldRing.rotation.x = -0.9 + Math.sin(t * 0.22) * 0.06;
     w.goldRing.rotation.y = Math.cos(t * 0.17) * 0.08;
+    w.goldRing.scale.setScalar(1 + zg * 0.36);
     // silver third-axis ring: slow architectural drift
     w.silverRing.rotation.z = t * 0.07 - s.spin * 0.25;
     w.silverRing.rotation.y = 0.75 + Math.sin(t * 0.15) * 0.08;
+    w.silverRing.scale.setScalar(1 + zg * 0.44);
     w.silverRingMat.opacity = 0.48 * env * (1 - lightK * 0.35);
+    if (w.horizonGlow) {
+      w.horizonGlow.mat.uniforms.uOpacity.value = 0.26 * env * (1 - lightK * 0.72);
+      w.horizonGlow.mat.uniforms.uColor.value.lerpColors(new THREE.Color('#ff5a2b'), DISC_GREEN, heal);
+    }
     // nebula shells drift slowly at depth with pointer parallax and tint emerald when healed
     w.nebula.shells.forEach((sh, idx) => {
       sh.rotation.z += sh.userData.spin;
@@ -1290,12 +1358,13 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
     }
     if (w.relics) {
       for (const r of w.relics.items) {
-        r.core.rotation.y = t * r.speed;
+        r.core.rotation.y = t * r.speed * (1 + zg * 3.0);
         r.core.rotation.x = t * r.speed * 0.6;
         r.wire.rotation.y = -t * r.speed * 0.75;
         r.wire.rotation.z = t * r.speed * 0.35;
-        r.holder.position.y = r.baseY + Math.sin(t * 0.75 + r.phase) * 0.22;
-        r.holder.position.x = r.baseX + s.mxCur * 0.32;
+        r.holder.position.y = r.baseY * (1 + zg * 0.48) + Math.sin(t * 0.75 + r.phase) * 0.22;
+        r.holder.position.x = r.baseX * (1 + zg * 0.48) + s.mxCur * 0.32;
+        r.holder.position.z = r.baseZ + zg * 0.65;
         r.coreMat.opacity = 0.88 * env * (1 - lightK * 0.45);
         r.wireMat.opacity = 0.55 * env * (1 - lightK * 0.4);
       }
@@ -1314,6 +1383,7 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
     if (w.belt) {
       w.belt.mesh.rotation.y = -t * 0.065 + s.spin * 0.3;
       w.belt.mesh.rotation.z = -0.28 + Math.sin(t * 0.14) * 0.05;
+      w.belt.mesh.scale.setScalar(1 + zg * 0.32);
       w.belt.mat.opacity = 0.85 * env * (1 - lightK * 0.38);
     }
     if (w.topBeacon && w.botBeacon) {

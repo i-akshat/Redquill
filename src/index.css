@@ -450,8 +450,9 @@ section.manifesto p{margin:0;text-align:left;font:600 clamp(28px,4.5vw,54px)/1.2
 .hcard:hover::before,.language-chip:hover::before{opacity:1}
 .language-chip.is-active{border-color:var(--red);background:color-mix(in srgb,var(--red) 14%,var(--panel));color:var(--red);box-shadow:0 0 24px -8px color-mix(in srgb,var(--red) 45%,transparent)}
 
-/* Minimal floating chapter rail (desktop only) */
-.chapter-rail{position:fixed;right:clamp(12px,1.8vw,26px);top:50%;transform:translateY(-50%);z-index:45;display:flex;flex-direction:column;align-items:flex-end;gap:10px;pointer-events:auto}
+/* Minimal floating chapter rail + altitude ruler (desktop only) */
+.chapter-rail{position:fixed;right:clamp(12px,1.8vw,26px);top:50%;transform:translateY(-50%);z-index:45;display:flex;align-items:center;gap:10px;pointer-events:auto}
+.chapter-dots{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
 .chapter-rail button{display:inline-flex;align-items:center;gap:8px;background:none;border:0;padding:3px 6px;cursor:pointer;font:500 10px 'JetBrains Mono',monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);opacity:.55;transition:opacity .25s,color .25s,transform .25s}
 .chapter-rail button span,.chapter-rail button em{font-style:normal;max-width:0;overflow:hidden;white-space:nowrap;opacity:0;transition:max-width .3s,opacity .25s}
 .chapter-rail button:hover span,.chapter-rail button:focus-visible span{max-width:24px;opacity:.8}
@@ -459,9 +460,40 @@ section.manifesto p{margin:0;text-align:left;font:600 clamp(28px,4.5vw,54px)/1.2
 .chapter-rail button::after{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;transition:transform .25s,background .25s}
 .chapter-rail button:hover,.chapter-rail button.on{opacity:1;color:var(--red)}
 .chapter-rail button.on::after{transform:scale(1.45);background:var(--red);box-shadow:0 0 10px color-mix(in srgb,var(--red) 70%,transparent)}
+.altitude-ruler{display:flex;flex-direction:column;align-items:center;gap:6px;padding-left:6px;border-left:1px solid color-mix(in srgb,var(--line-strong) 55%,transparent);pointer-events:none;user-select:none}
+.alt-ticks{position:relative;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;width:12px;height:96px}
+.alt-ticks i{display:block;width:5px;height:1px;background:color-mix(in srgb,var(--mute) 55%,transparent)}
+.alt-ticks i.maj{width:10px;background:var(--mute)}
+.alt-needle{position:absolute;right:-2px;top:calc(var(--alt,0) * 100%);width:14px;height:2px;background:var(--red);transform:translateY(-50%);box-shadow:0 0 8px color-mix(in srgb,var(--red) 75%,transparent)}
+.alt-val{font:600 9px 'JetBrains Mono',monospace;letter-spacing:.08em;color:var(--mute);font-variant-numeric:tabular-nums}
 @media(max-width:1080px){.chapter-rail{display:none}}
 
-@media(prefers-reduced-motion:reduce){.mw,.manifesto-note,.mbeat{opacity:1!important;transform:none!important}.mw-underline path{stroke-dashoffset:0!important}}
+/* Specimen laser-wipe before/healed comparator & hotspot pins */
+.spec-stage{min-width:0}
+.spec-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.spec-modes{display:inline-flex;gap:4px;padding:3px;border-radius:999px;background:color-mix(in srgb,var(--ink) 6%,transparent);border:1px solid var(--line)}
+.spec-modes button{border:0;background:transparent;padding:4px 11px;border-radius:999px;font:600 10px 'JetBrains Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);cursor:pointer;transition:background .2s,color .2s}
+.spec-modes button.on{background:var(--ink);color:var(--bg)}
+.spec-meter{font:600 11px 'JetBrains Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--green);font-variant-numeric:tabular-nums}
+.spec-compare{position:relative;overflow:hidden;user-select:none}
+.paper-healed{position:absolute;inset:0;padding:inherit;background:linear-gradient(135deg,#f1f7f2 0%,#e9f3ec 100%);clip-path:inset(0 0 0 var(--wipe,62%));pointer-events:none;z-index:2}
+.paper-healed .sl.good{background:color-mix(in srgb,var(--green) 11%,transparent);border-left:2px solid var(--green)}
+.laser-beam{position:absolute;top:0;bottom:0;left:var(--wipe,62%);width:2px;transform:translateX(-50%);background:linear-gradient(to bottom,var(--red),var(--ember),var(--green));box-shadow:0 0 14px color-mix(in srgb,var(--red) 60%,transparent);pointer-events:none;z-index:4}
+.laser-knob{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--bg);font:700 11px 'JetBrains Mono',monospace;border:1.5px solid var(--paper);box-shadow:0 4px 14px rgba(0,0,0,.28)}
+.laser-range{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;z-index:5}
+.hotspot-pin{position:relative;display:inline-grid;place-items:center;flex:none;width:20px;height:20px;margin-right:6px;border-radius:50%;font:700 9px 'JetBrains Mono',monospace;background:var(--red);color:#fff;box-shadow:0 0 0 2px color-mix(in srgb,var(--red) 28%,transparent)}
+.hotspot-pin::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1px solid var(--red);opacity:.7;animation:pinPulse 2.2s ease-out infinite}
+.hotspot-pin.ok{background:var(--green);box-shadow:0 0 0 2px color-mix(in srgb,var(--green) 25%,transparent)}
+.hotspot-pin.ok::after{display:none}
+@keyframes pinPulse{0%{transform:scale(.88);opacity:.85}75%,100%{transform:scale(1.55);opacity:0}}
+
+/* Target-reticle corner brackets + prismatic edge-glint */
+.hcard::after,.card::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.2px;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(210px circle at var(--gx,50%) var(--gy,50%),color-mix(in srgb,var(--ember) 75%,transparent),color-mix(in srgb,var(--green) 40%,transparent) 45%,transparent 72%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.hcard:hover::after,.card:hover::after{opacity:1}
+.sl.bad:hover,.sl.bad:focus-visible,.issue:hover,.issue:focus-visible{outline:none;box-shadow:inset 2px 2px 0 -1px var(--red),inset -2px -2px 0 -1px var(--red)}
+
+@media(prefers-reduced-motion:reduce){
+  .hotspot-pin::after{animation:none!important;opacity:0}.mw,.manifesto-note,.mbeat{opacity:1!important;transform:none!important}.mw-underline path{stroke-dashoffset:0!important}}
 
 /* story titles carry the heal gradient (bone -> ember) */
 .story-step h2{background:linear-gradient(92deg,var(--ink) 55%,var(--ember) 110%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
@@ -621,8 +653,9 @@ header{backdrop-filter:blur(16px) saturate(1.6);-webkit-backdrop-filter:blur(16p
 .hcard:hover::before,.language-chip:hover::before{opacity:1}
 .language-chip.is-active{border-color:var(--red);background:color-mix(in srgb,var(--red) 14%,var(--panel));color:var(--red);box-shadow:0 0 24px -8px color-mix(in srgb,var(--red) 45%,transparent)}
 
-/* Minimal floating chapter rail (desktop only) */
-.chapter-rail{position:fixed;right:clamp(12px,1.8vw,26px);top:50%;transform:translateY(-50%);z-index:45;display:flex;flex-direction:column;align-items:flex-end;gap:10px;pointer-events:auto}
+/* Minimal floating chapter rail + altitude ruler (desktop only) */
+.chapter-rail{position:fixed;right:clamp(12px,1.8vw,26px);top:50%;transform:translateY(-50%);z-index:45;display:flex;align-items:center;gap:10px;pointer-events:auto}
+.chapter-dots{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
 .chapter-rail button{display:inline-flex;align-items:center;gap:8px;background:none;border:0;padding:3px 6px;cursor:pointer;font:500 10px 'JetBrains Mono',monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);opacity:.55;transition:opacity .25s,color .25s,transform .25s}
 .chapter-rail button span,.chapter-rail button em{font-style:normal;max-width:0;overflow:hidden;white-space:nowrap;opacity:0;transition:max-width .3s,opacity .25s}
 .chapter-rail button:hover span,.chapter-rail button:focus-visible span{max-width:24px;opacity:.8}
@@ -630,9 +663,40 @@ header{backdrop-filter:blur(16px) saturate(1.6);-webkit-backdrop-filter:blur(16p
 .chapter-rail button::after{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;transition:transform .25s,background .25s}
 .chapter-rail button:hover,.chapter-rail button.on{opacity:1;color:var(--red)}
 .chapter-rail button.on::after{transform:scale(1.45);background:var(--red);box-shadow:0 0 10px color-mix(in srgb,var(--red) 70%,transparent)}
+.altitude-ruler{display:flex;flex-direction:column;align-items:center;gap:6px;padding-left:6px;border-left:1px solid color-mix(in srgb,var(--line-strong) 55%,transparent);pointer-events:none;user-select:none}
+.alt-ticks{position:relative;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;width:12px;height:96px}
+.alt-ticks i{display:block;width:5px;height:1px;background:color-mix(in srgb,var(--mute) 55%,transparent)}
+.alt-ticks i.maj{width:10px;background:var(--mute)}
+.alt-needle{position:absolute;right:-2px;top:calc(var(--alt,0) * 100%);width:14px;height:2px;background:var(--red);transform:translateY(-50%);box-shadow:0 0 8px color-mix(in srgb,var(--red) 75%,transparent)}
+.alt-val{font:600 9px 'JetBrains Mono',monospace;letter-spacing:.08em;color:var(--mute);font-variant-numeric:tabular-nums}
 @media(max-width:1080px){.chapter-rail{display:none}}
 
+/* Specimen laser-wipe before/healed comparator & hotspot pins */
+.spec-stage{min-width:0}
+.spec-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.spec-modes{display:inline-flex;gap:4px;padding:3px;border-radius:999px;background:color-mix(in srgb,var(--ink) 6%,transparent);border:1px solid var(--line)}
+.spec-modes button{border:0;background:transparent;padding:4px 11px;border-radius:999px;font:600 10px 'JetBrains Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);cursor:pointer;transition:background .2s,color .2s}
+.spec-modes button.on{background:var(--ink);color:var(--bg)}
+.spec-meter{font:600 11px 'JetBrains Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--green);font-variant-numeric:tabular-nums}
+.spec-compare{position:relative;overflow:hidden;user-select:none}
+.paper-healed{position:absolute;inset:0;padding:inherit;background:linear-gradient(135deg,#f1f7f2 0%,#e9f3ec 100%);clip-path:inset(0 0 0 var(--wipe,62%));pointer-events:none;z-index:2}
+.paper-healed .sl.good{background:color-mix(in srgb,var(--green) 11%,transparent);border-left:2px solid var(--green)}
+.laser-beam{position:absolute;top:0;bottom:0;left:var(--wipe,62%);width:2px;transform:translateX(-50%);background:linear-gradient(to bottom,var(--red),var(--ember),var(--green));box-shadow:0 0 14px color-mix(in srgb,var(--red) 60%,transparent);pointer-events:none;z-index:4}
+.laser-knob{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--bg);font:700 11px 'JetBrains Mono',monospace;border:1.5px solid var(--paper);box-shadow:0 4px 14px rgba(0,0,0,.28)}
+.laser-range{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;z-index:5}
+.hotspot-pin{position:relative;display:inline-grid;place-items:center;flex:none;width:20px;height:20px;margin-right:6px;border-radius:50%;font:700 9px 'JetBrains Mono',monospace;background:var(--red);color:#fff;box-shadow:0 0 0 2px color-mix(in srgb,var(--red) 28%,transparent)}
+.hotspot-pin::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1px solid var(--red);opacity:.7;animation:pinPulse 2.2s ease-out infinite}
+.hotspot-pin.ok{background:var(--green);box-shadow:0 0 0 2px color-mix(in srgb,var(--green) 25%,transparent)}
+.hotspot-pin.ok::after{display:none}
+@keyframes pinPulse{0%{transform:scale(.88);opacity:.85}75%,100%{transform:scale(1.55);opacity:0}}
+
+/* Target-reticle corner brackets + prismatic edge-glint */
+.hcard::after,.card::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.2px;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(210px circle at var(--gx,50%) var(--gy,50%),color-mix(in srgb,var(--ember) 75%,transparent),color-mix(in srgb,var(--green) 40%,transparent) 45%,transparent 72%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.hcard:hover::after,.card:hover::after{opacity:1}
+.sl.bad:hover,.sl.bad:focus-visible,.issue:hover,.issue:focus-visible{outline:none;box-shadow:inset 2px 2px 0 -1px var(--red),inset -2px -2px 0 -1px var(--red)}
+
 @media(prefers-reduced-motion:reduce){
+  .hotspot-pin::after{animation:none!important;opacity:0}
   *,*::before,*::after{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important}
   .rq-lt{opacity:1;transform:none}
   .ann path{stroke-dashoffset:0!important}

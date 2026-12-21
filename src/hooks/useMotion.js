@@ -192,6 +192,39 @@ export default function useMotion() {
         clearProps: 'transform,opacity',
         scrollTrigger: { trigger: '#review', start: 'top 74%' },
       });
+      // encrypted / scramble-decode reveal on monospace kickers
+      {
+        const GLYPHS = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789·';
+        root.querySelectorAll('[data-scramble]').forEach((el) => {
+          const orig = el.textContent;
+          let rafId = 0;
+          const runScramble = () => {
+            cancelAnimationFrame(rafId);
+            const start = performance.now();
+            const dur = 540;
+            const step = (now) => {
+              if (!alive) return;
+              const k = Math.min(1, (now - start) / dur);
+              const lock = Math.floor(k * orig.length);
+              let out = '';
+              for (let i = 0; i < orig.length; i++) {
+                if (i < lock || orig[i] === ' ' || orig[i] === '·') out += orig[i];
+                else out += GLYPHS[(i * 7 + Math.floor(now / 36)) % GLYPHS.length];
+              }
+              el.textContent = out;
+              if (k < 1) rafId = requestAnimationFrame(step);
+              else el.textContent = orig;
+            };
+            rafId = requestAnimationFrame(step);
+          };
+          ScrollTrigger.create({ trigger: el, start: 'top 90%', once: true, onEnter: runScramble });
+          removers.push(() => {
+            cancelAnimationFrame(rafId);
+            el.textContent = orig;
+          });
+        });
+      }
+
       // display headings wipe in with a hard clip edge
       gsap.utils.toArray('.spec h2, .index-title, .credit-heading, .hh').forEach((el) => {
         gsap.from(el, {
@@ -472,20 +505,27 @@ export default function useMotion() {
           removers.push(() => { c.removeEventListener('pointermove', move); c.removeEventListener('pointerleave', leave); });
         });
 
-        // chapter rail active state synced with Lenis scroll
+        // chapter rail active state + precision altitude ruler synced with Lenis scroll
         const railBtns = [...root.querySelectorAll('.chapter-rail button[data-act]')];
-        if (railBtns.length) {
+        const altVal = root.querySelector('#alt-val');
+        const altNeedle = root.querySelector('#alt-needle');
+        if (railBtns.length || altVal) {
           const onRailScroll = (e) => {
-            const mid = (e.scroll ?? window.scrollY) + window.innerHeight * 0.42;
+            const sy = e.scroll ?? window.scrollY;
+            const mid = sy + window.innerHeight * 0.42;
             let activeIdx = 0;
             railBtns.forEach((btn, idx) => {
               const targetEl = root.querySelector(btn.dataset.act);
               if (!targetEl) return;
               const sec = targetEl.closest('section') || targetEl;
-              const top = sec.getBoundingClientRect().top + (e.scroll ?? window.scrollY);
+              const top = sec.getBoundingClientRect().top + sy;
               if (mid >= top) activeIdx = idx;
             });
             railBtns.forEach((btn, idx) => btn.classList.toggle('on', idx === activeIdx));
+            const maxY = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+            const pct = Math.max(0, Math.min(1, sy / maxY));
+            if (altVal) altVal.textContent = String(Math.round(pct * 100)).padStart(2, '0');
+            if (altNeedle) altNeedle.style.setProperty('--alt', pct.toFixed(3));
           };
           lenis.on('scroll', onRailScroll);
         }

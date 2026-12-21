@@ -90,7 +90,7 @@ export function Hero() {
       <div className="hero-orbit" aria-hidden="true">
         <span className="orbit-ring" /><span className="orbit-ring" /><span className="orbit-ring" />
       </div>
-      <span className="hero-kicker">Local code review</span>
+      <span className="hero-kicker" data-scramble>Local code review</span>
       <h1 tabIndex={-1} id="hero-title" aria-label="Redquill — every line, annotated">
         <span className="mega-word-wrap" aria-hidden="true">
           <span className="mega-word">
@@ -150,7 +150,7 @@ export function Manifesto() {
   return (
     <section className="manifesto" aria-label="Redquill statement">
       <div className="manifesto-inner">
-        <span className="manifesto-kicker">00 · the premise</span>
+        <span className="manifesto-kicker" data-scramble>00 · the premise</span>
         <p>
           {MANIFESTO_WORDS.map((w, i) => {
             const clean = w.replace(/\*/g, '');
@@ -231,17 +231,39 @@ export function Cards() {
 }
 
 const SPEC_LINES = [
-  { n: 1, code: 'def login(user, pw):' },
-  { n: 2, code: '  q = "SELECT * FROM u WHERE n=\'" + user', note: 'critical · SQL injection', fix: 'Use parameterized queries (? or %s) instead of string concatenation.' },
-  { n: 3, code: '  row = db.execute(q).fetchone()' },
-  { n: 4, code: '  h = md5(pw.encode()).hexdigest()', note: 'high · weak hash', fix: 'Replace MD5 with Argon2id or bcrypt for password hashing.' },
-  { n: 5, code: '  ok = row and row[2] == h' },
-  { n: 6, code: '  print("login", user, pw)', note: 'medium · logs the password', fix: 'Never log raw credentials; omit pw from diagnostic output.' },
-  { n: 7, code: '  return ok' },
+  { n: 1, code: 'def login(user, pw):', healed: 'def login(user, pw):' },
+  {
+    n: 2,
+    pin: '01',
+    code: '  q = "SELECT * FROM u WHERE n=\'" + user',
+    healed: '  q = db.execute("SELECT * FROM u WHERE n = %s", (user,))',
+    note: 'critical · SQL injection',
+    fix: 'Use parameterized queries (? or %s) instead of string concatenation.',
+  },
+  { n: 3, code: '  row = db.execute(q).fetchone()', healed: '  row = q.fetchone()' },
+  {
+    n: 4,
+    pin: '02',
+    code: '  h = md5(pw.encode()).hexdigest()',
+    healed: '  h = argon2.hash(pw.encode())',
+    note: 'high · weak hash',
+    fix: 'Replace MD5 with Argon2id or bcrypt for password hashing.',
+  },
+  { n: 5, code: '  ok = row and row[2] == h', healed: '  ok = row and verify_hash(row[2], pw)' },
+  {
+    n: 6,
+    pin: '03',
+    code: '  print("login", user, pw)',
+    healed: '  logger.info("login", extra={"user": user})',
+    note: 'medium · logs the password',
+    fix: 'Never log raw credentials; omit pw from diagnostic output.',
+  },
+  { n: 7, code: '  return ok', healed: '  return ok' },
 ];
 
 export function Specimen() {
   const [active, setActive] = useState(2);
+  const [wipe, setWipe] = useState(62);
   const current = SPEC_LINES.find((l) => l.n === active && l.note) || SPEC_LINES[1];
   return (
     <section className="spec tone-light">
@@ -251,24 +273,69 @@ export function Specimen() {
           <h2>One line. One finding.</h2>
           <p>
             This example flags SQL built from user input, a weak hash, and a password in
-            debug output. Click any marked line to inspect its severity, reason, and next step.
+            debug output. Click any marked line or drag the laser beam to compare before and healed code.
           </p>
           <div className="spec-callout" role="status">
-            <small>Line {current.n} · {current.note}</small>
+            <small>Pin {current.pin} · Line {current.n} · {current.note}</small>
             <p>{current.fix}</p>
           </div>
         </div>
-        <div className="paper" id="specimen" data-lenis-prevent>
-          {SPEC_LINES.map((l) => (
-            <div
-              className={'sl' + (l.note ? ' bad' : '') + (l.n === active ? ' is-selected' : '')}
-              key={l.n}
-              {...(l.note ? { 'data-n': l.note, role: 'button', tabIndex: 0, onClick: () => setActive(l.n), onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActive(l.n); } } } : {})}
-            >
-              <i>{l.n}</i>
-              <code>{highlightLine(l.code)}</code>
+        <div className="spec-stage">
+          <div className="spec-bar">
+            <div className="spec-modes" role="group" aria-label="Code comparison presets">
+              <button type="button" className={wipe >= 95 ? 'on' : ''} onClick={() => setWipe(100)}>Risky</button>
+              <button type="button" className={wipe > 5 && wipe < 95 ? 'on' : ''} onClick={() => setWipe(50)}>Split</button>
+              <button type="button" className={wipe <= 5 ? 'on' : ''} onClick={() => setWipe(0)}>Healed</button>
             </div>
-          ))}
+            <span className="spec-meter">{100 - wipe}% healed</span>
+          </div>
+          <div className="paper spec-compare" id="specimen" data-lenis-prevent style={{ '--wipe': `${wipe}%` }}>
+            <div className="paper-layer paper-risky">
+              {SPEC_LINES.map((l) => (
+                <div
+                  className={'sl' + (l.note ? ' bad' : '') + (l.n === active ? ' is-selected' : '')}
+                  key={l.n}
+                  {...(l.note ? {
+                    'data-n': l.note,
+                    role: 'button',
+                    tabIndex: 0,
+                    onClick: () => setActive(l.n),
+                    onKeyDown: (e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setActive(l.n);
+                      }
+                    },
+                  } : {})}
+                >
+                  <i>{l.n}</i>
+                  {l.pin && <span className="hotspot-pin" aria-hidden="true">{l.pin}</span>}
+                  <code>{highlightLine(l.code)}</code>
+                </div>
+              ))}
+            </div>
+            <div className="paper-layer paper-healed" aria-hidden="true">
+              {SPEC_LINES.map((l) => (
+                <div className={'sl' + (l.note ? ' good' : '')} key={l.n}>
+                  <i>{l.n}</i>
+                  {l.pin && <span className="hotspot-pin ok">✓</span>}
+                  <code>{highlightLine(l.healed)}</code>
+                </div>
+              ))}
+            </div>
+            <div className="laser-beam" aria-hidden="true">
+              <span className="laser-knob">⇆</span>
+            </div>
+            <input
+              className="laser-range"
+              type="range"
+              min={0}
+              max={100}
+              value={wipe}
+              onChange={(e) => setWipe(Number(e.target.value))}
+              aria-label="Drag to compare risky and healed code"
+            />
+          </div>
         </div>
       </div>
     </section>
@@ -325,18 +392,27 @@ const CHAPTERS = [
 export function ChapterRail() {
   return (
     <nav className="chapter-rail" aria-label="Page chapters">
-      {CHAPTERS.map(([sel, num, label], i) => (
-        <button
-          key={sel}
-          type="button"
-          className={i === 0 ? 'on' : ''}
-          data-act={sel}
-          onClick={() => scrollToEl(document.querySelector(sel), sel === '#top' ? 0 : -40)}
-        >
-          <span>{num}</span>
-          <em>{label}</em>
-        </button>
-      ))}
+      <div className="chapter-dots">
+        {CHAPTERS.map(([sel, num, label], i) => (
+          <button
+            key={sel}
+            type="button"
+            className={i === 0 ? 'on' : ''}
+            data-act={sel}
+            onClick={() => scrollToEl(document.querySelector(sel), sel === '#top' ? 0 : -40)}
+          >
+            <span>{num}</span>
+            <em>{label}</em>
+          </button>
+        ))}
+      </div>
+      <div className="altitude-ruler" aria-hidden="true">
+        <div className="alt-ticks">
+          {Array.from({ length: 9 }, (_, i) => <i key={i} className={i % 4 === 0 ? 'maj' : ''} />)}
+          <span className="alt-needle" id="alt-needle" />
+        </div>
+        <span className="alt-val" id="alt-val">00</span>
+      </div>
     </nav>
   );
 }
@@ -417,7 +493,7 @@ export function Credit() {
       <SpinBadge text="MADE WITH CARE · AKSHAT VERMA · " className="badge-credit" />
       <QuillStage />
       <aside className="credit-banner">
-        <p className="credit-label">An independent project</p>
+        <p className="credit-label" data-scramble>An independent project</p>
         <h2 className="credit-heading" id="credit-title">MADE WITH CARE <span>BY AKSHAT VERMA</span></h2>
         <p className="credit-note">Redquill keeps code on your device and puts common risks in the margin.</p>
         <svg className="signature" viewBox="0 0 320 84" aria-hidden="true">
