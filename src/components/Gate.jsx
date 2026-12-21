@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
+import * as THREE from 'three';
 import gsap from 'gsap';
 import GateScene from '../three/GateScene';
 import ErrorBoundary from './ErrorBoundary';
@@ -144,6 +145,12 @@ export default function Gate({ onEntered }) {
             dpr={[1, 1.75]}
             camera={{ fov: 42, position: [0, 0.35, 8.4], near: 0.1, far: 40 }}
             gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}
+            onCreated={(state) => {
+              if (REDUCED) state.invalidate();
+              state.gl.toneMapping = THREE.ACESFilmicToneMapping;
+              state.gl.toneMappingExposure = 1.15;
+              state.gl.outputColorSpace = THREE.SRGBColorSpace;
+            }}
           >
             <GateScene />
           </Canvas>

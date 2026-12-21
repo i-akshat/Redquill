@@ -133,7 +133,12 @@ export default function QuillStage() {
         dpr={[1, 1.75]}
         camera={{ fov: 38, position: [0, 0, 6], near: 0.1, far: 30 }}
         gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}
-        onCreated={(state) => { if (REDUCED) state.invalidate(); }}
+        onCreated={(state) => {
+          if (REDUCED) state.invalidate();
+          state.gl.toneMapping = THREE.ACESFilmicToneMapping;
+          state.gl.toneMappingExposure = 1.15;
+          state.gl.outputColorSpace = THREE.SRGBColorSpace;
+        }}
       >
         <QuillSet />
       </Canvas>

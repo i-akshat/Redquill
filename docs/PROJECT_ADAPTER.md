@@ -1,168 +1,153 @@
 # PROJECT ADAPTER — REDQUILL
 
-Created by following `UNIVERSAL_VISUAL_EXPERIENCE_PRODUCTION_SYSTEM` (U1–U20 + worked-example chapters). Evidence labels: OBSERVED / DOCUMENTED / INFERRED / PROPOSED / UNVERIFIED.
+> Filled with verified project facts from the repository baseline audit (21 December 2026). The Visual Masterpiece Engineering Bible chapters U1–U20 define the reusable process; this adapter holds only Redquill-specific decisions.
 
 ## 1. Project identity
-- Project name: Redquill — your code, annotated (OBSERVED)
-- Project type: Privacy-first, browser-only code review desk (single-page experience + working tool)
-- Repository: https://github.com/i-akshat/Redquill
-- Live URL: https://redquill-bz9.pages.dev (Cloudflare Pages project `redquill`)
+- Project name: Redquill (`@i-akshat/redquill`), version 3.1.0
+- Project type: Browser-only, offline-capable code review desk (single-page React app)
+- Repository: https://github.com/i-akshat/Redquill.git
+- Live URL: https://redquill-bz9.pages.dev/
 - Owner: Akshat Verma
-- Target launch: v3.1.0 released 2026-12-21; `main` continues as the living build
+- Target launch: already live; no target date
 
 ## 2. Purpose and audience
-- Primary goal: give developers a private first read of their code — local pattern findings with severity, reasons and next steps, without any source leaving the browser.
-- Primary audience: developers reviewing pasted/dropped snippets on desktop and mobile.
-- User context: arrives from a shared link, opens the gate, reads the story of the desk, pastes code, annotates.
-- Primary user journey: splash → gate (disc + quill, ribbon = real progress) → hero → (cards, specimen, manifesto, horizontal findings, language index) → story/heal → review desk → results → credit.
-- Desired user action: paste or drop code and press Annotate; secondary: load sample, filter findings, copy/download report.
-- Success criteria: review completes fully offline; every finding explains why; zero console errors; 60fps-class scroll on desktop, graceful on mobile.
+- Primary goal: Let a reviewer paste code or drop a file, run 61 local pattern checks across 13 languages, and act on findings — entirely on-device, with no source uploaded.
+- Primary audience: Developers doing a "first pass" code review locally.
+- User context: Privacy-sensitive; source stays in the browser; offline capable after first visit via service worker.
+- Primary user journey: Open app → choose/detect language → paste or drop code → read annotated findings with line jumps → copy/download suggested edit or report.
+- Desired user action: Review code locally and inspect safe-edits suggestions before applying.
+- Success criteria: Build, check, and test pass; findings map to lines; no network calls; works offline; accessible gate and keyboard navigation.
 
-## 3. Existing state (verified)
-- Framework: React 19.3.1 + Vite 7.3.8; 3D: React Three Fiber 9.8.2 + three 0.182.0 + drei 10.7.9 + @react-three/postprocessing 3.2.2; motion: GSAP 3.15.1 + ScrollTrigger, Lenis 1.3.32; lottie-web (lazy chunk); wrangler (deploy only). (DOCUMENTED — package.json/lockfile)
-- Package manager: npm, lockfile committed. Build: `npm run build` → `dist/`. Test: `npm test` (34 tests, node:test). Check: `npm run check`.
-- Hosting: Cloudflare Pages (`wrangler pages deploy dist`); GitHub Actions: checks (ci+test+build), release (tag → zip+checksum+GitHub Release+npm publish), deploy (guarded; needs CLOUDFLARE_API_TOKEN/ACCOUNT_ID secrets).
-- Routes: single page; anchors `#top`, `#specimen`, `#review`.
-- Strengths: zero-upload review engine (61 rules, 13 languages, own test suite); persistent 3D world with spline camera; adaptive quality (DPR drop + PerformanceMonitor); reduced-motion path; offline PWA (SW v9).
-- Known issues: see §16 QA (hero orb subtlety on light acts; GLB feather is a stylized silhouette).
-- Performance concerns: initial JS 1.6 MB raw (~450 KB gzip est.); HDRI 1.7 MB fetched once then immutable-cached; 3 canvases lifetime-gated (world always, gate until entered, credit via IntersectionObserver).
+## 3. Existing state
+- Framework and versions: React 19.3.1, React DOM 19.3.1, Vite 7.3.8, `@vitejs/plugin-react` 5.2.0
+- 3D/motion stack: `@react-three/fiber` 9.8.2, `@react-three/drei` 10.7.9, `@react-three/postprocessing` 3.2.2, `three` 0.182.0, `gsap` 3.15.1, `lenis` 1.3.32, `lottie-web` 5.13.0
+- Package manager: npm, lockfile `package-lock.json` (lockfileVersion 3)
+- Build command: `npm run build` → `vite build`, outDir `dist/`
+- Test/lint/typecheck commands: `npm test` (node --test tests/review-engine.test.js tests/site.test.js), `npm run check` (node --check review-engine.js). No TypeScript, no ESLint configured.
+- Hosting/deployment: Cloudflare Pages, project `redquill`, `wrangler.toml`; deploy via `npm run deploy` or GitHub Actions (`.github/workflows/deploy.yml`)
+- Current routes: Single page; anchor-based sections `#top`, `#review`, `#specimen`, `#language-chips`, `#story`, `#marks`, credit/footer; gate at `#rq-gate` before hero entry
+- Existing strengths: Cinematic plum-black paper-and-ink theme; persistent R3F world behind the page (morphing particle globe → galaxy → orbit rings, vermilion disc, quill GLB, finding-card arc); GSAP/Lenis scroll choreography; QualityGuard adaptive DPR; `prefers-reduced-motion` support; skip link, focus-visible, aria labels; PWA install flow; service worker (`public/sw.js`); localizable tone-light acts (warm paper vs deep black)
+- Known issues: JS chunk `index-Q8jFh7lG.js` is 1,633 kB (over the 1200 kB vite warning limit); `lottie-web` uses eval (build warning); `review-engine.js` is one large dependency-free module; gate imposes a minimum loader time even on repeat visits (sessionStorage-gated)
+- Current performance/accessibility concerns: 34 tests pass including reduced-motion and offline-cache tests; no device testing done in this audit; large bundle may affect low-end mobile
 
 ## 4. Scope and preservation
 ### Must preserve
-- Review engine behaviour and its 20 tests; all user journeys (paste/drop/upload/sample/clear/annotate/filter/jump/copy/download); offline + no-remote-request property; Akshat Verma credit lockups; installable PWA.
+- On-device, offline-only review model; no API, serverless function, account, or analytics
+- The 3D world (vermilion disc core, orbit rings, quill, morphing globe/galaxy/orbit, finding-card arc) and its cinematic opening gate
+- Paper-and-ink visual identity: plum-black void, hot coral/ember/pink accents, warm paper tone-light acts, Fraunces/Inter/Caveat/JetBrains Mono type
+- All 13 languages and 61 local checks; review engine behavior and test suite
+- Accessibility: skip link, focus-visible, reduced motion, keyboard journeys, gate as accessible progressbar
+- Cloudflare Pages static deploy from `dist/`
+
 ### May improve
-- Any visual/motion/3D layer; copy tone (never facts); section composition.
+- Bundle size / code-splitting of the 1.6 MB JS chunk
+- Gate minimum loader time on repeat visits
+- Device testing baseline (screenshots at desktop/tablet/mobile)
+- Design-token documentation (colour/type roles currently only in CSS)
+
 ### Must not change
-- Engine rule semantics; privacy contract (no fetch, no analytics, connect-src 'self'); single-theme direction (no toggle reintroduction).
+- Privacy premise (nothing leaves the browser)
+- Review engine verdicts and the 34 passing tests
+- Deploy target (Cloudflare Pages, `dist/` output, `./sw.js` at root)
+
 ### Must not add
-- Accounts, server, tracking, remote fonts/HDRIs at runtime, second scroll system, second post pipeline.
+- Audio/sound design (explicitly excluded by the bible)
+- Remote review API or telemetry
+- A second competing WebGL canvas/renderer (Vanta-style background, etc.)
+
 ### Out of scope
-- Audio (bible scope exclusion), backend, multi-file project analysis.
+- Rebranding or changing the core visual identity
+- Converting to TypeScript or adding ESLint unless separately approved
+- Adding project-portfolio or case-study sections unrelated to code review
 
 ## 5. Assets and provenance
 | Asset | Location | Type | Rights/license | Intended use | Status |
 |---|---|---|---|---|---|
-| Fraunces / Caveat / JetBrains Mono | src/assets/fonts | font (woff2, latin subset) | OFL 1.1 (self-hosted) | display/hand/mono | APPROVED |
-| Inter | @fontsource/inter (bundled) | font | OFL, via npm | grotesque system | APPROVED |
-| art_studio_1k.hdr | public/hdrs | HDRI 1k | CC0 Poly Haven | env lighting only (not visible bg) | APPROVED |
-| quill.glb | public/models | GLB (procedural, scripts/make-glb.mjs) | original | credit + gate + world quill | APPROVED |
-| scribble.json | src/assets/lottie | Lottie (hand-authored) | original | empty-desk loop | APPROVED |
-| App icons | public/icons | PNG regenerated from icon.svg | original | PWA | APPROVED |
+| quill.glb | public/models/quill.glb | 3D model | Generated by scripts/make-glb.mjs (project-owned) | Quill hero object in GateScene, QuillScene, WorldScene | In use |
+| art_studio_1k.hdr | public/hdrs/art_studio_1k.hdr | HDRI environment | Project-supplied | Image-based lighting for 3D scenes | In use |
+| icon.svg | public/icon.svg | Icon | Project-owned | Favicon / PWA icon | In use |
+| icons/icon-180.png | public/icons/icon-180.png | Icon | Project-owned | Apple touch icon | In use |
+| manifest.webmanifest | public/manifest.webmanifest | Manifest | Project-owned | PWA install | In use |
+| sw.js | public/sw.js | Service worker | Project-owned | Offline shell cache | In use |
+| fraunces (400/600/800 + italic) | src/assets/fonts/*.woff2 | Font | Local font files | Display/heading type | In use |
+| caveat (500/700) | src/assets/fonts/*.woff2 | Font | Local font files | Handwritten accents, kickers | In use |
+| JetBrains Mono (400/500) | src/assets/fonts/*.woff2 | Font | Local font files | Code, UI, motion-stack | In use |
+| Inter (@fontsource 400/500/600/800) | node_modules/@fontsource/inter | Font | SIL OFL via fontsource | Body copy | In use |
+| scribble.json | src/assets/lottie/scribble.json | Lottie animation | Project-supplied | Empty-desk scribble mark | In use |
+| review-engine.js | review-engine.js | JS module | Project-owned | 61 local pattern checks | In use |
 
-## 6. Reference register (evidence from live captures, Dec 2026)
-| Reference | State inspected | Evidence | Lesson | Adaptation in Redquill | Confidence |
-|---|---|---|---|---|---|
-| digitalpanda.com | hero + mid | OBSERVED screenshots | mega wordmark architecture; single vivid disc; serif italic tagline; 3D diorama; corner nav | monumental RED●QUILL hero, vermilion dot, italic subline | High |
-| 6g-studio.com | splash + hero | OBSERVED | hot colour-block splash; white void; floating arc gallery; live HUD | vermilion splash beat; card arc world; HUD clock/coords | High |
-| phantom.land | hero/loader | OBSERVED | black void restraint; tiny marks; one hairline accent | manifesto black band; restrained acts | High |
-| haoqi.design | hero/HUD | OBSERVED (text+loader) | mono labels, live clock/coords, hairline grid | HUD readout; contour+grid environment | Medium |
-| lottie-portfolio.framer | hero + mid | OBSERVED | rotating circular badges; sticker shapes; giant statement type | spin badges, stickers, word-reveal manifesto | High |
-| 13g.fr | hero + mid | OBSERVED | stacked mega grotesque; rotating badge; one hero object; void | type-first hero scale; badge system | High |
-| landonorris.com | hero/mid/end | OBSERVED | split serif+grotesque lockup; contour environment continuity; wireframe-over-subject; signature stroke; ticket HUD | RED/quill split logo; contour layer; signature draw; wireframe history (replaced by graticule) | High |
-| Xenolex (own project) | full source + live | OBSERVED | morphing particle globe; arc pulses; glyph depth; word-formation burst; --ca RGB split; horizontal pinned gallery; fake-bloom canvas; hover hotspots | particle morph shell, arcs, glyphs, burst, hgal, --ca, hover cards (see §12) | High |
+## 6. Reference register
+| Reference | Exact page/state | Date inspected | Evidence | Relevant lesson | Adaptation | Confidence |
+|---|---|---|---|---|---|---|
+| Three.js examples | threejs.org/examples/ | 21 Dec 2026 | DOCUMENTED | Bloom, DoF, post-processing stack | Selective bloom already in WorldScene | High |
+| React Three Fiber docs | r3f.docs.pmnd.rs | 21 Dec 2026 | DOCUMENTED | R3F v9 pairs with React 19 | Matches installed stack | High |
+| GSAP ScrollTrigger | gsap.com/docs | 21 Dec 2026 | DOCUMENTED | Scroll-scrubbed camera/wipe choreography | In use in useMotion.js | High |
+| Lenis | lenis.dev | 21 Dec 2026 | DOCUMENTED | Smooth scroll + ScrollTrigger integration | In use in useMotion.js | High |
+| Digital Panda | digitalpanda.com | 21 Dec 2026 | UNVERIFIED | Motion supports narrative, not decoration | Existing hero/manifesto choreography | Medium |
+| Phantom Land | phantom.land | 21 Dec 2026 | UNVERIFIED | Spatial navigation, continuous identity | Not applicable (code review, not portfolio) | Low |
+
+Evidence labels: OBSERVED / DOCUMENTED / INFERRED / PROPOSED / UNVERIFIED.
 
 ## 7. Visual thesis
-- Desired feeling: an editor's desk at night after the lights of the room changed — precise, quiet, then sudden colour.
-- It should communicate: your code stays here; the red pen is honest and explainable.
-- Visual metaphor: marks on a signal — findings as ember cracks that heal to green.
-- Primary focal point: the wordmark + vermilion dot (hero), the healing disc→galaxy (story), the desk (action).
-- Art-direction pillars: (1) Monumental grotesque type; (2) One signal colour, value before hue; (3) Tonal acts (paper ↔ black) as narrative; (4) Orbital precision geometry (rings, arcs, graticule); (5) Handwritten margin voice (Caveat) as the human counterpoint.
-- Motion personality: slow monumental camera, elastic small UI, velocity-reactive type.
-- It must never feel like: a neon template, a glass-card dashboard, a game UI, or a paper collage (pages deleted deliberately).
-- Three most important visual qualities: first-frame hierarchy, tonal-act rhythm, material/light coherence between DOM and WebGL.
+- Desired feeling: A quiet, disciplined reviewer's desk — plum-black void and warm paper, vermilion signal ink, monumental but readable.
+- What it must communicate: Local, private, immediate code review; risk in the margin before it ships.
+- Visual metaphor: Paper and ink on a desk; the 3D world is a persistent instrument behind the page (disc, rings, quill).
+- Primary focal point: The review desk / annotated code, with the hero wordmark (RED●QUILL) as the identity anchor.
+- Art-direction pillars: (1) One cinematic theme only — no light mode, no theme toggle; (2) Signal-on-bone-and-ink palette — vermilion for risk, green for healed; (3) Depth through the persistent 3D world, not UI clutter; (4) Restrained motion — scroll-scrubbed choreography, reduced-motion stillness.
+- Colour direction: Plum-black `#0c0c0b`, warm paper `#f4f1ea`, vermilion `#ff3d00`, ember `#ff8a3d`, pink `#ff3d5e`, green `#34c47c`
+- Typography direction: Fraunces display, Inter body/headings, Caveat handwritten accents, JetBrains Mono code/UI
+- Material direction: CSS backdrop-filter panels (glass-lite), additive glow sprites in 3D, standard materials on disc/rings
+- Motion personality: GSAP ScrollTrigger scrub, Lenis smooth scroll, damped camera/FOV, burst particle checkmark on review complete
+- Avoid: Light mode, theme toggles, generic glass cards everywhere, cursor trails, second renderer, audio
 
-## 8. Colour system — "Signal on Bone & Ink"
-Roles (production tokens in src/index.css :root):
-- Canvas dark `#0c0c0b` / Paper light `#f4f1ea` (the two grounds; scene bg animates between them)
-- Surface dark `--panel rgba(22,21,20,.78)` / light `rgba(255,255,255,.62)`
-- Text primary `#f4f1ea` on ink, `#141210` on paper; secondary `#a8a29a` / `#6f6a61`
-- Signal `--red #ff3d00`, deep `#c92a00`, light-act text signal `#c22600` (contrast-corrected)
-- Semantic: heal/reviewed green `#34c47c` (only healed state); warning amber kept for medium severity only
-- Heat (ember) exists only inside the orb/disc shaders and burst — never as UI chrome
-- Contrast (computed WCAG ratios, DOCUMENTED): bone/ink 17.35:1 · mute/ink 7.73:1 · ink/paper 16.57:1 · mute/paper 4.76:1 · vermilion/ink 5.52:1 · deep vermilion/paper ≈5.2:1 · green/ink 8.70:1. UI vermilion on paper is 3.15:1 → restricted to large display text and graphics (3:1), never small text (hence the light-act deepening).
-- 3D colour management: renderer sRGB output (three default in r152+), textures annotated SRGBColorSpace, HDRI env via Poly Haven file, emissive only in shader cracks/burst; bloom threshold 0.6 luminance so only disc/glow bloom (bible A8.5 selective bloom).
+## 8. Hero
+- Primary message: Redquill — every line, annotated; local code review, your source never leaves this browser.
+- Main visual: Monumental RED●QUILL wordmark over the persistent 3D stage (disc orb, gyroscope rings, ink ribbon loop).
+- Composition: Centered wordmark, kicker above, lede and actions below, stickers at depth layers, hero-bar at bottom.
+- Camera/crop: Single R3F canvas behind the page; camera on spline (CAM_POS/CAM_LOOK in WorldScene.jsx), hero framing at p≈0.
+- Actions: "Review code" (→ #review), "See an example" (→ #specimen)
+- Opening state: Gate opens, disc scales in via `backOut`, title letters stagger in, accent disc pops.
+- Settled state: Wordmark readable, 3D stage stable behind, navigation available.
+- Responsive variants: Desktop full composition; mobile (≤640px) reduced padding, hidden stickers, wrapped hero-bar; tablet between.
+- Reduced-motion state: Animations reduced to .01s, transitions none, 3D renders as still frame (frameloop demand), cursor/ink field disabled.
 
-## 9. Typography and layout
-- Display: Inter 900 (mega wordmark, headings 800 tight); Serif italic accent: Fraunces italic (subline, em accents); Hand: Caveat (margin notes, signature); Mono: JetBrains Mono (HUD, labels, code).
-- Scale: fluid clamps (mega 14.5vw→224px cap; h2 5.5vw→72px; body 17px/1.65 Inter).
-- Grid: hairline contour+grid environment; content max 1100px (wrap), section side padding via `--mx` margin line.
-- Radii: panels 20-26px, pills 999px, cards 8-14px. Borders 1px token lines. Shadows: soft, tinted per act (light acts neutral-warm neutral).
-- Responsive: hero recomposes (orb right-third → mobile aspect scale .5, camera +1.4z), stickers hidden <900px, HUD hidden <1120px, desk toolbar wraps.
+## 9. Experience map
+| Page/section | Purpose | Content | Main visual | Interaction | Transition | Acceptance test |
+|---|---|---|---|---|---|---|
+| Gate | Opening act | Title, loader progress, "Enter" | Disc + gyroscope rings + quill | Click enter, ribbon draws with load progress | Dolly into disc → hero | Accessible progressbar, hands to hero |
+| Hero | Identity | Wordmark, lede, CTAs | 3D stage behind | Scroll, pointer parallax on stickers | Dissolve into next acts | Still frame readable, CTA reachable |
+| Cards | What it does | 3 feature cards | Tone-light paper panel | Hover tilt (fine pointer) | Scroll reveal | Cards reveal on scroll |
+| Specimen | Sample findings | Annotated code lines | Paper code view | Click to jump | Clip-wipe heading | Findings highlight |
+| Language index | Choose language | 13 chips | Two-column layout | Click chip | Scroll reveal | Desk prepares review |
+| HGal | Common findings | Horizontal finding cards | Sideways gallery | Click to load sample | Pin + scrub | Horizontal scroll works |
+| Story | Narrative passage | 3 story steps | Pinned frame, wipe | Scroll | Pinned scrub | Captions crossfade |
+| Wordmark strip | Identity rhythm | Repeating RED●QUILL | Giant outline wordmark | Scroll | Horizontal scrub | Wordmark drifts across frame |
+| Review desk | Core review | Paste/drop code, findings | Editor + result panels | Paste, drop, filter, jump | Desk approach fade | Findings map to lines |
+| Marquee | Category rhythm | Repeating categories | Rotated red band | Velocity-reactive | Continuous | Page lean tracks scroll |
+| Credit | Closure | Made by Akshat Verma | Quill stage + signature | None | Scroll reveal | Signature draws in |
+| Footer | Navigation + stack | Logo, back to top | Motion stack list | Click | None | Back to top works |
 
-## 10. Hero production spec
-- Primary message: "RED●QUILL — every line, annotated."
-- Main focal subject: grotesque wordmark with vermilion disc; supporting: 3D arc gallery + particle globe shell behind, GLB quill foreground-right.
-- Composition: centered monumental type on warm paper; negative space top corners (HUD left-clock right); bottom instrument bar (rule count / scroll cue / zero-upload).
-- Camera: world spline pose 0 (0, .35, 9.4 → look 0,.3,0), intro dolly pull 2.6 units resolves by heroIn; mouse offset bounded ±0.55.
-- Opening state: gate splash (flat vermilion field, black R) → disc flight → light hero.
-- Settled state: letters staggered in, disc popped, stickers floating, orb shell dim behind right third.
-- Motion sequence: splash lift (0s) → gate disc dolly (1.25s) → letters stagger (0s) → disc pop (.5s) → sub/lede/bar (.55-.85s) → stickers (1s) → ann circle draws (1.25s). Scroll exit: letter-spacing loosens, stage dissolves/scales, world rotates on.
-- Reduced motion: static composed hero (no intro offsets applied; disc static red sphere; stickers static).
+## 10. Technical plan
+- Architecture: Single-page React app; one persistent R3F canvas (`glwrap`) behind all DOM sections; GSAP/Lenis own scroll choreography; shared `motion` store bridges scroll progress to Three.js uniforms; review engine is a dependency-free module.
+- Dependencies to retain: All current (React 19, R3F v9, Three.js 0.182, GSAP, Lenis, lottie-web, drei, postprocessing).
+- Dependencies to add and why: None proposed yet; bundle analysis needed before any addition.
+- 3D/rendering approach: R3F declarative scene, custom ShaderMaterials (globe morph, arcs, burst), `@react-three/postprocessing` selective bloom, Environment HDRI, QualityGuard adaptive DPR degradation.
+- Animation owner: GSAP owns DOM transforms and scroll timeline; R3F `useFrame` owns continuous 3D secondary motion; shared `motion` store is the single bridge (store.js:3).
+- Asset pipeline: Local woff2 fonts, quill.glb generated by scripts/make-glb.mjs, 1k HDRI, procedural canvas textures (textures.js).
+- Performance budget: Stable 60 FPS desktop, smooth mobile; DPR cap [1, 1.75]; QualityGuard degrades to DPR 1 if frame cost >26ms over 120 frames; JS chunk 1,633 kB is over the 1200 kB warning (pre-existing).
+- Error handling: Gate falls back to immediate entry under reduced motion; GLB has procedural quill fallback; service worker caches shell.
+- Rollback plan: Revert to previous tag; static `dist/` deployable anywhere served from root with `./sw.js`.
 
-## 11. Experience map
-| Section | Purpose | Primary visual | Interaction | Transition |
-|---|---|---|---|---|
-| Gate | load + invite | disc + rings + GLB quill + ribbon progress | Enter button (keyboard native) | clip-circle reveal into hero |
-| Hero | identity + promise | mega wordmark, arc gallery, particle globe | magnetic CTAs, mouse parallax | letters/track morph on scroll |
-| Cards | capability trio | glass cards (tape) | tilt/spotlight hover | drift-in alternating |
-| Specimen | proof of annotations | code card with staged marks | scroll-triggered bad-line reveal | paper→manifesto tonal cliff |
-| Manifesto | thesis statement | word-by-word ink-in type on black | scrub opacity per word | morph to horizontal |
-| HGal | findings at scale | pinned horizontal card rail | click card → desk+sample | pin scrub |
-| Index | language choice | mono chips | click → sets desk language | spring chips |
-| Story | the heal | pinned: globe morphs to galaxy, cards heal red→green, camera flies through arc | scrub (reversible) | tonal morph to black |
-| Desk | the tool | editor + results dashboard | full review journey; burst on complete | focus-pull entrance |
-| Marquee/Credit | closure | vermilion band; light credit with GLB emblem + signature | signature draws on scroll | back-to-top |
+## 11. QA
+- Target browsers: Modern desktop Chrome/Firefox/Safari/Edge; mobile Safari/Chrome.
+- Target devices: Desktop, tablet, mobile portrait.
+- Viewport matrix: 1440×900, 1280×800, 1024×768, 768×1024, 390×844, 360×800 (per bible U14/U25).
+- Accessibility target: Keyboard-only navigation, visible focus-visible (red outline), skip link, reduced-motion respected, gate as progressbar with aria values.
+- Visual screenshots: Initial load, settled hero, every major section, hover/focus, mobile, tablet, desktop, reduced motion, loading/fallback.
+- Acceptance criteria: `npm run build`, `npm run check`, `npm test` all pass; no console errors; no regressions in the 34 tests; reduced-motion story still readable and 3D still.
+- Known limitations: No device lab testing performed in this audit; bundle size warning; gate minimum loader time.
 
-## 12. Scene and asset plan
-- Scene graph: WorldScene(root group: disc sphere standard mat, glow sprite, metal ring, particle globe points [sphere/galaxy/orbit morph attrs], hotspot points, bezier arc lines, glyph sprite group, 7 card holders [red+green pairs], dust points) + scene-root: GLB quill group, burst points, drei Grid floor, Sparkles, Environment(HDRI), optional Bloom. GateScene: vermilion disc + metal rings + ribbon tube + GLB quill + sparkles + gradient-free CSS void. QuillScene (credit): vermilion disc + GLB quill + sparkles, IO-gated loop.
-- Coordinates: Y-up, camera looks -Z, 1 unit ≈ prop scale; group scale .82 desktop / .5 mobile-ish aspect factor.
-- Camera: single owner = spline pose (CAM_POS/CAM_LOOK Catmull-Rom over scroll progress) + bounded offsets (mouse ≤0.55, handheld ≤0.024, intro pull). Modes: intro/hero/drift/story/desk via progress ranges; reduced = static hero pose demand-render.
-- Lighting: HDRI (art_studio, frames=1) + key/fill handled by env; gate/credit add explicit point/directional rigs. No shadow maps (contact via sprite blob + grid).
-- Materials: disc standard (rough .38 metal .15 env 1.2); rings standard metal (.9/.3 env 1.5); cards basic map (unlit posters, intentional); points additive shaders; burst additive shader.
-- Interactive objects: arc cards (raycast hover tooltip + click→desk sample), desk tilt, magnetic buttons, custom cursor (snap/text modes).
-- Asset pipeline: GLB via scripts/make-glb.mjs (three GLTFExporter, deterministic); HDRI downloaded CC0; fonts self-hosted subsets; Lottie hand-authored JSON lazy chunk.
-- LOD/tiers: High (24k points, bloom, dpr≤1.75) / Balanced (9k points mobile, no bloom, dpr≤1.5) / Degraded (PerformanceMonitor + fps guard drops dpr/points/no bloom) / Reduced (demand frameloop, hero pose) / No-WebGL (ErrorBoundary → DOM-only, all content reachable).
-
-## 13. Motion system
-- Personality: monumental camera, elastic micro-UI, velocity-reactive type.
-- Tokens: --dur-micro .25s · --dur-ui .45s · --dur-reveal .9s · --dur-camera 1.2s · --dur-ambient 6s; easings: power4.out (arrivals), power3.out (UI), power2.inOut (camera paths), back.out (disc pop, overshoot only there), elastic.out (desk tilt release only).
-- Ownership: GSAP owns DOM transforms + ScrollTrigger progress (single `motion` bridge object in store.js); R3F useFrame owns continuous secondary motion (spin inertia, bob, twinkle); camera position single owner = spline + bounded offsets (never pointer-driven absolute).
-- Scroll: Lenis (lerp .085) is the only scroll system; ScrollTrigger.update on lenis scroll; velocity drives skew + --ca RGB split + FOV/roll in 3D.
-- Reduced motion: no Lenis, no intro offsets, demand-render stills, story stacks, custom cursor/ink/glow absent, splash skipped — content and navigation fully available.
-
-## 14. Engineering plan
-- Architecture: React SPA, single page; three canvases lifetime-gated (gate unmounts after enter; credit IO-gated); shared mutable `motion` bridge (no per-frame React state); gsap.context cleanup in useMotion; ErrorBoundary per canvas (content survives WebGL failure).
-- Dependencies retained: three, @react-three/fiber v9 (React 19-matched), drei, @react-three/postprocessing, gsap, lenis. Added with reasons: @fontsource/inter (grotesque system), lottie-web (lazy chunk, one animation), wrangler (deploy only).
-- Rendering: WebGLRenderer antialias, alpha-gated canvases for gate/credit, opaque animated background for world; DPR caps + adaptive degrade.
-- Rollback: git history per round; previous release v3.1.0 tag remains deployable.
-
-## 15. Responsive and accessibility plan
-- Targets: 1440×900, 1280×800, 1024×768 (tablet), 768×1024, 390×844, 360×800 (evidence captured at 1440 + 390 + 1024 in QA runs).
-- Keyboard: skip link, focus-visible outlines, native buttons/select/textarea order preserved, gate Enter button focusable, story readable without scroll-jacking (native fraction scrub, reversible).
-- Contrast: measured §8 — all body text ≥4.5:1; vermilion small text only via deepened light-act token (≈5.2:1); state never by colour alone (severity icons/text labels accompany chips).
-- Reduced motion: see §13. Touch: no hover-only essentials (tooltips duplicated by HGal buttons + desk sample), targets ≥40px.
-
-## 16. QA and acceptance (evidence captured this cycle)
-- [x] Initial load (splash) / [x] Settled hero (1440 + 390) / [x] Every major section / [x] Key interactions (review flow, filters via tests + screenshots) / [x] Mobile portrait / [x] Reduced motion (emulated: gate instant-ready, no cursor/ink) / [x] Tablet 1024 hero (capture in QA pass) / [x] Effects-off hero (canvas hidden — DOM composition) / [x] Grayscale hero (filter capture)
-- Acceptance gates: build+tests before every ship (34 tests, `npm run build`); production curl 200 + asset hash match after each deploy.
-- Known limitations: gate feather reads graphic rather than photoreal (stylized silhouette, accepted); hero particle globe is intentionally whisper-quiet on light acts (density lives in dark acts); bundle initial JS ~1.6MB raw (three+drei+postprocessing) with HDRI 1.7MB cached immutably after first load.
-
-## 17. Decisions and approvals
-| Decision | Chosen | Reason (evidence) | Trade-off |
-|---|---|---|---|
-| Single theme, tonal acts | light↔dark by section, no toggle | refs alternate tones within one page (OBSERVED Lando/Panda/Phantom) | more token management |
-| Vermilion signal | #ff3d00 single accent | brand name is literally red; rivals run one accent (OBSERVED) | deep variant needed for paper small-text contrast |
-| Disc → arc gallery | cards + dot + GLB quill | 6G arc + Panda dot (OBSERVED) | story heal carried by cards+morph shell |
-| Particle morph globe | Xenolex technique adapted | OBSERVED Xenolex source (app.js) | point budget on mobile (9k + degrade) |
-| Local GLB pipeline | procedural export script | no Blender in environment; deterministic asset | feather silhouette is stylized, not sculpted |
-| HDRI self-hosted | Poly Haven CC0 1k | offline + CSP 'self' preserved | 1.7MB one-time |
-| Liquid glass as CSS | material language, not the WebGL lib | lib needs html2canvas sampling (cost + dynamic-content fragility, DOCUMENTED in its README) | no true refraction |
-
-## 18. Release report (current)
-- What changed: see git history (v3.0.0 React migration → v3.1.0 GLB/HDRI/Lottie → tonal-act + arc-world rebuilds → Xenolex transplant → this adapter + resilience pass).
-- Preserved: review engine + all journeys + offline PWA + credit lockups.
-- Build/test: 34 tests passing; production build green each ship.
-- Performance: adaptive tiers (§12); measured bundle in §16.
-- Accessibility: §8 contrast measured; reduced-motion path verified by emulation.
-- Known limitations: §16. Remaining work: none blocking; optional Theatre.js authoring pass evaluated and declined (spline keys already give authored camera; bible A2.2 single-owner rule).
-- Release approval: owner-directed iterations; tags v3.0.0 / v3.1.0 published with GitHub Releases + npm packages.
+## 12. Approval
+- Approved direction: Existing Redquill paper-and-ink cinematic identity is the visual truth; do not rebrand.
+- Open decisions: Bundle-splitting strategy for the 1.6 MB chunk; whether to add design-token docs mirroring index.css.
+- Date: 21 December 2026

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
+import * as THREE from 'three';
 import WorldScene, { QualityGuard } from './three/WorldScene';
 import Gate from './components/Gate';
 import Cursor from './components/Cursor';
@@ -168,7 +169,14 @@ export default function App() {
           dpr={degraded ? 1 : [1, small ? 1.5 : 1.75]}
           camera={{ fov: 40, near: 0.1, far: 60, position: [0, 0.35, 9.2] }}
           gl={{ alpha: true, antialias: true, powerPreference: 'high-performance', stencil: false }}
-          onCreated={(state) => { if (REDUCED) state.invalidate(); }}
+          onCreated={(state) => {
+            if (REDUCED) state.invalidate();
+            // Cinematic tone mapping: ACESFilmic for a proper filmic response,
+            // slightly raised exposure so the plum-black void keeps detail.
+            state.gl.toneMapping = THREE.ACESFilmicToneMapping;
+            state.gl.toneMappingExposure = 1.15;
+            state.gl.outputColorSpace = THREE.SRGBColorSpace;
+          }}
         >
           <WorldScene effects={!small && !degraded} onCardHover={onCardHover} onCardClick={flyToDemo} />
           <QualityGuard onDegrade={() => setDegraded(true)} />

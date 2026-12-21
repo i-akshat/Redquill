@@ -195,8 +195,8 @@ function buildWorld(gl, small) {
   };
 
   // disc core (lit sphere) + halo glow
-  const discMat = new THREE.MeshStandardMaterial({ color: DISC_RED.clone(), roughness: 0.38, metalness: 0.15, envMapIntensity: 1.2, transparent: true, opacity: 1 });
-  const disc = new THREE.Mesh(new THREE.SphereGeometry(1.12, 64, 48), discMat);
+  const discMat = new THREE.MeshStandardMaterial({ color: DISC_RED.clone(), roughness: 0.3, metalness: 0.2, envMapIntensity: 1.4, emissive: DISC_RED.clone(), emissiveIntensity: 0.18, transparent: true, opacity: 1 });
+  const disc = new THREE.Mesh(new THREE.SphereGeometry(1.12, 80, 60), discMat);
   group.add(disc);
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({
     map: makeGlowTexture('rgba(255,150,90,.9)', 'rgba(255,90,40,0)'),
@@ -327,7 +327,7 @@ function buildWorld(gl, small) {
   group.add(glyphGroup);
 
   // metallic instrument ring
-  const ringMat = new THREE.MeshStandardMaterial({ color: RING_RED.clone(), metalness: 0.9, roughness: 0.3, envMapIntensity: 1.5, transparent: true, opacity: 0.9 });
+  const ringMat = new THREE.MeshStandardMaterial({ color: RING_RED.clone(), metalness: 0.95, roughness: 0.2, envMapIntensity: 1.8, emissive: RING_RED.clone(), emissiveIntensity: 0.1, transparent: true, opacity: 0.95 });
   const ring = new THREE.Mesh(new THREE.TorusGeometry(1.95, 0.018, 8, 140), ringMat);
   ring.rotation.x = 1.25;
   group.add(ring);
@@ -487,8 +487,11 @@ const _look = new THREE.Vector3();
 const _lookCur = new THREE.Vector3(0, 0.3, 0);
 const _tmpC = new THREE.Color();
 const _tmpC2 = new THREE.Color();
-const _ray = new THREE.Raycaster();
-const _ndc = new THREE.Vector2();
+  const _ray = new THREE.Raycaster();
+  const _ndc = new THREE.Vector2();
+  const keyLightRef = useRef(null);
+  const rimLightRef = useRef(null);
+  const fillLightRef = useRef(null);
 
 export default function WorldScene({ effects = false, onCardHover = null, onCardClick = null }) {
   const gl = useThree((s) => s.gl);
@@ -708,12 +711,21 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
     w.moteMat.uniforms.uFade.value = (1 - lightK) * env * 0.85;
     w.dustMat.opacity = 0.32 * Math.max(env, 0.22);
     w.dustMat.color.lerpColors(DUST_DARK, DUST_LIGHT, lightK);
+
+    // authored light breathing: rim breathes warm, fill drifts cool, key holds steady
+    if (rimLightRef.current) rimLightRef.current.intensity = 22 + Math.sin(t * 1.1) * 4;
+    if (fillLightRef.current) fillLightRef.current.intensity = 14 + Math.cos(t * 0.7) * 3;
+    if (keyLightRef.current) keyLightRef.current.intensity = 1.15 + Math.sin(t * 0.5) * 0.06;
   });
 
   return (
     <>
       <Suspense fallback={null}>
         <Environment files={HDRI_URL} resolution={64} frames={1} />
+        {/* Lighting rig: key + warm rim + cool fill, tuned to the vermilion signal palette */}
+        <directionalLight ref={keyLightRef} position={[-3, 4, 5]} intensity={1.15} color="#ffffff" castShadow />
+        <pointLight ref={rimLightRef} position={[3, -1, 4]} intensity={22} distance={18} decay={2} color="#ff8a3d" />
+        <pointLight ref={fillLightRef} position={[-3, 2, -4]} intensity={14} distance={16} decay={2} color="#34c47c" />
       </Suspense>
       <primitive object={world.group} />
       <group position={[1.55, -0.55, 1.1]} rotation={[0.15, 0.3, -0.7]}>
