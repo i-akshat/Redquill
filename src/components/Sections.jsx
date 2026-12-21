@@ -203,7 +203,7 @@ const SPEC_LINES = [
 
 export function Specimen() {
   return (
-    <section className="spec">
+    <section className="spec tone-light">
       <div className="specwrap">
         <div className="spt">
           <span className="kicker">sample findings</span>
@@ -228,7 +228,7 @@ export function Specimen() {
 
 export function LanguageIndex({ onPick }) {
   return (
-    <section className="language-index" aria-labelledby="index-title">
+    <section className="language-index tone-light" aria-labelledby="index-title">
       <div className="index-inner">
         <div className="index-copy">
           <span className="kicker">the index</span>
@@ -294,7 +294,7 @@ export function Marquee() {
 
 export function Credit() {
   return (
-    <section className="credit-section" aria-labelledby="credit-title">
+    <section className="credit-section tone-light" aria-labelledby="credit-title">
       <SpinBadge text="MADE WITH CARE · AKSHAT VERMA · " className="badge-credit" />
       <QuillStage />
       <aside className="credit-banner">

@@ -329,7 +329,7 @@ footer{padding:34px clamp(18px,5vw,56px) 44px;font:500 13px 'JetBrains Mono',mon
 #q.hide{opacity:0}
 
 /* ---------- opening gate ---------- */
-#rq-gate{position:fixed;inset:0;z-index:140;display:block;overflow:hidden;background:radial-gradient(ellipse at 68% 46%,#2a0f18 0%,#150a0e 52%,#0a0608 100%);color:#f7efe4}
+#rq-gate{position:fixed;inset:0;z-index:140;display:block;overflow:hidden;background:radial-gradient(ellipse at 68% 46%,#1c1512 0%,#0d0c0b 55%,#070707 100%);color:#f4f1ea}
 #rq-gate::before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 54px,rgba(243,234,217,.035) 55px 56px)}
 .rq-gate-scene{position:absolute;inset:0;pointer-events:none}
 .rq-gate-scene canvas{width:100%!important;height:100%!important;display:block}
@@ -362,7 +362,7 @@ html.lenis,html.lenis body{height:auto}
 
 /* ---------- v4 signature layer ---------- */
 /* 6G color-block splash */
-.rq-splash{position:absolute;inset:0;z-index:6;display:grid;place-items:center;background:linear-gradient(155deg,#ff8a3d 0%,#ff3d00 45%,#d62e00 78%,#7a0d02 115%);color:#160a06;will-change:transform}
+.rq-splash{position:absolute;inset:0;z-index:6;display:grid;place-items:center;background:linear-gradient(160deg,#ff5a00 0%,#ff3d00 55%,#d62e00 100%);color:#160a06;will-change:transform}
 .rq-splash-mark{font:italic 800 clamp(220px,42vw,560px)/0.8 Fraunces,Georgia,serif;letter-spacing:-.06em;transform:translateY(4%)}
 .rq-splash-word{position:absolute;left:calc(var(--mx) + clamp(0px,2.5vw,34px));bottom:44px;font:500 11px 'JetBrains Mono',monospace;letter-spacing:.24em;text-transform:uppercase;color:#2a0d04}
 

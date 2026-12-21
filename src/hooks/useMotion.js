@@ -12,9 +12,31 @@ export default function useMotion() {
     const root = document;
     const showInk = () => root.querySelectorAll('.ann path').forEach((p) => { p.style.strokeDashoffset = 0; });
 
+    // tonal-act zones: which scroll ranges sit on warm paper ground
+    const lightZones = [];
+    const measureZones = () => {
+      lightZones.length = 0;
+      ['.hero', '.cards', '.spec', '.language-index', '.credit-section'].forEach((sel) => {
+        const el = root.querySelector(sel);
+        if (!el) return;
+        const sec = el.closest('section') || el;
+        const top = sec.getBoundingClientRect().top + window.scrollY;
+        lightZones.push([top, top + sec.offsetHeight]);
+      });
+    };
+    measureZones();
+    const zoneTimer = setTimeout(measureZones, 1500);
+    const onResizeZones = () => measureZones();
+    window.addEventListener('resize', onResizeZones);
+    if (document.fonts) document.fonts.ready.then(measureZones).catch(() => {});
+    const inLight = (scrollY) => {
+      const mid = scrollY + window.innerHeight * 0.5;
+      return lightZones.some(([a, b]) => mid >= a && mid <= b);
+    };
+
     if (REDUCED) {
       showInk();
-      const setAct = () => document.body.classList.toggle('act-light', window.scrollY < window.innerHeight * 0.92);
+      const setAct = () => document.body.classList.toggle('act-light', inLight(window.scrollY));
       setAct();
       window.addEventListener('scroll', setAct, { passive: true });
       root.querySelectorAll('.sl.bad').forEach((e) => e.classList.add('on'));
@@ -46,9 +68,9 @@ export default function useMotion() {
           hd.classList.toggle('hide', e.direction === 1 && e.scroll > 320);
           hd.classList.toggle('solid', e.scroll > 40);
         }
-        document.body.classList.toggle('act-light', e.scroll < window.innerHeight * 0.92);
+        document.body.classList.toggle('act-light', inLight(e.scroll));
       };
-      document.body.classList.add('act-light');
+      document.body.classList.toggle('act-light', inLight(window.scrollY));
       lenis.on('scroll', onLenisScroll);
 
       // anchor links ride Lenis
@@ -327,6 +349,8 @@ export default function useMotion() {
 
     return () => {
       alive = false;
+      clearTimeout(zoneTimer);
+      window.removeEventListener('resize', onResizeZones);
       removers.forEach((fn) => fn());
       ctx.revert();
       if (lenis) lenis.destroy();

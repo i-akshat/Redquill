@@ -19,35 +19,11 @@ function GltfQuill() {
 useGLTF.preload(QUILL_MODEL_URL);
 import * as THREE from 'three';
 import { motion, REDUCED, clamp01, damp, lerp } from '../store';
-import { makeGlowTexture, makeDiscMaterial, makeAtmosphereMaterial } from './textures';
+import { makeGlowTexture } from './textures';
 
 const HDRI_URL = `${import.meta.env.BASE_URL}hdrs/art_studio_1k.hdr`;
 
-const GRAD_VERT = /* glsl */ `
-varying vec2 vUv;
-void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
-const GRAD_FRAG = /* glsl */ `
-uniform float uTime;
-varying vec2 vUv;
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float noise(vec2 p) {
-  vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
-}
-float fbm(vec2 p) {
-  float v = 0.0; float a = 0.55;
-  for (int i = 0; i < 4; i++) { v += a * noise(p); p *= 2.03; a *= 0.5; }
-  return v;
-}
-void main() {
-  vec2 p = vUv * 3.0 + vec2(uTime * 0.028, -uTime * 0.019);
-  float n = fbm(p);
-  vec3 col = mix(vec3(0.015, 0.015, 0.015), vec3(0.30, 0.05, 0.02), smoothstep(0.25, 0.78, n));
-  col = mix(col, vec3(0.36, 0.07, 0.05), smoothstep(0.55, 0.95, fbm(p * 1.4 + 7.0)) * 0.5);
-  float vig = smoothstep(1.05, 0.32, length(vUv - 0.5) * 1.45);
-  col *= mix(0.5, 1.0, vig);
-  gl_FragColor = vec4(col, 1.0);
-}`;
+
 
 // The opening act, rebuilt around the orb (no book, no pages): a hot cracked
 // disc with gyroscope rings and a quill resting against it. The red ribbon
@@ -64,25 +40,15 @@ export default function GateScene() {
   const mouseRef = useRef({ x: 0, y: 0 });
 
   const built = useMemo(() => {
-    const shared = { uTime: { value: 0 }, uHeal: { value: 0 }, uOpacity: { value: 1 } };
-    const discMat = makeDiscMaterial(shared);
-
     // ribbon arc wrapping ~300 degrees around the disc
     const pts = [];
     for (let k = 0; k <= 48; k++) {
       const a = -0.5 + (k / 48) * Math.PI * 1.75;
-      pts.push(new THREE.Vector3(Math.cos(a) * 2.2, Math.sin(a) * 2.2, 0.16));
+      pts.push(new THREE.Vector3(Math.cos(a) * 1.78, Math.sin(a) * 1.78, 0.16));
     }
     const ribbonGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, 0.026, 6, false);
     const glowTex = makeGlowTexture('rgba(255,160,95,.95)', 'rgba(255,77,141,0)');
-    const gradMat = new THREE.ShaderMaterial({
-      uniforms: { uTime: shared.uTime },
-      vertexShader: GRAD_VERT,
-      fragmentShader: GRAD_FRAG,
-      depthWrite: false,
-    });
-    const atmosMat = makeAtmosphereMaterial(shared);
-    return { shared, discMat, ribbonGeo, glowTex, gradMat, atmosMat };
+    return { ribbonGeo, glowTex };
   }, []);
 
   useEffect(() => {
@@ -97,11 +63,8 @@ export default function GateScene() {
 
   useEffect(() => {
     return () => {
-      built.discMat.dispose();
       built.ribbonGeo.dispose();
       built.glowTex.dispose();
-      built.gradMat.dispose();
-      built.atmosMat.dispose();
     };
   }, [built]);
 
@@ -111,7 +74,7 @@ export default function GateScene() {
     const open = motion.gateOpen;
     const mx = mouseRef.current.x;
     const my = mouseRef.current.y;
-    built.shared.uTime.value = t;
+    void t;
 
     const g = groupRef.current;
     if (g) {
@@ -183,27 +146,22 @@ export default function GateScene() {
       <directionalLight position={[-5, 4, 6]} intensity={1.1} color="#9db4ff" />
       <pointLight position={[3, 2, 4]} intensity={28} distance={16} decay={2} color="#ffb37a" />
       <pointLight position={[-2.5, -1.5, 3]} intensity={10} distance={12} decay={2} color="#ff7a3d" />
-      {/* ShaderGradient-style animated backdrop */}
-      <mesh position={[0, 0, -7]} material={built.gradMat}>
-        <planeGeometry args={[38, 22]} />
-      </mesh>
       <group ref={groupRef} position={[2.15, -0.1, 0]} scale={0.82}>
-        <sprite scale={[9, 9, 1]}>
-          <spriteMaterial map={built.glowTex} transparent opacity={0.45} depthWrite={false} blending={THREE.AdditiveBlending} />
+        <sprite scale={[6, 6, 1]}>
+          <spriteMaterial map={built.glowTex} transparent opacity={0.16} depthWrite={false} blending={THREE.AdditiveBlending} />
         </sprite>
-        <mesh material={built.discMat}>
-          <sphereGeometry args={[1.7, 64, 48]} />
-        </mesh>
-        <mesh material={built.atmosMat}>
-          <sphereGeometry args={[2.08, 48, 32]} />
+        {/* the Panda dot: one flat vermilion disc, one ink ring */}
+        <mesh>
+          <circleGeometry args={[1.35, 64]} />
+          <meshBasicMaterial color="#ff3d00" />
         </mesh>
         <mesh ref={ring1Ref}>
-          <torusGeometry args={[2.2, 0.018, 8, 140]} />
-          <meshBasicMaterial color="#ff5a36" transparent opacity={0.65} depthWrite={false} />
+          <torusGeometry args={[1.62, 0.02, 8, 140]} />
+          <meshStandardMaterial color="#ff5a36" metalness={0.9} roughness={0.3} envMapIntensity={1.5} transparent opacity={0.85} />
         </mesh>
         <mesh ref={ring2Ref}>
-          <torusGeometry args={[2.55, 0.013, 8, 140]} />
-          <meshBasicMaterial color="#ffa03d" transparent opacity={0.5} depthWrite={false} />
+          <torusGeometry args={[1.85, 0.014, 8, 140]} />
+          <meshStandardMaterial color="#241a16" metalness={0.85} roughness={0.35} envMapIntensity={1.3} transparent opacity={0.7} />
         </mesh>
         <mesh ref={ribbonRef} geometry={built.ribbonGeo}>
           <meshBasicMaterial color="#ff4633" />

@@ -34,7 +34,7 @@ test('the app is a Vite + React Three Fiber build with the motion stack', () => 
   assert.match(read('src/App.jsx'), /<Canvas[\s\S]*?WorldScene/);
   assert.match(read('src/hooks/useMotion.js'), /registerPlugin\(ScrollTrigger\)/);
   assert.match(read('src/hooks/useMotion.js'), /new Lenis\(/);
-  assert.match(read('src/three/WorldScene.jsx'), /makeDiscMaterial/);
+  assert.match(read('src/three/WorldScene.jsx'), /makeCardTexture/);
   assert.match(read('src/three/GateScene.jsx'), /Sparkles/);
   assert.match(read('src/three/GateScene.jsx'), /Float/);
 });
@@ -144,8 +144,8 @@ test('a single cinematic theme: no light mode, no theme toggle, monumental hero'
   assert.match(sections, /hero-bar/);
   assert.match(read('src/three/QuillScene.jsx'), /Sparkles/);
   assert.match(read('src/three/WorldScene.jsx'), /CAM_POS/);
-  assert.match(read('src/three/WorldScene.jsx'), /makeDiscMaterial/);
-  assert.match(read('src/three/textures.js'), /uHeal/);
+  assert.match(read('src/three/WorldScene.jsx'), /makeCardTexture/);
+  assert.match(read('src/three/textures.js'), /makeCardTexture/);
   assert.doesNotMatch(read('src/three/textures.js'), /makePageTexture/);
   assert.ok(!existsSync(path.join(root, 'src/three/PaperScene.jsx')), 'paper tunnel removed');
   assert.ok(!existsSync(path.join(root, 'src/three/HeroScene.jsx')), 'hero scene absorbed into world');
@@ -164,15 +164,16 @@ test('a single cinematic theme: no light mode, no theme toggle, monumental hero'
   const glbHead = readFileSync(path.join(root, 'public/models/quill.glb')).subarray(0, 4).toString('ascii');
   assert.equal(glbHead, 'glTF');
   assert.match(read('src/three/QuillScene.jsx'), /useGLTF/);
-  assert.match(read('src/three/GateScene.jsx'), /GRAD_FRAG/);
+  assert.match(read('src/three/GateScene.jsx'), /useGLTF/);
+  assert.doesNotMatch(read('src/three/GateScene.jsx'), /GRAD_FRAG/);
   assert.ok(existsSync(path.join(root, 'src/assets/lottie/scribble.json')), 'lottie animation present');
   assert.match(read('src/index.css'), /liquid glass/);
   assert.match(read('src/index.css'), /tone-light/);
   assert.match(read('src/index.css'), /act-light/);
   assert.match(read('src/three/WorldScene.jsx'), /LIGHT_K/);
-  assert.match(read('src/three/textures.js'), /uLight/);
-  assert.match(read('src/three/WorldScene.jsx'), /SphereGeometry\(1\.5/);
-  assert.match(read('src/three/WorldScene.jsx'), /makeAtmosphereMaterial/);
+  assert.match(read('src/three/WorldScene.jsx'), /makeCardTexture/);
+  assert.match(read('src/three/WorldScene.jsx'), /CircleGeometry/);
+  assert.doesNotMatch(read('src/three/textures.js'), /DISC_FRAG/);
   assert.match(read('src/index.css'), /--red:#ff3d00/);
 });
 
