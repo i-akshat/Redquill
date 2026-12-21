@@ -175,6 +175,10 @@ test('a single cinematic theme: no light mode, no theme toggle, monumental hero'
   assert.match(read('src/three/WorldScene.jsx'), /SphereGeometry/);
   assert.doesNotMatch(read('src/three/textures.js'), /DISC_FRAG/);
   assert.match(read('src/index.css'), /--red:#ff3d00/);
+  assert.ok(existsSync(path.join(root, 'docs/PROJECT_ADAPTER.md')), 'project adapter present');
+  assert.match(read('src/components/ErrorBoundary.jsx'), /getDerivedStateFromError/);
+  assert.match(read('src/App.jsx'), /<ErrorBoundary>/);
+  assert.match(read('src/index.css'), /--dur-micro/);
   assert.match(read('src/index.css'), /--bg:#0c0c0b/);
   assert.match(read('src/three/WorldScene.jsx'), /#f4f1ea/);
   assert.match(read('src/three/WorldScene.jsx'), /aP1/);

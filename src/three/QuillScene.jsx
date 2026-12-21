@@ -4,6 +4,7 @@ import { Float, Sparkles, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import { REDUCED } from '../store';
 import { makeGlowTexture } from './textures';
+import ErrorBoundary from '../components/ErrorBoundary';
 
 const QUILL_MODEL_URL = `${import.meta.env.BASE_URL}models/quill.glb`;
 
@@ -126,6 +127,7 @@ export default function QuillStage() {
 
   return (
     <div className="quill-stage" ref={wrapRef} aria-hidden="true">
+      <ErrorBoundary>
       <Canvas
         frameloop={REDUCED ? 'demand' : live ? 'always' : 'never'}
         dpr={[1, 1.75]}
@@ -135,6 +137,7 @@ export default function QuillStage() {
       >
         <QuillSet />
       </Canvas>
+      </ErrorBoundary>
     </div>
   );
 }

@@ -21,6 +21,8 @@
   --editor:#080808;
   --mx:9.09vw; color-scheme:dark;
   --ease-out:cubic-bezier(.2,.8,.2,1);
+  /* motion tokens (durations by role; easing families documented in docs/PROJECT_ADAPTER.md) */
+  --dur-micro:.25s; --dur-ui:.45s; --dur-reveal:.9s; --dur-camera:1.2s; --dur-ambient:6s;
 }
 @media (max-aspect-ratio:89/100){:root{--mx:8.08vh}}
 @media (max-width:640px) and (max-aspect-ratio:89/100){:root{--mx:12px}}
@@ -431,6 +433,7 @@ h1 .mega-sub{font-family:Fraunces,Georgia,serif}
 /* ---------- tonal acts: warm paper light up top, deep black below ---------- */
 .tone-light{
   --bg:#f4f1ea;
+  --red:#c22600;
   --ink:#141210; --mute:#6f6a61; --panel:rgba(255,255,255,.62);
   --line:rgba(20,18,16,.13); --line-strong:rgba(20,18,16,.3);
   --shadow:0 30px 60px -28px rgba(20,18,16,.38);

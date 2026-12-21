@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import gsap from 'gsap';
 import GateScene from '../three/GateScene';
+import ErrorBoundary from './ErrorBoundary';
 import { motion, REDUCED } from '../store';
 
 const MSG = ['// hello, reviewer', 'SELECT * FROM users …', 'eval( … )?', 'os.system(cmd)', 'TODO: ship it', 'Ready. The desk is yours.'];
@@ -129,14 +130,16 @@ export default function Gate({ onEntered }) {
         </div>
       )}
       <div className="rq-gate-scene" aria-hidden="true">
-        <Canvas
-          frameloop={REDUCED ? 'demand' : 'always'}
-          dpr={[1, 1.75]}
-          camera={{ fov: 42, position: [0, 0.35, 8.4], near: 0.1, far: 40 }}
-          gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}
-        >
-          <GateScene />
-        </Canvas>
+        <ErrorBoundary>
+          <Canvas
+            frameloop={REDUCED ? 'demand' : 'always'}
+            dpr={[1, 1.75]}
+            camera={{ fov: 42, position: [0, 0.35, 8.4], near: 0.1, far: 40 }}
+            gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}
+          >
+            <GateScene />
+          </Canvas>
+        </ErrorBoundary>
       </div>
       <div className="rq-gate-copy" ref={copyRef}>
         <span className="rq-gate-kicker">A quieter way to read code</span>

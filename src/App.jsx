@@ -8,6 +8,7 @@ import ReviewDesk from './review/ReviewDesk';
 import { Header, Hero, Cards, Specimen, Manifesto, HGal, LanguageIndex, Story, WordmarkStrip, Marquee, Credit, Footer } from './components/Sections';
 import useMotion from './hooks/useMotion';
 import { motion, REDUCED, scrollToEl } from './store';
+import ErrorBoundary from './components/ErrorBoundary';
 
 function GlowFollower() {
   const ref = useRef(null);
@@ -161,6 +162,7 @@ export default function App() {
       <div id="toast" role="status" aria-live="polite" className={toastMsg ? 'on' : ''}>{toastMsg}</div>
       <div id="pg" aria-hidden="true" />
       <div className="glwrap" aria-hidden="true">
+        <ErrorBoundary>
         <Canvas
           frameloop={REDUCED ? 'demand' : 'always'}
           dpr={degraded ? 1 : [1, small ? 1.5 : 1.75]}
@@ -171,6 +173,7 @@ export default function App() {
           <WorldScene effects={!small && !degraded} onCardHover={onCardHover} onCardClick={flyToDemo} />
           <QualityGuard onDegrade={() => setDegraded(true)} />
         </Canvas>
+        </ErrorBoundary>
       </div>
       <div className="aurora" aria-hidden="true" />
       <div className="contours" aria-hidden="true" />
