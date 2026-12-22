@@ -215,7 +215,7 @@ const CARDS = [
 
 export function Cards() {
   return (
-    <section aria-label="What Redquill does" className="tone-light">
+    <section aria-label="What Redquill does" className="cards-section tone-light">
       <div className="cards">
         {CARDS.map((c) => (
           <article className="card" key={c.n}>

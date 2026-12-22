@@ -474,16 +474,17 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
               key={ix}
               className={'issue' + (first ? ' first' : '')}
               style={{ '--c': s[0], animationDelay: `${Math.min(ix, 10) * 0.06}s` }}
-              tabIndex={0}
-              role="button"
-              aria-label={`${issue.severity} note at ${issue.line ? 'line ' + issue.line : 'file level'}: ${issue.title}`}
               onClick={() => jumpTo(issue)}
-              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); jumpTo(issue); } }}
             >
-              <div className="m">
+              <button
+                type="button"
+                className="m issue-jump"
+                aria-label={`Jump to ${issue.line ? 'line ' + issue.line : 'summary'}: ${issue.title}`}
+                onClick={(e) => { e.stopPropagation(); jumpTo(issue); }}
+              >
                 {issue.line ? 'line ' + issue.line : 'overall'}
                 <small>{issue.severity || 'low'} · {issue.category || ''}</small>
-              </div>
+              </button>
               <div>
                 <h3>{issue.title || ''}</h3>
                 <p>{issue.why || ''}</p>
@@ -523,8 +524,8 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
               <button type="button" className={diffMode === 'split' ? 'on' : ''} aria-pressed={diffMode === 'split'} onClick={() => setDiffMode('split')}>Split</button>
             </span>
           )}
-          <button type="button" className="btn sm ghost" onClick={(e) => copyText(fixed, e.currentTarget, 'Copied ✓')}>Copy suggested edits</button>
-          <button type="button" className="btn sm ghost" onClick={() => dlfile('redquill-suggested-edits.' + (EXT[lang] || extRef.current || 'txt'), fixed)}>Download edits</button>
+          <button type="button" className="btn sm ghost" onClick={(e) => copyText(fixed, e.currentTarget, 'Copied ✓')}>Copy edits</button>
+          <button type="button" className="btn sm ghost" onClick={() => dlfile('redquill-suggested-edits.' + (EXT[lang] || extRef.current || 'txt'), fixed)}>Download</button>
           <button type="button" className="btn sm ghost" onClick={(e) => copyText(reportText(result), e.currentTarget, 'Copied ✓')}>Copy report</button>
           <button type="button" className="btn sm ghost" onClick={() => dlfile('redquill-report.md', reportText(result))}>Report .md</button>
         </div>

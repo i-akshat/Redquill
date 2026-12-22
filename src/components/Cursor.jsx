@@ -36,12 +36,19 @@ export default function Cursor() {
 
     q.classList.add('hide');
     const onMove = (e) => {
+      if (e.pointerType === 'touch') { q.classList.add('hide'); return; }
       mx = e.clientX;
       my = e.clientY;
       if (q.classList.contains('hide')) q.classList.remove('hide');
     };
-    const onDown = () => { down = true; };
+    const onDown = (e) => {
+      if (e.pointerType === 'touch') { q.classList.add('hide'); return; }
+      down = true;
+    };
     const onUp = () => { down = false; };
+    const onScroll = () => {
+      if (mode === 'drag' || mode === 'open') setMode('', '');
+    };
     const onLeave = () => q.classList.add('hide');
     const onEnter = () => q.classList.remove('hide');
 
@@ -74,6 +81,7 @@ export default function Cursor() {
     window.addEventListener('pointermove', onMove, { passive: true });
     window.addEventListener('pointerdown', onDown);
     window.addEventListener('pointerup', onUp);
+    window.addEventListener('scroll', onScroll, { passive: true });
     document.addEventListener('pointerover', onOver);
     document.addEventListener('pointerleave', onLeave);
     document.addEventListener('pointerenter', onEnter);
@@ -124,6 +132,7 @@ export default function Cursor() {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerdown', onDown);
       window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('scroll', onScroll);
       document.removeEventListener('pointerover', onOver);
       document.removeEventListener('pointerleave', onLeave);
       document.removeEventListener('pointerenter', onEnter);

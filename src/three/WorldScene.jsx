@@ -836,7 +836,7 @@ function buildOrbitalBelt(small) {
 }
 
 function buildBackdrop(shared) {
-  const geo = new THREE.PlaneGeometry(58, 36, 1, 1);
+  const geo = new THREE.PlaneGeometry(120, 80, 1, 1);
   const mat = new THREE.ShaderMaterial({
     uniforms: {
       uTime: shared.uTime,
@@ -1296,7 +1296,7 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
     // one source of truth for tonal acts: the DOM-measured body class, so the
     // canvas ground and the paper CSS can never disagree after layout shifts
     const lightTarget = document.body.classList.contains('act-light') ? 1 : 0;
-    s.lightCur += (lightTarget - s.lightCur) * (1 - Math.exp(-3.2 * dt));
+    s.lightCur += (lightTarget - s.lightCur) * (1 - Math.exp(-8.5 * dt));
     const lightK = REDUCED ? 1 : s.lightCur;
     const deskFade = clamp01(motion.deskFade ?? 1);
     const env = REDUCED ? 0.4 : track(p, ARC_OP) * (0.35 + 0.65 * clamp01(hi)) * deskFade;
@@ -1430,7 +1430,7 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
     _tmpC.lerp(new THREE.Color('#d93814'), lightK * 0.45);
     w.discMat.color.copy(_tmpC);
     w.discMat.emissiveIntensity = 0.18 * (1 - lightK * 0.5);
-    w.discMat.opacity = env * (1 - lightK * 0.18);
+    w.discMat.opacity = env * (1 - lightK * 0.38);
     w.atmoMat.uniforms.uColor.value.lerpColors(new THREE.Color('#ff6a2b'), DISC_GREEN, heal);
     w.atmoMat.uniforms.uOpacity.value = 0.65 * env * (1 - lightK * 0.72);
     w.beamMat.uniforms.uColor.value.lerpColors(new THREE.Color('#ff4d1a'), DISC_GREEN, heal);
@@ -1548,7 +1548,7 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
       gridGroupRef.current.position.y = -2.4 - lightK * 3.0;
     }
 
-    const cardLightFade = 1 - lightK * 0.65;
+    const cardLightFade = 1 - lightK * 0.84;
     for (const c of w.cards) {
       const hovered = s.hoverWord && c.word === s.hoverWord;
       const targetScale = hovered ? 1.12 : 1.0;
