@@ -277,7 +277,7 @@ export default function useMotion() {
           });
         } catch (e) { /* geometry API unavailable — icon stays static */ }
       });
-      // horizontal finding gallery (Xenolex hgal gesture)
+      // horizontal finding gallery
       {
         const trackEl = root.querySelector('#track');
         if (trackEl) {
@@ -295,7 +295,7 @@ export default function useMotion() {
         y: 70, opacity: 0, duration: 1, ease: 'power3.out', clearProps: 'transform,opacity',
         scrollTrigger: { trigger: '.credit-banner', start: 'top 85%' },
       });
-      // signature writes itself in as the credit scrolls into view (Lando energy)
+      // signature writes itself in as the credit scrolls into view
       gsap.from('.signature .sig-text', {
         opacity: 0, x: -14, duration: 1.2, ease: 'power3.out',
         scrollTrigger: { trigger: '.credit-banner', start: 'top 70%' },

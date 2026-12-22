@@ -51,7 +51,7 @@ test('offline cache contains only local app assets and excludes source entries',
   const worker = read('public/sw.js');
   assert.match(worker, /request\.method !== 'GET'/);
   assert.match(worker, /new URL\(path, self\.registration\.scope\)/);
-  assert.match(worker, /const CACHE = 'redquill-static-v10'/);
+  assert.match(worker, /const CACHE = 'redquill-static-v11'/);
   assert.match(worker, /cache\.put\(page, response\.clone\(\)\)/);
   assert.match(worker, /caches\.match\(request\)/);
   assert.doesNotMatch(worker, /https?:\/\//);
@@ -220,7 +220,7 @@ test('the app identity is Redquill in its metadata and reviewer engine', () => {
   assert.equal(manifest.name, 'Redquill — your code, annotated');
   assert.equal(manifest.short_name, 'Redquill');
   assert.equal(pkg.name, '@i-akshat/redquill');
-  assert.equal(pkg.version, '3.8.0');
+  assert.equal(pkg.version, '3.8.1');
   assert.match(read('review-engine.js'), /root\.RedquillReview = api/);
   assert.match(read('public/icon.svg'), />R<\/text>/);
 });

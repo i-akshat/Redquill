@@ -6,10 +6,10 @@ import * as THREE from 'three';
 import { motion, REDUCED, clamp01 } from '../store';
 import { makeRnd, makeGlowTexture, makeCardTexture, makeNoteTexture, makePlanetReliefTexture, NOTE_TEXT } from './textures';
 
-// Persistent world, rebuilt on Xenolex's systems: a morphing particle globe
+// Persistent world: a morphing particle globe
 // (globe -> galaxy -> orbit rings) wrapped around the vermilion disc core,
 // city hotspots joined by traveling-pulse bezier arcs, floating code glyphs
-// for depth, and the 6G arc of finding cards. The camera rides a Catmull-Rom
+// for depth, and an arc of finding cards. The camera rides a Catmull-Rom
 // spline through act poses; scroll rotates the whole world two full turns.
 
 const HDRI_URL = `${import.meta.env.BASE_URL}hdrs/art_studio_1k.hdr`;
@@ -86,7 +86,7 @@ const A_GREEN = new THREE.Color('#7dffb0');
 const B_GREEN = new THREE.Color('#2fbf71');
 const DUST_DARK = new THREE.Color('#ffa03d');
 const DUST_LIGHT = new THREE.Color('#9a5a28');
-// Nebula depth palette (plum/vermilion/ember, Xenolex depth adapted to Redquill signal)
+// Nebula depth palette (plum/vermilion/ember adapted to Redquill signal)
 const NEBULA_INNER = new THREE.Color('#ff3d00');   // vermilion core
 const NEBULA_MID = new THREE.Color('#ff8a3d');     // ember mid
 const NEBULA_OUTER = new THREE.Color('#7a2a1a');   // deep plum-red falloff
@@ -165,7 +165,7 @@ void main() {
   gl_FragColor = vec4(mix(uA, uB, vT) * 1.5, a);
 }`;
 // refractive dispersion shell: a thin glass rim whose edge splits light into
-// offset RGB bands (threeui / scrollshaders dispersion), so the particle field
+// offset RGB bands (chromatic dispersion), so the particle field
 // behind it reads as if it were being bent through the lens.
 const SHELL_VERT = /* glsl */ `
 varying vec3 vN;
@@ -473,7 +473,7 @@ function buildWorld(gl, small) {
   arcs.frustumCulled = false;
   group.add(arcs);
 
-  // floating code glyphs (depth layer, Xenolex-style)
+  // floating code glyphs (depth layer)
   const glyphGroup = new THREE.Group();
   const glyphChars = ['{ }', '</>', 'λ', '&&', '→', '✓', '!', 'ƒ(x)', '⌁', '≡', '::', '=>'];
   const glyphMats = [];
@@ -586,7 +586,7 @@ function buildWorld(gl, small) {
   const dust = new THREE.Points(pg, dustMat);
   group.add(dust);
 
-  // rising ember motes — dark-act atmosphere (Xenolex nebula drift energy)
+  // rising ember motes — dark-act atmosphere
   const MN = 160;
   const mg = new THREE.BufferGeometry();
   const mp = new Float32Array(MN * 3);
@@ -637,7 +637,7 @@ function buildWorld(gl, small) {
   const satellites = buildSatellites(rnd);
   group.add(satellites.group);
 
-  // far-field ShaderGradient / Aurora backdrop plane (scroll, pointer, and act reactive)
+  // far-field procedural gradient / aurora backdrop plane (scroll, pointer, and act reactive)
   const backdrop = buildBackdrop(shared);
   group.add(backdrop.mesh);
 
@@ -1420,7 +1420,7 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
     const gScale = Math.max(ease, 0.0001) * (small ? 0.5 : 0.82);
     w.group.scale.set(gScale, gScale, gScale);
     w.group.position.set(s.mxCur * 0.35, 0.35 - s.myCur * 0.25 + Math.sin(t * 0.4) * 0.06, 0);
-    // two full turns across the page (Xenolex sc.rot energy) + spin inertia
+    // two full turns across the page + spin inertia
     w.group.rotation.y = p * Math.PI * 4 + s.mxCur * 0.22 + s.spin * 0.55;
 
     const pulse = 1 + Math.sin(t * 1.25) * 0.035;
@@ -1466,7 +1466,7 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
       sh.material.uniforms.uColorA.value.lerpColors(NEBULA_INNER, DISC_GREEN, heal * 0.75);
       sh.material.uniforms.uColorB.value.lerpColors(NEBULA_MID, A_GREEN, heal * 0.65);
     });
-    // far-field ShaderGradient backdrop
+    // far-field procedural gradient backdrop
     w.backdrop.mat.uniforms.uScroll.value = p;
     w.backdrop.mat.uniforms.uLight.value = lightK;
     w.backdrop.mat.uniforms.uHeal.value = heal;

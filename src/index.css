@@ -77,7 +77,7 @@ section{padding:0 clamp(18px,5vw,56px) 0 calc(var(--mx) + clamp(14px,2.5vw,34px)
 .hero{position:relative;isolation:isolate;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding-top:130px;padding-bottom:150px;overflow:visible;overflow-x:clip}
 .hero::before{content:"";position:absolute;z-index:-1;inset:-40px 0 -20%;pointer-events:none;background:radial-gradient(ellipse 62% 46% at 50% 38%,color-mix(in srgb,var(--bg) 52%,transparent) 20%,transparent 72%)}
 
-/* nebula depth layer behind the wordmark (Xenolex nebula energy, plum/vermilion) */
+/* nebula depth layer behind the wordmark (plum/vermilion) */
 .hero-nebula{position:absolute;z-index:-2;inset:-20% -30% -10%;pointer-events:none;opacity:.55;background:
   radial-gradient(ellipse 70% 50% at 42% 30%,color-mix(in srgb,var(--red) 14%,transparent),transparent 55%),
   radial-gradient(ellipse 55% 40% at 78% 62%,color-mix(in srgb,var(--ember) 10%,transparent),transparent 60%),
@@ -408,7 +408,7 @@ html.lenis,html.lenis body{height:auto}
 .rq-splash-mark{font:italic 800 clamp(220px,42vw,560px)/0.8 Fraunces,Georgia,serif;letter-spacing:-.06em;transform:translateY(4%)}
 .rq-splash-word{position:absolute;left:calc(var(--mx) + clamp(0px,2.5vw,34px));bottom:44px;font:500 11px 'JetBrains Mono',monospace;letter-spacing:.24em;text-transform:uppercase;color:#2a0d04}
 
-/* Haoqi instrument HUD */
+/* Top-right instrument HUD */
 .hud{display:flex;gap:16px;font:500 10px 'JetBrains Mono',monospace;letter-spacing:.14em;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
 @media(max-width:1120px){.hud{display:none}}
 
@@ -521,7 +521,7 @@ section.manifesto p{margin:0;text-align:left;font:600 clamp(28px,4.5vw,54px)/1.2
 /* story titles carry the heal gradient (bone -> ember) */
 .story-step h2{background:linear-gradient(92deg,var(--ink) 55%,var(--ember) 110%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
 
-/* DigitalPanda-style giant wordmark with accent discs */
+/* Giant outline wordmark with accent discs */
 .wordmark-strip{overflow:hidden;padding:clamp(24px,4vw,52px) 0 clamp(14px,2.5vw,30px);-webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
 .wordmark-track{display:flex;align-items:center;gap:.14em;width:max-content;white-space:nowrap;font:800 clamp(84px,15vw,210px)/0.95 Fraunces,serif;letter-spacing:-.03em;color:transparent;-webkit-text-stroke:1.5px color-mix(in srgb,var(--ink) 34%,transparent);will-change:transform}
 .wm-dot{width:.6em;height:.6em;flex:none;border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--ember),var(--red-deep) 72%);-webkit-text-stroke:0;box-shadow:0 0 42px color-mix(in srgb,var(--red) 55%,transparent)}
@@ -550,11 +550,11 @@ section.manifesto p{margin:0;text-align:left;font:600 clamp(28px,4.5vw,54px)/1.2
 .quill-stage canvas{width:100%!important;height:100%!important;display:block}
 @media(max-width:760px){.quill-stage{display:none}}
 
-/* CRT scanlines over code pages (DigitalPanda TV frame energy) */
+/* CRT scanlines over code pages */
 .pages-view{position:relative;border-radius:12px}
 .pages-view::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:repeating-linear-gradient(to bottom,transparent 0 3px,rgba(0,0,0,.16) 3px 4px);opacity:.4}
 
-/* ---------- v5 type system: grotesque-led (Panda/Phantom recipe) ---------- */
+/* ---------- v5 type system: grotesque-led ---------- */
 .logo,.creator-name{font-family:Inter,system-ui,sans-serif}
 .logo{font-weight:800}
 .creator-name{font-weight:800}
@@ -592,7 +592,7 @@ body.act-light header{
 }
 body.act-light header.solid{background:color-mix(in srgb,#f4f1ea 92%,transparent)}
 
-/* horizontal finding gallery (Xenolex hgal gesture) */
+/* horizontal finding gallery */
 .hgal{height:100vh;overflow:hidden;position:relative;display:flex;flex-direction:column;justify-content:center;gap:5vh}
 .hh{padding:0 5vw;font-size:clamp(2rem,6vw,5.2rem);letter-spacing:-.04em;max-width:1100px;line-height:1;font-weight:800}
 .track{display:flex;gap:26px;padding:0 5vw;width:max-content;will-change:transform}
@@ -602,7 +602,7 @@ body.act-light header.solid{background:color-mix(in srgb,#f4f1ea 92%,transparent
 .hcard-t{display:block;font-size:1.35rem;font-weight:700;letter-spacing:-.02em}
 .hcard small{display:block;opacity:.6;font:500 .72rem 'JetBrains Mono',monospace;letter-spacing:.22em;text-transform:uppercase;color:var(--mute)}
 
-/* mouse glow follower + hover tooltip (Xenolex furniture) */
+/* mouse glow follower + hover tooltip */
 .glow-follow{position:fixed;left:0;top:0;width:420px;height:420px;margin:-210px;border-radius:50%;background:radial-gradient(color-mix(in srgb,var(--red) 55%,transparent),transparent 65%);opacity:.14;pointer-events:none;z-index:1;mix-blend-mode:screen;will-change:transform}
 body.act-light .glow-follow{mix-blend-mode:multiply;opacity:.1}
 #tip{position:fixed;left:0;top:0;z-index:90;pointer-events:none;padding:10px 16px;border-radius:14px;background:rgba(8,8,8,.88);border:1px solid var(--red);backdrop-filter:blur(10px);opacity:0;transform:translate(-999px,-999px);transition:opacity .2s;box-shadow:0 0 40px color-mix(in srgb,var(--red) 30%,transparent);will-change:transform}
@@ -610,7 +610,7 @@ body.act-light .glow-follow{mix-blend-mode:multiply;opacity:.1}
 #tip small{display:block;font:500 .62rem 'JetBrains Mono',monospace;letter-spacing:.25em;color:var(--red);text-transform:uppercase}
 #tip b{font-size:1.05rem;color:#f4f1ea}
 
-/* velocity RGB-split on display type (Xenolex --ca) */
+/* velocity RGB-split on display type */
 .mega-word,.story-step h2,.manifesto p{text-shadow:calc(var(--ca,0) * 5px) 0 rgba(255,61,0,.45),calc(var(--ca,0) * -5px) 0 rgba(0,190,255,.4)}
 
 /* ---------- liquid glass material (after liquid-glass-js, pure CSS) ---------- */
@@ -657,7 +657,7 @@ header{backdrop-filter:blur(16px) saturate(1.6);-webkit-backdrop-filter:blur(16p
 @media(max-width:380px){.logo{font-size:21px}.hr{gap:10px}.hr a,.hr button{font-size:12px}.creator-name{font-size:16px}.creator-note{font-size:6px}}
 @media(max-width:560px){.sl.bad::after{display:none}}
 
-/* ---------- gliding indicators (aceternity / skiper) ---------- */
+/* ---------- gliding indicators ---------- */
 .glide{position:absolute;left:0;top:0;pointer-events:none;z-index:0;will-change:transform,width}
 .glide.pill{border-radius:999px;background:var(--ink);box-shadow:0 6px 18px -8px rgba(0,0,0,.6);transition:transform .5s cubic-bezier(.3,1.35,.4,1),width .5s cubic-bezier(.3,1.35,.4,1)}
 .glide.tab{border-radius:3px;background:var(--red);box-shadow:0 0 16px color-mix(in srgb,var(--red) 70%,transparent);transition:transform .45s cubic-bezier(.3,1.35,.4,1),width .45s cubic-bezier(.3,1.35,.4,1)}

@@ -9,7 +9,7 @@ export const LANGS = [
   'PHP', 'SQL', 'Ruby', 'Rust', 'C#', 'Shell',
 ];
 
-// Haoqi-style instrument readout: live local time + pointer coordinates.
+// Instrument readout: live local time + pointer coordinates.
 function Hud() {
   const timeRef = useRef(null);
   const coordRef = useRef(null);

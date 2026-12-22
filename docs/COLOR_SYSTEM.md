@@ -1,6 +1,6 @@
 # COLOR SYSTEM — REDQUILL
 
-Role-based palette derived from Redquill's plum-black / paper-and-ink identity, enriched with Xenolex-inspired depth (plum void, ember nebula, vermilion signal, gold orbital accents).
+Role-based palette derived from Redquill's plum-black / paper-and-ink identity (plum void, ember nebula, vermilion signal, gold orbital accents).
 
 ```css
 :root {
@@ -22,7 +22,7 @@ Role-based palette derived from Redquill's plum-black / paper-and-ink identity, 
   --ember:#ff8a3d;              /* supporting warmth */
   --amber:#ff9e2c;              /* orbital accent */
   --pink:#ff3d5e;               /* secondary accent */
-  --gold:#c9a227;               /* orbital lattice gold (Xenolex influence) */
+  --gold:#c9a227;               /* orbital lattice gold */
   --gold-deep:#8f6b10;          /* darkened gold for metalness */
 
   /* --- Semantic --- */

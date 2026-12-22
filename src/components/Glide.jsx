@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 
-// A spring indicator that glides between pills instead of snapping
-// (aceternity / skiper gliding tab indicator). It measures the active child
-// and animates a single element underneath, so state changes never flicker.
+// A spring indicator that glides between pills instead of snapping.
+// It measures the active child and animates a single element underneath,
+// so state changes never flicker.
 export default function Glide({ containerRef, active, selector = 'button', variant = 'pill', offsetY = 0, height = null, anchor = 'top' }) {
   const [box, setBox] = useState(null);
 

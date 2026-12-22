@@ -3,7 +3,7 @@ import { REDUCED } from '../store';
 
 // One ink point that stretches with speed, snaps around controls, becomes a
 // caret over text, and morphs into a labelled instrument over 3D objects,
-// draggable hero space and reading surfaces (haoqi / 6G context-aware cursor).
+// draggable hero space and reading surfaces.
 const TAGS = {
   read: 'read',
   inspect: 'inspect',

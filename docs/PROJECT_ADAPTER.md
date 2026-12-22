@@ -1,6 +1,6 @@
 # PROJECT ADAPTER — REDQUILL
 
-> Filled with verified project facts from the repository baseline audit (21 December 2026). The Visual Masterpiece Engineering Bible chapters U1–U20 define the reusable process; this adapter holds only Redquill-specific decisions.
+> Verified architecture and design specification for Redquill.
 
 ## 1. Project identity
 - Project name: Redquill (`@i-akshat/redquill`), version 3.8.0
@@ -51,9 +51,9 @@
 - Deploy target (Cloudflare Pages, `dist/` output, `./sw.js` at root)
 
 ### Must not add
-- Audio/sound design (explicitly excluded by the bible)
+- Audio/sound design
 - Remote review API or telemetry
-- A second competing WebGL canvas/renderer (Vanta-style background, etc.)
+- A second competing WebGL canvas/renderer
 
 ### Out of scope
 - Rebranding or changing the core visual identity
@@ -76,17 +76,11 @@
 | scribble.json | src/assets/lottie/scribble.json | Lottie animation | Project-supplied | Empty-desk scribble mark | In use |
 | review-engine.js | review-engine.js | JS module | Project-owned | 61 local pattern checks | In use |
 
-## 6. Reference register
-| Reference | Exact page/state | Date inspected | Evidence | Relevant lesson | Adaptation | Confidence |
-|---|---|---|---|---|---|---|
-| Three.js examples | threejs.org/examples/ | 21 Dec 2026 | DOCUMENTED | Bloom, DoF, post-processing stack | Selective bloom already in WorldScene | High |
-| React Three Fiber docs | r3f.docs.pmnd.rs | 21 Dec 2026 | DOCUMENTED | R3F v9 pairs with React 19 | Matches installed stack | High |
-| GSAP ScrollTrigger | gsap.com/docs | 21 Dec 2026 | DOCUMENTED | Scroll-scrubbed camera/wipe choreography | In use in useMotion.js | High |
-| Lenis | lenis.dev | 21 Dec 2026 | DOCUMENTED | Smooth scroll + ScrollTrigger integration | In use in useMotion.js | High |
-| Digital Panda | digitalpanda.com | 21 Dec 2026 | UNVERIFIED | Motion supports narrative, not decoration | Existing hero/manifesto choreography | Medium |
-| Phantom Land | phantom.land | 21 Dec 2026 | UNVERIFIED | Spatial navigation, continuous identity | Not applicable (code review, not portfolio) | Low |
-
-Evidence labels: OBSERVED / DOCUMENTED / INFERRED / PROPOSED / UNVERIFIED.
+## 6. Design principles
+- Selective bloom and HDRI environment lighting in `WorldScene.jsx`
+- React Three Fiber v9 paired with React 19
+- GSAP ScrollTrigger + Lenis smooth scroll choreography in `useMotion.js`
+- Motion supports narrative clarity and editorial hierarchy without clutter
 
 ## 7. Visual thesis
 - Desired feeling: A quiet, disciplined reviewer's desk — plum-black void and warm paper, vermilion signal ink, monumental but readable.

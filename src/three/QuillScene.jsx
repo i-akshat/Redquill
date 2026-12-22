@@ -234,7 +234,7 @@ function QuillSet() {
     <group ref={groupRef}>
       {/* starfield at depth */}
       <primitive object={stars.points} />
-      {/* the accent disc + halo ring (DigitalPanda dot, made 3D) */}
+      {/* the accent disc + halo ring */}
       <sprite scale={[5.2, 5.2, 1]}>
         <spriteMaterial map={glowTex} transparent opacity={0.5} depthWrite={false} blending={THREE.AdditiveBlending} />
       </sprite>
