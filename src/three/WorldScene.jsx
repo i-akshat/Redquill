@@ -164,6 +164,41 @@ void main() {
   float a = (smoothstep(0.3, 0.0, x) * 0.95 + 0.05) * uFade;
   gl_FragColor = vec4(mix(uA, uB, vT) * 1.5, a);
 }`;
+// refractive dispersion shell: a thin glass rim whose edge splits light into
+// offset RGB bands (threeui / scrollshaders dispersion), so the particle field
+// behind it reads as if it were being bent through the lens.
+const SHELL_VERT = /* glsl */ `
+varying vec3 vN;
+varying vec3 vV;
+varying vec3 vP;
+void main() {
+  vec4 wp = modelMatrix * vec4(position, 1.0);
+  vN = normalize(mat3(modelMatrix) * normal);
+  vV = normalize(cameraPosition - wp.xyz);
+  vP = position;
+  gl_Position = projectionMatrix * viewMatrix * wp;
+}`;
+const SHELL_FRAG = /* glsl */ `
+uniform float uTime, uFade, uHeal, uLight;
+uniform vec3 uA, uB;
+varying vec3 vN;
+varying vec3 vV;
+varying vec3 vP;
+void main() {
+  float f = 1.0 - abs(dot(normalize(vN), normalize(vV)));
+  float r = pow(clamp(f + 0.06, 0.0, 1.0), 3.0);
+  float g = pow(clamp(f, 0.0, 1.0), 3.5);
+  float b = pow(clamp(f - 0.06, 0.0, 1.0), 4.0);
+  float band = 0.55 + 0.45 * sin(vP.y * 8.0 + uTime * 0.7 + atan(vP.x, vP.z) * 3.0);
+  vec3 tint = mix(vec3(1.0, 0.32, 0.06), vec3(0.32, 1.0, 0.62), uHeal);
+  tint = mix(tint, vec3(0.62, 0.18, 0.06), uLight * 0.6);
+  vec3 col = tint * (r * 1.05 + g * 0.6 + b * 0.4);
+  // cool fringe: the blue channel bends furthest from the surface normal
+  col += vec3(0.25, 0.48, 1.0) * pow(clamp(f - 0.2, 0.0, 1.0), 6.0) * 0.55;
+  col += mix(uA, uB, band) * 0.04;
+  float a = (pow(clamp(f, 0.0, 1.0), 3.2) * 0.9 + band * 0.05) * uFade;
+  gl_FragColor = vec4(col, a);
+}`;
 const BURST_VERT = /* glsl */ `
 attribute vec3 aFrom;
 attribute vec3 aDir;
@@ -177,7 +212,7 @@ void main() {
   p += vec3(sin(uTime * 2.0 + aR * 20.0), cos(uTime * 2.3 + aR * 17.0), sin(uTime * 1.7 + aR * 9.0)) * 0.035 * (1.0 - f * 0.8);
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
-  gl_PointSize = 2.6 * uPR * (9.0 / -mv.z) * (1.0 + aR);
+  gl_PointSize = 3.4 * uPR * (9.0 / -mv.z) * (1.0 + aR);
   vA = aR;
 }`;
 const BURST_FRAG = /* glsl */ `
@@ -333,6 +368,21 @@ function buildWorld(gl, small) {
   }));
   glow.scale.set(5, 5, 1);
   group.add(glow);
+
+  // two glass shells: inner rim hugs the core, outer rim catches the field
+  const shellMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: shared.uTime, uFade: shared.uFade, uHeal: { value: 0 }, uLight: { value: 1 },
+      uA: shared.uA, uB: shared.uB,
+    },
+    vertexShader: SHELL_VERT, fragmentShader: SHELL_FRAG,
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.FrontSide,
+  });
+  const shell = new THREE.Mesh(new THREE.SphereGeometry(1.24, 64, 48), shellMat);
+  group.add(shell);
+  const shell2 = new THREE.Mesh(new THREE.SphereGeometry(1.78, 48, 32), shellMat);
+  shell2.rotation.x = 0.4;
+  group.add(shell2);
 
   // ---- morphing particle globe (globe -> galaxy -> orbit rings) ----
   const N = small ? 9000 : 24000;
@@ -611,7 +661,7 @@ function buildWorld(gl, small) {
   const horizonGlow = buildHorizonGlow(shared);
   group.add(horizonGlow.mesh);
 
-  return { group, disc, discMat, reliefTex, atmo, atmoMat, beam, beamMat, ring, ringMat, goldRing, silverRing, silverRingMat, cards, hitMeshes, cardGeo, dust, dustMat, glow, globe, globeMat, shared, arcs, arcMat, hotspots, hotMat, glyphGroup, glyphMats, moteMat, nebula, stars, galaxy, satellites, backdrop, belt, pulseRing, relics, comets, horizonGlow, topBeacon, botBeacon, beaconMat };
+  return { group, disc, discMat, reliefTex, atmo, atmoMat, beam, beamMat, ring, ringMat, goldRing, silverRing, silverRingMat, cards, hitMeshes, cardGeo, dust, dustMat, glow, globe, globeMat, shared, arcs, arcMat, hotspots, hotMat, glyphGroup, glyphMats, moteMat, nebula, stars, galaxy, satellites, backdrop, belt, pulseRing, relics, comets, horizonGlow, topBeacon, botBeacon, beaconMat, shell, shell2, shellMat };
 }
 
 function buildHorizonGlow(shared) {
@@ -1082,25 +1132,72 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
     vel: 0, mx: 0, my: 0, mxCur: 0, myCur: 0, clientX: -999, clientY: -999, frames: 0, acc: 0, degraded: false, spin: 0, roll: 0,
     burstStart: -10, burstSeqSeen: 0, pulseStart: -10, pulseSeqSeen: 0, hoverWord: null, frameN: 0, zeroG: 0,
     lightCur: 1, lightZones: [],
+    dragYaw: 0, dragPitch: 0, dragging: false, pointerSeen: false, overUi: false, lightBlend: 0,
   });
   const propsRef = useRef({ onCardHover, onCardClick });
   propsRef.current = { onCardHover, onCardClick };
 
   useEffect(() => {
     const s = st.current;
+    const UI_SEL = 'a,button,textarea,select,input,label,.desk,.hcard,.paper,.code,pre,.language-chip,.credit-banner,header,footer,#rq-gate';
+    const drag = { on: false, id: -1, x: 0, y: 0, sx: 0, sy: 0, moved: false };
+    const clearHover = () => {
+      if (!s.hoverWord) return;
+      s.hoverWord = null;
+      if (propsRef.current.onCardHover) propsRef.current.onCardHover(null);
+    };
     const onMove = (e) => {
       s.clientX = e.clientX;
       s.clientY = e.clientY;
       s.mx = e.clientX / window.innerWidth - 0.5;
       s.my = e.clientY / window.innerHeight - 0.5;
+      s.pointerSeen = true;
+      s.overUi = !!(e.target && e.target.closest && e.target.closest(UI_SEL));
+      if (s.overUi) clearHover();
+      if (drag.on && e.pointerId === drag.id) {
+        if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 6) {
+          drag.moved = true;
+          s.dragging = true;
+          document.documentElement.classList.add('rq-drag');
+          clearHover();
+        }
+        if (drag.moved) {
+          const dx = e.clientX - drag.x;
+          const dy = e.clientY - drag.y;
+          s.dragYaw = THREE.MathUtils.clamp(s.dragYaw + dx * 0.0034, -0.95, 0.95);
+          s.dragPitch = THREE.MathUtils.clamp(s.dragPitch + dy * 0.0018, -0.42, 0.42);
+        }
+        drag.x = e.clientX;
+        drag.y = e.clientY;
+      }
     };
     const onDown = (e) => {
-      if (e.target.closest && e.target.closest('a,button,textarea,select,input,.desk,.hcard,.paper,.language-chip,.credit-banner,header,footer,#rq-gate')) return;
+      if (e.button !== 0) return;
+      const blocked = e.target.closest && e.target.closest(UI_SEL);
+      if (blocked || window.scrollY >= window.innerHeight * 1.7) return;
+      if (e.pointerType === 'touch') return;
+      drag.on = true;
+      drag.id = e.pointerId;
+      drag.x = drag.sx = e.clientX;
+      drag.y = drag.sy = e.clientY;
+      drag.moved = false;
+    };
+    const onUp = (e) => {
+      if (!drag.on) return;
+      const wasClick = !drag.moved;
+      drag.on = false;
+      drag.moved = false;
+      s.dragging = false;
+      document.documentElement.classList.remove('rq-drag');
+      if (!wasClick) return; // a drag only orbits; a stationary press is a click
+      const t = e.target;
+      if (t && t.closest && t.closest(UI_SEL)) return;
       if (s.hoverWord && propsRef.current.onCardClick) {
         propsRef.current.onCardClick(s.hoverWord);
         return;
       }
       if (!REDUCED) {
+        // zero-g scatter: clicking the core disc or a prism relic kicks the scene
         const nx = (e.clientX / window.innerWidth) * 2 - 1;
         const ny = -(e.clientY / window.innerHeight) * 2 + 1;
         _ndc.set(nx, ny);
@@ -1112,29 +1209,26 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
         }
       }
     };
-    const measure = () => {
-      s.lightZones = [];
-      ['.hero', '.cards', '.spec', '.language-index', '.credit-section'].forEach((sel) => {
-        const el = document.querySelector(sel);
-        if (!el) return;
-        const sec = el.closest('section') || el;
-        const top = sec.getBoundingClientRect().top + window.scrollY;
-        s.lightZones.push([top, top + sec.offsetHeight]);
-      });
+    const onLeave = () => {
+      s.pointerSeen = false;
+      clearHover();
     };
-    measure();
-    const mt = setTimeout(measure, 1500);
-    if (document.fonts) document.fonts.ready.then(measure).catch(() => {});
     window.addEventListener('pointermove', onMove, { passive: true });
     window.addEventListener('pointerdown', onDown);
-    window.addEventListener('resize', measure);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    document.addEventListener('pointerleave', onLeave);
+    window.addEventListener('blur', onLeave);
     return () => {
-      clearTimeout(mt);
+      document.documentElement.classList.remove('rq-drag');
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerdown', onDown);
-      window.removeEventListener('resize', measure);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+      document.removeEventListener('pointerleave', onLeave);
+      window.removeEventListener('blur', onLeave);
     };
-  }, []);
+  }, [world, camera]);
 
   useEffect(() => {
     return () => {
@@ -1199,16 +1293,13 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
     const hi = REDUCED ? 1 : motion.heroIn;
     const heal = REDUCED ? 0 : clamp01(motion.wipe + Math.max(0, motion.deskMood || 0) * (1 - motion.deskFade));
     const small = state.size.width < 700;
-    // light state from measured DOM zones (damped), falling back to the
-    // progress track only until zones are measured
-    let lightTarget = track(p, LIGHT_K);
-    if (s.lightZones.length) {
-      const mid = y + window.innerHeight * 0.5;
-      lightTarget = s.lightZones.some(([a, b]) => mid >= a && mid <= b) ? 1 : 0;
-    }
+    // one source of truth for tonal acts: the DOM-measured body class, so the
+    // canvas ground and the paper CSS can never disagree after layout shifts
+    const lightTarget = document.body.classList.contains('act-light') ? 1 : 0;
     s.lightCur += (lightTarget - s.lightCur) * (1 - Math.exp(-3.2 * dt));
     const lightK = REDUCED ? 1 : s.lightCur;
-    const env = REDUCED ? 0.4 : track(p, ARC_OP) * (0.35 + 0.65 * clamp01(hi));
+    const deskFade = clamp01(motion.deskFade ?? 1);
+    const env = REDUCED ? 0.4 : track(p, ARC_OP) * (0.35 + 0.65 * clamp01(hi)) * deskFade;
     _bg.lerpColors(BG_DARK, BG_LIGHT, lightK);
 
     // morph: globe (hero..index) -> galaxy (story) -> orbit (desk)
@@ -1222,6 +1313,17 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
     _tmpC2.lerpColors(B_LIGHT, B_DARK, 1 - lightK).lerp(B_GREEN, heal * (1 - lightK));
     w.shared.uA.value.copy(_tmpC);
     w.shared.uB.value.copy(_tmpC2);
+    // additive light is invisible on warm paper: switch the luminous layers to
+    // normal blending with ink/vermilion pigments whenever the act is light
+    const wantLightBlend = lightK > 0.55 ? 1 : 0;
+    if (wantLightBlend !== s.lightBlend) {
+      s.lightBlend = wantLightBlend;
+      const blend = wantLightBlend ? THREE.NormalBlending : THREE.AdditiveBlending;
+      [w.globeMat, w.arcMat, w.shellMat, ...w.glyphMats].forEach((m) => {
+        m.blending = blend;
+        m.needsUpdate = true;
+      });
+    }
     w.arcMat.uniforms.uFade.value = env * (1 - clamp01((morph - 0.5) / 0.6));
     w.hotMat.opacity = 0.85 * env * (1 - clamp01((morph - 0.3) / 0.5));
 
@@ -1245,11 +1347,14 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
       burst.mat.uniforms.uAlpha.value = 0;
     }
 
-    // hover raycast against arc cards (throttled, suppressed over DOM UI/desk)
+    // hover raycast against arc cards (throttled, suppressed over DOM UI/desk;
+    // the cards belong to the hero arc)
     s.frameN++;
+    const heroZone = window.scrollY < window.innerHeight * 0.95;
     if (!REDUCED && propsRef.current.onCardHover && s.frameN % 4 === 0) {
       let word = null;
-      const canHit = motion.deskFade >= 0.5 && env >= 0.35 && s.clientX >= 0 && s.clientY >= 0;
+      const canHit = heroZone && s.pointerSeen && !s.overUi && !s.dragging
+        && motion.deskFade >= 0.5 && env >= 0.35 && s.clientX >= 0 && s.clientY >= 0;
       if (canHit) {
         const hitEl = document.elementFromPoint(s.clientX, s.clientY);
         const blocked = hitEl && hitEl.closest && hitEl.closest('a,button,textarea,input,select,.desk,.card,.paper,.hcard,.language-chip,.credit-banner,header,footer,#rq-gate');
@@ -1264,14 +1369,23 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
         s.hoverWord = word;
         propsRef.current.onCardHover(word);
       }
+    } else if (!heroZone && s.hoverWord) {
+      s.hoverWord = null;
+      if (propsRef.current.onCardHover) propsRef.current.onCardHover(null);
     }
 
-    // camera on spline + silk Steadicam damping + handheld life
+    // camera on spline + silk Steadicam damping + handheld life + press-drag orbit
     const pLerp = 1 - Math.exp(-6.5 * dt);
     s.mxCur += (s.mx - s.mxCur) * pLerp;
     s.myCur += (s.my - s.myCur) * pLerp;
     splineVec(p, CAM_POS, _pos);
     splineVec(p, CAM_LOOK, _look);
+    if (!s.dragging) {
+      s.dragYaw *= Math.pow(0.02, dt);
+      s.dragPitch *= Math.pow(0.02, dt);
+    }
+    const yaw = REDUCED ? 0 : s.dragYaw;
+    const pitch = REDUCED ? 0 : s.dragPitch;
     const introPull = (1 - clamp01(hi)) * 2.6;
     const hx = REDUCED ? 0 : Math.sin(t * 1.7) * 0.016 + Math.sin(t * 2.9) * 0.008;
     const hy = REDUCED ? 0 : Math.cos(t * 1.3) * 0.013 + Math.sin(t * 3.7) * 0.006;
@@ -1280,12 +1394,19 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
       _pos.y - s.myCur * 0.38 + hy,
       _pos.z + introPull + (small ? 1.4 : 0)
     );
+    const ox = _camGoal.x - _look.x;
+    const oz = _camGoal.z - _look.z;
+    const ca = Math.cos(yaw);
+    const sa = Math.sin(yaw);
+    _camGoal.x = _look.x + ox * ca + oz * sa;
+    _camGoal.z = _look.z - ox * sa + oz * ca;
+    _camGoal.y += pitch * 1.7;
     camera.position.lerp(_camGoal, 1 - Math.exp(-5.5 * dt));
     _lookCur.lerp(_look, 1 - Math.exp(-4.5 * dt));
     camera.lookAt(_lookCur);
     const rollT = THREE.MathUtils.clamp(s.vel * 0.0012, -0.045, 0.045);
     s.roll += (rollT - s.roll) * 0.07;
-    camera.rotation.z += s.roll * 0.12;
+    camera.rotation.z += s.roll * 0.12 + yaw * 0.06;
     const fovT = 40 + Math.min(Math.abs(s.vel) * 0.045, 5);
     if (Math.abs(camera.fov - fovT) > 0.02) {
       camera.fov += (fovT - camera.fov) * 0.08;
@@ -1416,6 +1537,12 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
     w.ringMat.color.copy(_tmpC);
     w.ringMat.opacity = 0.9 * env;
 
+    // glass shells: heal tint, act tint, slow counter-rotation
+    w.shellMat.uniforms.uHeal.value = heal;
+    w.shellMat.uniforms.uLight.value = lightK;
+    w.shell.rotation.y = t * 0.06 + s.spin * 0.4;
+    w.shell2.rotation.y = -t * 0.045 + s.spin * 0.2;
+
     if (gridGroupRef.current) {
       gridGroupRef.current.visible = lightK < 0.72;
       gridGroupRef.current.position.y = -2.4 - lightK * 3.0;
@@ -1434,6 +1561,10 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
       k = k * k * (3 - 2 * k);
       c.redMat.opacity = (1 - k) * env * cardLightFade;
       c.greenMat.opacity = k * env * cardLightFade;
+      // paper cards need a little tone on paper ground or they vanish into it
+      const tint = 1 - lightK * 0.16;
+      c.redMat.color.setScalar(tint);
+      c.greenMat.color.setScalar(tint);
     }
 
     // glyph depth layer: slow counter-orbit, tint adapts to act light
@@ -1480,7 +1611,7 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
           <GltfQuill />
         </Suspense>
       </group>
-      <primitive object={burst.points} position={[0, 0.9, 3.4]} scale={1.35} />
+      <primitive object={burst.points} position={[0, 0.9, 3.4]} scale={1.55} />
       <group ref={gridGroupRef} position={[0, -2.4, 0]}>
         <Grid
           args={[10, 10]}

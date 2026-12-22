@@ -74,8 +74,8 @@ header.hide{transform:translateY(-100%)}header.solid{box-shadow:0 18px 40px -22p
 section{padding:0 clamp(18px,5vw,56px) 0 calc(var(--mx) + clamp(14px,2.5vw,34px))}
 
 /* hero — monumental centered wordmark stage (vermilion signal on plum void, orbital depth) */
-.hero{position:relative;isolation:isolate;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding-top:130px;padding-bottom:150px;overflow:hidden}
-.hero::before{content:"";position:absolute;z-index:-1;inset:-40px -10% -20%;pointer-events:none;background:radial-gradient(ellipse 62% 46% at 50% 38%,color-mix(in srgb,var(--bg) 52%,transparent) 20%,transparent 72%)}
+.hero{position:relative;isolation:isolate;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding-top:130px;padding-bottom:150px;overflow:visible;overflow-x:clip}
+.hero::before{content:"";position:absolute;z-index:-1;inset:-40px 0 -20%;pointer-events:none;background:radial-gradient(ellipse 62% 46% at 50% 38%,color-mix(in srgb,var(--bg) 52%,transparent) 20%,transparent 72%)}
 
 /* nebula depth layer behind the wordmark (Xenolex nebula energy, plum/vermilion) */
 .hero-nebula{position:absolute;z-index:-2;inset:-20% -30% -10%;pointer-events:none;opacity:.55;background:
@@ -334,6 +334,7 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:4px;padding:0 5px;ba
 .note2{font:500 13px 'JetBrains Mono',monospace;color:var(--mute);margin-top:10px}
 
 /* marquee */
+.mq-wrap{overflow-x:clip;overflow-y:visible;margin:40px 0}
 .mq{overflow:hidden;white-space:nowrap;background:linear-gradient(90deg,color-mix(in srgb,var(--red-deep) 72%,#000),var(--red-deep) 45%,color-mix(in srgb,var(--red-deep) 72%,#000));color:#fff3e2;padding:16px 0;font:500 14px 'JetBrains Mono',monospace;letter-spacing:.16em;transform:rotate(-1.2deg) scale(1.03);margin:40px 0;box-shadow:var(--shadow);contain:layout style}
 .mq div{display:inline-block;will-change:transform}
 
@@ -366,6 +367,9 @@ body.act-light footer .btn.ghost{color:var(--ink);border-color:var(--line-strong
 #q.snap{background:color-mix(in srgb,var(--red) 10%,transparent);border-color:var(--red)}
 #q.text{background:var(--red);border-radius:2px;box-shadow:none}
 #q.hide{opacity:0}
+#q .q-tag{position:absolute;left:50%;top:calc(100% + 12px);transform:translateX(-50%) translateY(-4px);font:500 9px/1 'JetBrains Mono',monospace;letter-spacing:.2em;text-transform:uppercase;color:var(--red);background:rgba(8,8,8,.86);border:1px solid color-mix(in srgb,var(--red) 45%,transparent);border-radius:999px;padding:5px 9px;white-space:nowrap;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
+#q[data-tag] .q-tag{opacity:1;transform:translateX(-50%) translateY(0)}
+html.rq-drag,html.rq-drag *{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important}
 
 /* ---------- opening gate ---------- */
 #rq-gate{position:fixed;inset:0;z-index:140;display:block;overflow:hidden;pointer-events:none}
@@ -653,86 +657,52 @@ header{backdrop-filter:blur(16px) saturate(1.6);-webkit-backdrop-filter:blur(16p
 @media(max-width:380px){.logo{font-size:21px}.hr{gap:10px}.hr a,.hr button{font-size:12px}.creator-name{font-size:16px}.creator-note{font-size:6px}}
 @media(max-width:560px){.sl.bad::after{display:none}}
 
+/* ---------- gliding indicators (aceternity / skiper) ---------- */
+.glide{position:absolute;left:0;top:0;pointer-events:none;z-index:0;will-change:transform,width}
+.glide.pill{border-radius:999px;background:var(--ink);box-shadow:0 6px 18px -8px rgba(0,0,0,.6);transition:transform .5s cubic-bezier(.3,1.35,.4,1),width .5s cubic-bezier(.3,1.35,.4,1)}
+.glide.tab{border-radius:3px;background:var(--red);box-shadow:0 0 16px color-mix(in srgb,var(--red) 70%,transparent);transition:transform .45s cubic-bezier(.3,1.35,.4,1),width .45s cubic-bezier(.3,1.35,.4,1)}
+.fl{position:relative;isolation:isolate}
+.fl button{position:relative;z-index:1}
+.fl:has(> .glide) button.on{background:transparent;border-color:transparent;color:var(--bg)}
+.tabgroup{position:relative;display:inline-flex;align-items:center;gap:8px}
+.seg{display:inline-flex;gap:0;border:1px solid var(--line);border-radius:999px;padding:2px;background:color-mix(in srgb,var(--panel) 60%,transparent)}
+.seg button{font:500 11px 'JetBrains Mono',monospace;letter-spacing:.04em;text-transform:uppercase;background:none;border:0;color:var(--mute);border-radius:999px;padding:6px 12px;cursor:pointer;transition:background .25s,color .25s}
+.seg button.on{background:var(--ink);color:var(--bg)}
+
+/* ---------- split diff (proof layout) ---------- */
+.code-split{max-height:560px}
+.drow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-bottom:1px solid rgba(255,255,255,.03)}
+.drow > .row{min-width:0;overflow:hidden}
+.drow > .dm-side{border-right:1px solid var(--line)}
+.drow > .row.empty{opacity:.28}
+.code-split .tx{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:700px){.drow{grid-template-columns:1fr}.drow > .dm-side{border-right:0}.seg{display:none}}
+
+/* ---------- verified stamp: the review-complete hero beat ---------- */
+.rq-stamp{position:fixed;top:92px;right:clamp(12px,3vw,42px);z-index:95;display:flex;align-items:center;gap:12px;padding:11px 16px 11px 12px;border-radius:16px;background:rgba(9,9,8,.9);border:1px solid color-mix(in srgb,var(--green) 55%,transparent);box-shadow:0 22px 50px -20px rgba(0,0,0,.85),0 0 36px -12px color-mix(in srgb,var(--green) 55%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);pointer-events:none;animation:stampIn .5s cubic-bezier(.2,1.4,.3,1) both,stampOut .5s 2.7s ease forwards}
+.rq-stamp-ring{position:relative;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;border:1.5px solid var(--green);box-shadow:0 0 22px -4px color-mix(in srgb,var(--green) 70%,transparent)}
+.rq-stamp-ring svg{width:24px;height:24px;fill:none;stroke:var(--green);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:36;stroke-dashoffset:36;animation:stampTick .5s .2s cubic-bezier(.2,.8,.2,1) forwards}
+.rq-stamp-copy b{display:block;font:700 14px Inter,system-ui,sans-serif;color:var(--ink);letter-spacing:-.01em}
+.rq-stamp-copy small{display:block;margin-top:2px;font:500 9px 'JetBrains Mono',monospace;letter-spacing:.13em;text-transform:uppercase;color:var(--green)}
+.rq-stamp>i{position:absolute;left:30px;top:30px;width:5px;height:5px;border-radius:50%;background:var(--green);opacity:0;animation:stampDot var(--d) .08s ease-out forwards}
+@keyframes stampIn{from{opacity:0;transform:translateY(-14px) scale(.9)}}
+@keyframes stampOut{to{opacity:0;transform:translateY(-8px) scale(.98)}}
+@keyframes stampTick{to{stroke-dashoffset:0}}
+@keyframes stampDot{0%{opacity:1;transform:rotate(var(--a)) translateY(0) scale(1)}100%{opacity:0;transform:rotate(var(--a)) translateY(-48px) scale(.3)}}
+@media(max-width:700px){.rq-stamp{top:74px;right:10px;left:10px;justify-content:center}.rq-stamp>i{display:none}}
+
+/* chapter rail legibility on warm paper acts */
+body.act-light .chapter-rail button{color:#6f6a61}
+body.act-light .chapter-rail button:hover,body.act-light .chapter-rail button.on{color:#c22600}
+body.act-light .altitude-ruler{border-left-color:rgba(20,18,16,.18)}
+body.act-light .alt-ticks i{background:rgba(20,18,16,.32)}
+body.act-light .alt-ticks i.maj{background:rgba(20,18,16,.55)}
+body.act-light .alt-val{color:#6f6a61}
+
+/* mobile code reading: wrap instead of clipping at the right edge */
+@media(max-width:700px){.pages-view .code .row{min-width:0}.pages-view .code .row .tx{white-space:pre-wrap;overflow-wrap:anywhere}.pages-view .code .row .mn{margin-left:8px}}
+
 /* reduced motion */
-/* specimen interactive callout + story orbital meter arc */
-.spec-callout{margin-top:20px;padding:14px 18px;border-left:3px solid var(--red);border-radius:0 12px 12px 0;background:rgba(255,255,255,.55);box-shadow:0 14px 32px -22px rgba(20,18,16,.28)}
-.spec-callout small{display:block;font:600 11px 'JetBrains Mono',monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--red);margin-bottom:4px}
-.spec-callout p{margin:0;font-size:15px;color:var(--ink)}
-.sl.bad{cursor:pointer;transition:background .2s}
-.sl.bad.is-selected{background:color-mix(in srgb,var(--red) 12%,transparent)}
-.story-meter{position:relative}
-.story-marks-wrap{position:relative;display:inline-grid;place-items:center;width:124px;height:124px}
-.story-arc{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
-.story-arc-track{fill:none;stroke:var(--line-strong);stroke-width:2.5}
-.story-arc-fill{fill:none;stroke:color-mix(in srgb,var(--red) calc((1 - var(--m,0)) * 100%),var(--green));stroke-width:3;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:calc(1 - var(--m,0));transition:stroke .2s}
-
-/* Cursor spotlight sheen on horizontal cards & language chips */
-.hcard,.language-chip{position:relative;overflow:hidden}
-.hcard::before,.language-chip::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(240px circle at var(--gx,50%) var(--gy,50%),color-mix(in srgb,var(--red) 18%,transparent),transparent 70%)}
-.hcard:hover::before,.language-chip:hover::before{opacity:1}
-.language-chip.is-active{border-color:var(--red);background:color-mix(in srgb,var(--red) 14%,var(--panel));color:var(--red);box-shadow:0 0 24px -8px color-mix(in srgb,var(--red) 45%,transparent)}
-
-/* Minimal floating chapter rail + altitude ruler (desktop only) */
-.chapter-rail{position:fixed;right:clamp(12px,1.8vw,26px);top:50%;transform:translateY(-50%);z-index:45;display:flex;align-items:center;gap:10px;pointer-events:auto}
-.chapter-dots{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
-.chapter-rail button{display:inline-flex;align-items:center;gap:8px;background:none;border:0;padding:3px 6px;cursor:pointer;font:500 10px 'JetBrains Mono',monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);opacity:.55;transition:opacity .25s,color .25s,transform .25s}
-.chapter-rail button span,.chapter-rail button em{font-style:normal;max-width:0;overflow:hidden;white-space:nowrap;opacity:0;transition:max-width .3s,opacity .25s}
-.chapter-rail button:hover span,.chapter-rail button:focus-visible span{max-width:24px;opacity:.8}
-.chapter-rail button:hover em,.chapter-rail button:focus-visible em{max-width:84px;opacity:1}
-.chapter-rail button::after{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;transition:transform .25s,background .25s}
-.chapter-rail button:hover,.chapter-rail button.on{opacity:1;color:var(--red)}
-.chapter-rail button.on::after{transform:scale(1.45);background:var(--red);box-shadow:0 0 10px color-mix(in srgb,var(--red) 70%,transparent)}
-.altitude-ruler{display:flex;flex-direction:column;align-items:center;gap:6px;padding-left:6px;border-left:1px solid color-mix(in srgb,var(--line-strong) 55%,transparent);pointer-events:none;user-select:none}
-.alt-ticks{position:relative;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;width:12px;height:96px}
-.alt-ticks i{display:block;width:5px;height:1px;background:color-mix(in srgb,var(--mute) 55%,transparent)}
-.alt-ticks i.maj{width:10px;background:var(--mute)}
-.alt-needle{position:absolute;right:-2px;top:calc(var(--alt,0) * 100%);width:14px;height:2px;background:var(--red);transform:translateY(-50%);box-shadow:0 0 8px color-mix(in srgb,var(--red) 75%,transparent)}
-.alt-val{font:600 9px 'JetBrains Mono',monospace;letter-spacing:.08em;color:var(--mute);font-variant-numeric:tabular-nums}
-@media(max-width:1080px){.chapter-rail{display:none}}
-
-/* Specimen laser-wipe before/healed comparator & hotspot pins */
-.spec-stage{min-width:0}
-.spec-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px}
-.spec-langs,.spec-modes{display:inline-flex;gap:4px;padding:3px;border-radius:999px;background:color-mix(in srgb,var(--ink) 6%,transparent);border:1px solid var(--line)}
-.spec-langs button,.spec-modes button{border:0;background:transparent;padding:4px 10px;border-radius:999px;font:600 10px 'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);cursor:pointer;transition:background .2s,color .2s}
-.spec-langs button.on{background:var(--red);color:#fff}
-.spec-modes button.on{background:var(--ink);color:var(--bg)}
-
-/* ReviewDesk gutter severity markers, clickable minimap & per-issue copy fix */
-.gutter span{position:relative}
-.gutter span.g-hit{color:var(--ink);font-weight:700}
-.gutter span.g-hit::before{content:"";position:absolute;left:7px;top:50%;width:6px;height:6px;border-radius:50%;transform:translateY(-50%);background:var(--mute)}
-.gutter span.g-hit.sev-critical::before,.gutter span.g-hit.sev-high::before{background:var(--red);box-shadow:0 0 6px color-mix(in srgb,var(--red) 75%,transparent)}
-.gutter span.g-hit.sev-medium::before{background:var(--amber)}
-.ta-minimap{position:relative;flex:none;width:12px;border-left:1px solid var(--line);background:color-mix(in srgb,var(--ink) 3%,transparent)}
-.mm-tick{position:absolute;left:2px;right:2px;height:4px;padding:0;border:0;border-radius:2px;cursor:pointer;background:var(--mute);transition:transform .15s}
-.mm-tick:hover{transform:scaleX(1.35)}
-.mm-tick.sev-critical,.mm-tick.sev-high{background:var(--red)}
-.mm-tick.sev-medium{background:var(--amber)}
-.issue .fix{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.issue-copy{flex:none;border:1px solid var(--line-strong);border-radius:999px;background:transparent;color:var(--ink);padding:3px 10px;font:600 10px 'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
-.issue-copy:hover{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-
-/* Velocity-reactive subtle specular sheen on display headings */
-.mega-word{text-shadow:0 calc(var(--ca,0) * 14px) calc(22px + var(--ca,0) * 18px) color-mix(in srgb,var(--red) calc(var(--ca,0) * 32%),transparent)}
-.spec-meter{font:600 11px 'JetBrains Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--green);font-variant-numeric:tabular-nums}
-.spec-compare{position:relative;overflow:hidden;user-select:none}
-.paper-healed{position:absolute;inset:0;padding:inherit;background:linear-gradient(135deg,#f1f7f2 0%,#e9f3ec 100%);clip-path:inset(0 0 0 var(--wipe,62%));pointer-events:none;z-index:2}
-.paper-healed .sl.good{background:color-mix(in srgb,var(--green) 11%,transparent);border-left:2px solid var(--green)}
-.laser-beam{position:absolute;top:0;bottom:0;left:var(--wipe,62%);width:2px;transform:translateX(-50%);background:linear-gradient(to bottom,var(--red),var(--ember),var(--green));box-shadow:0 0 14px color-mix(in srgb,var(--red) 60%,transparent);pointer-events:none;z-index:4}
-.laser-knob{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--bg);font:700 11px 'JetBrains Mono',monospace;border:1.5px solid var(--paper);box-shadow:0 4px 14px rgba(0,0,0,.28)}
-.laser-range{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;z-index:5}
-.hotspot-pin{position:relative;display:inline-grid;place-items:center;flex:none;width:20px;height:20px;margin-right:6px;border-radius:50%;font:700 9px 'JetBrains Mono',monospace;background:var(--red);color:#fff;box-shadow:0 0 0 2px color-mix(in srgb,var(--red) 28%,transparent)}
-.hotspot-pin::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1px solid var(--red);opacity:.7;animation:pinPulse 2.2s ease-out infinite}
-.hotspot-pin.ok{background:var(--green);box-shadow:0 0 0 2px color-mix(in srgb,var(--green) 25%,transparent)}
-.hotspot-pin.ok::after{display:none}
-@keyframes pinPulse{0%{transform:scale(.88);opacity:.85}75%,100%{transform:scale(1.55);opacity:0}}
-
-/* Target-reticle corner brackets + prismatic edge-glint */
-.hcard::after,.card::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.2px;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(210px circle at var(--gx,50%) var(--gy,50%),color-mix(in srgb,var(--ember) 75%,transparent),color-mix(in srgb,var(--green) 40%,transparent) 45%,transparent 72%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
-.hcard:hover::after,.card:hover::after{opacity:1}
-.sl.bad:hover,.sl.bad:focus-visible,.issue:hover,.issue:focus-visible{outline:none;box-shadow:inset 2px 2px 0 -1px var(--red),inset -2px -2px 0 -1px var(--red)}
-
 @media(prefers-reduced-motion:reduce){
   .hotspot-pin::after{animation:none!important;opacity:0}
   *,*::before,*::after{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important}

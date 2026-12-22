@@ -3,7 +3,7 @@
 > Filled with verified project facts from the repository baseline audit (21 December 2026). The Visual Masterpiece Engineering Bible chapters U1–U20 define the reusable process; this adapter holds only Redquill-specific decisions.
 
 ## 1. Project identity
-- Project name: Redquill (`@i-akshat/redquill`), version 3.1.0
+- Project name: Redquill (`@i-akshat/redquill`), version 3.8.0
 - Project type: Browser-only, offline-capable code review desk (single-page React app)
 - Repository: https://github.com/i-akshat/Redquill.git
 - Live URL: https://redquill-bz9.pages.dev/

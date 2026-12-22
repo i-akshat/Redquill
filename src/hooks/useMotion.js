@@ -12,8 +12,14 @@ export default function useMotion() {
     const root = document;
     const showInk = () => root.querySelectorAll('.ann path').forEach((p) => { p.style.strokeDashoffset = 0; });
 
-    // tonal-act zones: which scroll ranges sit on warm paper ground
+    // tonal-act zones: which scroll ranges sit on warm paper ground.
+    // Re-measured whenever the page height changes (fonts, pins, results,
+    // credit reveal), then re-applied to the current scroll position.
     const lightZones = [];
+    const inLight = (scrollY) => {
+      const mid = scrollY + window.innerHeight * 0.5;
+      return lightZones.some(([a, b]) => mid >= a && mid <= b);
+    };
     const measureZones = () => {
       lightZones.length = 0;
       ['.hero', '.cards', '.spec', '.language-index', '.credit-section'].forEach((sel) => {
@@ -23,16 +29,21 @@ export default function useMotion() {
         const top = sec.getBoundingClientRect().top + window.scrollY;
         lightZones.push([top, top + sec.offsetHeight]);
       });
+      document.body.classList.toggle('act-light', inLight(window.scrollY));
     };
     measureZones();
     const zoneTimer = setTimeout(measureZones, 1500);
     const onResizeZones = () => measureZones();
     window.addEventListener('resize', onResizeZones);
     if (document.fonts) document.fonts.ready.then(measureZones).catch(() => {});
-    const inLight = (scrollY) => {
-      const mid = scrollY + window.innerHeight * 0.5;
-      return lightZones.some(([a, b]) => mid >= a && mid <= b);
-    };
+    let zoneRo = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      zoneRo = new ResizeObserver(measureZones);
+      const mainEl = root.querySelector('main');
+      const outEl = root.querySelector('#out');
+      if (mainEl) zoneRo.observe(mainEl);
+      if (outEl) zoneRo.observe(outEl);
+    }
 
     if (REDUCED) {
       showInk();
@@ -72,6 +83,12 @@ export default function useMotion() {
       };
       document.body.classList.toggle('act-light', inLight(window.scrollY));
       lenis.on('scroll', onLenisScroll);
+      // native scrolls (keyboard, find-in-page, programmatic jumps) keep the act in sync too
+      const syncAct = () => document.body.classList.toggle('act-light', inLight(window.scrollY));
+      window.addEventListener('scroll', syncAct, { passive: true });
+      removers.push(() => window.removeEventListener('scroll', syncAct));
+      ScrollTrigger.addEventListener('refresh', measureZones);
+      removers.push(() => ScrollTrigger.removeEventListener('refresh', measureZones));
 
       // anchor links ride Lenis
       root.querySelectorAll('a[href^="#"]').forEach((a) => {
@@ -145,14 +162,25 @@ export default function useMotion() {
         const layers = [
           ...root.querySelectorAll('.sticker, .hero-chip'),
         ].map((el) => ({ el, depth: parseFloat(el.dataset.depth || '20') }));
-        const wordEl = root.querySelector('.mega-word');
         const subEl = root.querySelector('.mega-sub');
         const discEl = root.querySelector('.mega-disc');
+        // every letter is its own magnet: the wordmark ripples as the pointer
+        // crosses it, with a different depth per glyph so it never feels rigid
+        const letters = [...root.querySelectorAll('.mega-ch')].map((el) => ({
+          x: gsap.quickTo(el, 'x', { duration: 0.9, ease: 'power3.out' }),
+          y: gsap.quickTo(el, 'y', { duration: 0.9, ease: 'power3.out' }),
+          r: gsap.quickTo(el, 'rotate', { duration: 1.1, ease: 'power3.out' }),
+        }));
         const onHeroMove = (e) => {
           const r = heroEl.getBoundingClientRect();
           const mx = (e.clientX - r.left) / Math.max(r.width, 1) - 0.5;
           const my = (e.clientY - r.top) / Math.max(r.height, 1) - 0.5;
-          if (wordEl) gsap.to(wordEl, { x: mx * 12, duration: 0.75, ease: 'power2.out', overwrite: 'auto' });
+          letters.forEach((s, i) => {
+            const d = 0.3 + (i % 4) * 0.24;
+            s.x(mx * 34 * d);
+            s.y(my * 22 * d);
+            s.r(mx * 5 * d);
+          });
           if (subEl) gsap.to(subEl, { x: mx * 18, duration: 0.85, ease: 'power2.out', overwrite: 'auto' });
           if (discEl) gsap.to(discEl, { x: mx * 20, y: my * 14, duration: 0.65, ease: 'power2.out', overwrite: 'auto' });
           layers.forEach(({ el, depth }) => {
@@ -366,13 +394,8 @@ export default function useMotion() {
         scrollTrigger: { trigger: '#story', start: 'top bottom', end: 'bottom top', scrub: true },
       });
 
-      // the desk approach: sheets thin out so the workspace owns the frame,
-      // then restore smoothly as you leave the desk into Credit/Footer
-      const gl = root.querySelector('.glwrap');
-      if (gl) {
-        gsap.to(gl, { opacity: 0.14, ease: 'none', scrollTrigger: { trigger: '#review', start: 'top 85%', end: 'top 30%', scrub: true } });
-        gsap.fromTo(gl, { opacity: 0.14 }, { opacity: 1, ease: 'none', immediateRender: false, scrollTrigger: { trigger: '#review', start: 'bottom 75%', end: 'bottom 20%', scrub: true } });
-      }
+      // the desk approach: the world layers thin out inside the scene itself
+      // (never the canvas ground, so light/dark acts can never mis-match)
       gsap.to(motion, { deskFade: 0.18, ease: 'none', scrollTrigger: { trigger: '#review', start: 'top 90%', end: 'top 25%', scrub: true } });
       gsap.fromTo(motion, { deskFade: 0.18 }, { deskFade: 1, ease: 'none', immediateRender: false, scrollTrigger: { trigger: '#review', start: 'bottom 75%', end: 'bottom 20%', scrub: true } });
 
@@ -505,30 +528,6 @@ export default function useMotion() {
           removers.push(() => { c.removeEventListener('pointermove', move); c.removeEventListener('pointerleave', leave); });
         });
 
-        // chapter rail active state + precision altitude ruler synced with Lenis scroll
-        const railBtns = [...root.querySelectorAll('.chapter-rail button[data-act]')];
-        const altVal = root.querySelector('#alt-val');
-        const altNeedle = root.querySelector('#alt-needle');
-        if (railBtns.length || altVal) {
-          const onRailScroll = (e) => {
-            const sy = e.scroll ?? window.scrollY;
-            const mid = sy + window.innerHeight * 0.42;
-            let activeIdx = 0;
-            railBtns.forEach((btn, idx) => {
-              const targetEl = root.querySelector(btn.dataset.act);
-              if (!targetEl) return;
-              const sec = targetEl.closest('section') || targetEl;
-              const top = sec.getBoundingClientRect().top + sy;
-              if (mid >= top) activeIdx = idx;
-            });
-            railBtns.forEach((btn, idx) => btn.classList.toggle('on', idx === activeIdx));
-            const maxY = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-            const pct = Math.max(0, Math.min(1, sy / maxY));
-            if (altVal) altVal.textContent = String(Math.round(pct * 100)).padStart(2, '0');
-            if (altNeedle) altNeedle.style.setProperty('--alt', pct.toFixed(3));
-          };
-          lenis.on('scroll', onRailScroll);
-        }
       }
     });
 
@@ -537,6 +536,7 @@ export default function useMotion() {
     return () => {
       alive = false;
       clearTimeout(zoneTimer);
+      if (zoneRo) zoneRo.disconnect();
       window.removeEventListener('resize', onResizeZones);
       removers.forEach((fn) => fn());
       ctx.revert();

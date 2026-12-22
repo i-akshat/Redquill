@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import RedquillReview from './engine.js';
 import LottieMark from '../components/LottieMark';
+import Glide from '../components/Glide';
 import { scrollToEl, REDUCED, motion } from '../store';
 import { highlightLine } from './highlight.jsx';
 
@@ -80,6 +82,25 @@ function diffRows(a, b) {
   return rows;
 }
 
+// Pair each run of removed/added lines so a split view reads left-to-right
+// like a proof: old line on the left, its replacement on the right.
+function splitRows(rows) {
+  const out = [];
+  let i = 0;
+  while (i < rows.length) {
+    if (rows[i].c === '') { out.push({ l: rows[i], r: rows[i] }); i++; continue; }
+    const del = [];
+    const add = [];
+    while (i < rows.length && rows[i].c !== '') {
+      if (rows[i].c === 'dm') del.push(rows[i]); else add.push(rows[i]);
+      i++;
+    }
+    const n = Math.max(del.length, add.length);
+    for (let k = 0; k < n; k++) out.push({ l: del[k] || null, r: add[k] || null });
+  }
+  return out;
+}
+
 function saveFile(name, text) {
   try {
     const a = document.createElement('a');
@@ -100,7 +121,13 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
   const [shown, setShown] = useState(0);
   const [barOn, setBarOn] = useState(false);
   const [drag, setDrag] = useState(false);
+  const [diffMode, setDiffMode] = useState('unified');
+  const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.innerWidth <= 700);
+  const [stamp, setStamp] = useState(0);
 
+  const stampTimer = useRef(0);
+  const filterRef = useRef(null);
+  const tabGroupRef = useRef(null);
   const taRef = useRef(null);
   const gutRef = useRef(null);
   const fileRef = useRef(null);
@@ -192,6 +219,10 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
     motion.deskMood = r.issues.length === 0 ? 1 : (hasHigh ? -1 : 0);
     if (r.issues.length === 0) motion.burstSeq = (motion.burstSeq || 0) + 1;
     else if (hasHigh) motion.pulseSeq = (motion.pulseSeq || 0) + 1;
+    // a reviewed stamp lands in the top-right margin as the 3D burst forms
+    clearTimeout(stampTimer.current);
+    setStamp((n) => n + 1);
+    stampTimer.current = setTimeout(() => setStamp(0), 3200);
     requestAnimationFrame(() => {
       scrollToEl(outRef.current, -80);
       if (headRef.current) headRef.current.focus({ preventScroll: true });
@@ -233,6 +264,16 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
   }, [result]);
 
   const diff = useMemo(() => (result && tab === 2 ? diffRows(code, fixed) : null), [result, tab, code, fixed]);
+  // split columns are unreadable on a phone: fall back to the unified diff there
+  const diffLayout = narrow ? 'unified' : diffMode;
+
+  useEffect(() => {
+    const onResize = () => setNarrow(window.innerWidth <= 700);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  useEffect(() => () => clearTimeout(stampTimer.current), []);
 
   const scrollToLine = useCallback((line) => {
     const el = lineRefs.current[line];
@@ -413,7 +454,8 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
           </div>
         )}
         {!!sorted.length && (
-          <div className="fl" role="group" aria-label="Filter by severity">
+          <div className="fl" role="group" aria-label="Filter by severity" ref={filterRef}>
+            <Glide containerRef={filterRef} active={['all', ...ORDER].indexOf(filter)} />
             {['all', ...ORDER].map((f) => {
               const count = f === 'all' ? sorted.length : (cn[f] || 0);
               return (
@@ -468,10 +510,19 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
       <>
         <div className="tabs">
           <h3>The pages</h3>
-          {[['Annotated', 0], ['Suggested edits', 1], ['Diff', 2]].map(([label, n]) => (
-            <button key={label} type="button" className={'btn sm' + (tab === n ? ' on' : ' ghost')} onClick={() => setTab(n)}>{label}</button>
-          ))}
+          <span className="tabgroup" ref={tabGroupRef}>
+            <Glide containerRef={tabGroupRef} active={tab} variant="tab" anchor="bottom" height={2} />
+            {[['Annotated', 0], ['Suggested edits', 1], ['Diff', 2]].map(([label, n]) => (
+              <button key={label} type="button" className={'btn sm' + (tab === n ? ' on' : ' ghost')} onClick={() => setTab(n)}>{label}</button>
+            ))}
+          </span>
           <span className="sp" />
+          {tab === 2 && (
+            <span className="seg" role="group" aria-label="Diff layout">
+              <button type="button" className={diffMode === 'unified' ? 'on' : ''} aria-pressed={diffMode === 'unified'} onClick={() => setDiffMode('unified')}>Unified</button>
+              <button type="button" className={diffMode === 'split' ? 'on' : ''} aria-pressed={diffMode === 'split'} onClick={() => setDiffMode('split')}>Split</button>
+            </span>
+          )}
           <button type="button" className="btn sm ghost" onClick={(e) => copyText(fixed, e.currentTarget, 'Copied ✓')}>Copy suggested edits</button>
           <button type="button" className="btn sm ghost" onClick={() => dlfile('redquill-suggested-edits.' + (EXT[lang] || extRef.current || 'txt'), fixed)}>Download edits</button>
           <button type="button" className="btn sm ghost" onClick={(e) => copyText(reportText(result), e.currentTarget, 'Copied ✓')}>Copy report</button>
@@ -513,7 +564,7 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
             </div>
           )}
           {tab === 2 && (
-            <div className="code" data-lenis-prevent>
+            <div className={'code' + (diffLayout === 'split' ? ' code-split' : '')} data-lenis-prevent>
               {diff === null ? (
                 <div className="note2" style={{ padding: '0 14px' }}>File is too large to diff here. View it in Suggested edits.</div>
               ) : (
@@ -521,12 +572,25 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
                   {diff.length === 0 || diff.every((r) => r.c === '') ? (
                     <div className="note2" style={{ padding: '0 14px' }}>No automatic edits were needed. Your source is unchanged.</div>
                   ) : null}
-                  {diff.map((r, i) => (
-                    <div key={i} className={'row ' + r.c}>
-                      <span className="ln">{r.s}</span>
-                      <span className="tx">{r.t || ' '}</span>
-                    </div>
-                  ))}
+                  {diffLayout === 'unified'
+                    ? diff.map((r, i) => (
+                      <div key={i} className={'row ' + r.c}>
+                        <span className="ln">{r.s}</span>
+                        <span className="tx">{highlightLine(r.t || ' ')}</span>
+                      </div>
+                    ))
+                    : splitRows(diff).map((pair, i) => (
+                      <div className="drow" key={i}>
+                        <div className={'row dm-side' + (pair.l ? (pair.l.c === 'dm' ? ' dm' : '') : ' empty')}>
+                          <span className="ln">{pair.l ? pair.l.s : ' '}</span>
+                          <span className="tx">{highlightLine((pair.l && pair.l.t) || ' ')}</span>
+                        </div>
+                        <div className={'row dp-side' + (pair.r ? (pair.r.c === 'dp' ? ' dp' : '') : ' empty')}>
+                          <span className="ln">{pair.r ? pair.r.s : ' '}</span>
+                          <span className="tx">{highlightLine((pair.r && pair.r.t) || ' ')}</span>
+                        </div>
+                      </div>
+                    ))}
                 </>
               )}
             </div>
@@ -578,6 +642,22 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
 
   return (
     <section id="review">
+      {stamp > 0 && !REDUCED && createPortal(
+        // portalled to <body> so a skewed/transformed <main> can never trap it
+        <div className="rq-stamp" key={stamp} role="status" aria-live="polite">
+          {Array.from({ length: 14 }, (_, i) => (
+            <i key={i} style={{ '--a': `${(i * 360) / 14}deg`, '--d': `${0.75 + (i % 4) * 0.14}s` }} aria-hidden="true" />
+          ))}
+          <span className="rq-stamp-ring" aria-hidden="true">
+            <svg viewBox="0 0 48 48"><path pathLength="36" d="M11 25l9 9 17-19" /></svg>
+          </span>
+          <span className="rq-stamp-copy">
+            <b>Reviewed locally</b>
+            <small>{`${result ? result.issues.length : 0} findings · source stayed on device`}</small>
+          </span>
+        </div>,
+        document.body
+      )}
       <div className="wrap">
         <h2 className="t">
           Review code{' '}

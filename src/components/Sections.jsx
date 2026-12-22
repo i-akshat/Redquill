@@ -45,7 +45,7 @@ function Hud() {
   return (
     <div className="hud" aria-hidden="true">
       <span ref={timeRef}>--:--:-- LOCAL</span>
-      <span ref={coordRef}>X 0000 Y 0000</span>
+      <span ref={coordRef}>X ---- Y ----</span>
     </div>
   );
 }
@@ -409,8 +409,50 @@ const CHAPTERS = [
 ];
 
 export function ChapterRail() {
+  const railRef = useRef(null);
+  useEffect(() => {
+    // Tracked live on every scroll tick (rAF-throttled) against the viewport
+    // mid-line so instant jumps, Lenis glides, pinning and keyboard travel all
+    // land on the right chapter without relying on intersection heuristics.
+    const nav = railRef.current;
+    if (!nav) return undefined;
+    const btns = [...nav.querySelectorAll('button[data-act]')];
+    const altVal = nav.querySelector('#alt-val');
+    const altNeedle = nav.querySelector('#alt-needle');
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const sy = window.scrollY;
+      const mid = sy + window.innerHeight * 0.44;
+      let activeIdx = 0;
+      btns.forEach((btn, idx) => {
+        const sel = btn.dataset.act;
+        const el = sel === '#top' ? document.querySelector('.hero') : document.querySelector(sel);
+        if (!el) return;
+        const r = el.getBoundingClientRect();
+        const top = r.top + sy;
+        const bottom = r.bottom + sy;
+        if (mid >= top && mid <= bottom) activeIdx = idx;
+        else if (mid >= top && idx > activeIdx) activeIdx = idx;
+      });
+      btns.forEach((btn, idx) => btn.classList.toggle('on', idx === activeIdx));
+      const maxY = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const pct = Math.max(0, Math.min(1, sy / maxY));
+      if (altVal) altVal.textContent = String(Math.round(pct * 100)).padStart(2, '0');
+      if (altNeedle) altNeedle.style.setProperty('--alt', pct.toFixed(3));
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, []);
   return (
-    <nav className="chapter-rail" aria-label="Page chapters">
+    <nav className="chapter-rail" aria-label="Page chapters" ref={railRef}>
       <div className="chapter-dots">
         {CHAPTERS.map(([sel, num, label], i) => (
           <button
@@ -418,7 +460,7 @@ export function ChapterRail() {
             type="button"
             className={i === 0 ? 'on' : ''}
             data-act={sel}
-            onClick={() => scrollToEl(document.querySelector(sel), sel === '#top' ? 0 : -40)}
+            onClick={() => scrollToEl(sel === '#top' ? document.querySelector('.hero') : document.querySelector(sel), sel === '#top' ? 0 : -40)}
           >
             <span>{num}</span>
             <em>{label}</em>
@@ -500,15 +542,17 @@ export function Story() {
 export function Marquee() {
   const text = 'SECURITY  ·  CORRECTNESS  ·  PERFORMANCE  ·  READABILITY  ·  LOCAL FIRST  ·  JAVASCRIPT  ·  PYTHON  ·  C++  ·  SQL  ·  ';
   return (
-    <div className="mq" aria-hidden="true">
-      <div id="mq">{text.repeat(4)}</div>
+    <div className="mq-wrap" aria-hidden="true">
+      <div className="mq">
+        <div id="mq">{text.repeat(4)}</div>
+      </div>
     </div>
   );
 }
 
 export function Credit() {
   return (
-    <section className="credit-section tone-light" aria-labelledby="credit-title">
+    <section className="credit-section tone-light" id="credit" aria-labelledby="credit-title">
       <SpinBadge text="MADE WITH CARE · AKSHAT VERMA · " className="badge-credit" />
       <QuillStage />
       <aside className="credit-banner">
