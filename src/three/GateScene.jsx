@@ -261,16 +261,18 @@ export default function GateScene() {
     // starfield time
     built.stars.material.uniforms.uTime.value = t;
 
-    // fly into the disc face as the gate opens
+    // fly toward the disc face as the gate opens — a gentle push-in only, so
+    // the orb grows from stage-right instead of swallowing the whole frame
     const discX = state.size.width < 700 ? 0.35 : 2.15;
-    const cz = lerp(9.4, 3.1, open) + (state.size.width < 700 ? 2.6 : 0);
-    const cx = lerp(mx * 0.8, discX, open);
+    const smallW = state.size.width < 700;
+    const cz = lerp(smallW ? 12 : 9.4, smallW ? 10.4 : 8.0, open);
+    const cx = lerp(mx * 0.8, discX * 0.4, open);
     const cy = lerp(0.35 - my * 0.5, 0.1, open);
     camera.position.x = damp(camera.position.x, cx, 3.2, dt);
     camera.position.y = damp(camera.position.y, cy, 3.2, dt);
     camera.position.z = damp(camera.position.z, cz, 3.2, dt);
-    camera.lookAt(lerp(0.4, discX, open), lerp(0.2, 0.05, open), 0);
-    camera.fov = damp(camera.fov, lerp(42, 36, open), 4, dt);
+    camera.lookAt(lerp(0.4, discX * 0.4, open), lerp(0.2, 0.05, open), 0);
+    camera.fov = damp(camera.fov, lerp(42, 40, open), 4, dt);
     camera.updateProjectionMatrix();
   });
 

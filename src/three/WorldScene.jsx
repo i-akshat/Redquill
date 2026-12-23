@@ -870,7 +870,7 @@ function buildBackdrop(shared) {
         // scroll streaks: thin bands race along the scroll direction and
         // stretch with velocity, so the far field itself feels travelled
         float streak = n2(vec2(uv.x * 5.0 + m.x * 2.0, uv.y * (16.0 - min(uVel, 1.0) * 7.0) - uScroll * 9.0 + t * 0.5));
-        float flow = smoothstep(0.22, 0.86, w1 * 0.54 + w2 * 0.34 + smoothstep(0.55, 0.92, streak) * 0.18);
+        float flow = smoothstep(0.22, 0.86, w1 * 0.56 + w2 * 0.36 + smoothstep(0.6, 0.95, streak) * 0.10);
         float radial = exp(-dot(uv - m * 0.5, uv - m * 0.5) * (2.6 - min(uVel, 1.0) * 0.5));
         vec3 darkBase = vec3(0.047, 0.047, 0.043);
         vec3 darkPlum = vec3(0.14, 0.045, 0.04);
@@ -1112,6 +1112,14 @@ const _look = new THREE.Vector3();
 const _lookCur = new THREE.Vector3(0, 0.3, 0);
 const _tmpC = new THREE.Color();
 const _tmpC2 = new THREE.Color();
+// preallocated hot-path colors: allocating in useFrame caused GC hitches
+const _discHot = new THREE.Color('#d93814');
+const _atmoHot = new THREE.Color('#ff6a2b');
+const _beamHot = new THREE.Color('#ff4d1a');
+const _glowHot = new THREE.Color('#ff5a2b');
+const _cometHot = new THREE.Color('#ffb37a');
+const _ringHot = new THREE.Color('#4a281e');
+const _dustHot = new THREE.Color('#3a352f');
 const _tmpScale = new THREE.Vector3();
 const _ray = new THREE.Raycaster();
 const _ndc = new THREE.Vector2();
@@ -1439,13 +1447,13 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
     w.disc.scale.set(pulse, pulse, pulse);
     w.atmo.scale.set(pulse, pulse, pulse);
     _tmpC.lerpColors(DISC_RED, DISC_GREEN, heal);
-    _tmpC.lerp(new THREE.Color('#d93814'), lightK * 0.45);
+    _tmpC.lerp(_discHot, lightK * 0.45);
     w.discMat.color.copy(_tmpC);
     w.discMat.emissiveIntensity = 0.18 * (1 - lightK * 0.5);
     w.discMat.opacity = env * (1 - lightK * 0.38);
-    w.atmoMat.uniforms.uColor.value.lerpColors(new THREE.Color('#ff6a2b'), DISC_GREEN, heal);
+    w.atmoMat.uniforms.uColor.value.lerpColors(_atmoHot, DISC_GREEN, heal);
     w.atmoMat.uniforms.uOpacity.value = 0.65 * env * (1 - lightK * 0.72);
-    w.beamMat.uniforms.uColor.value.lerpColors(new THREE.Color('#ff4d1a'), DISC_GREEN, heal);
+    w.beamMat.uniforms.uColor.value.lerpColors(_beamHot, DISC_GREEN, heal);
     w.beamMat.uniforms.uOpacity.value = 0.22 * env * (1 - lightK * 0.92);
     w.glow.material.opacity = 0.18 * env * (1 - lightK * 0.7);
     if (s.zeroG > 0.001) {
@@ -1468,7 +1476,7 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
     w.silverRingMat.opacity = 0.48 * env * (1 - lightK * 0.35);
     if (w.horizonGlow) {
       w.horizonGlow.mat.uniforms.uOpacity.value = 0.26 * env * (1 - lightK * 0.72);
-      w.horizonGlow.mat.uniforms.uColor.value.lerpColors(new THREE.Color('#ff5a2b'), DISC_GREEN, heal);
+      w.horizonGlow.mat.uniforms.uColor.value.lerpColors(_glowHot, DISC_GREEN, heal);
     }
     // nebula shells drift slowly at depth with pointer parallax and tint emerald when healed
     w.nebula.shells.forEach((sh, idx) => {
@@ -1492,7 +1500,7 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
       const shockP = (bk >= 0 && bk < 1) ? bk : ((pk >= 0 && pk < 1) ? pk : -1);
       w.pulseRing.mat.uniforms.uShock.value = shockP;
       w.pulseRing.mat.uniforms.uOpacity.value = (0.34 + (shockP >= 0 ? 0.28 : 0)) * env * (1 - lightK * 0.72);
-      w.pulseRing.mat.uniforms.uColor.value.lerpColors(new THREE.Color('#ff5a2b'), DISC_GREEN, heal);
+      w.pulseRing.mat.uniforms.uColor.value.lerpColors(_glowHot, DISC_GREEN, heal);
       w.pulseRing.mesh.rotation.z = t * 0.08;
     }
     if (w.relics) {
@@ -1511,7 +1519,7 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
     if (w.comets) {
       const velBoost = 1 + Math.min(Math.abs(s.vel) / 28, 2.2);
       w.comets.mat.uniforms.uOpacity.value = 0.42 * env * (1 - lightK * 0.92);
-      w.comets.mat.uniforms.uColor.value.lerpColors(new THREE.Color('#ffb37a'), A_GREEN, heal * 0.8);
+      w.comets.mat.uniforms.uColor.value.lerpColors(_cometHot, A_GREEN, heal * 0.8);
       for (const cm of w.comets.items) {
         const prog = ((t * cm.speed * velBoost * 0.28) + cm.offset) % 1;
         const x = -11 + prog * 22;
@@ -1545,7 +1553,7 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
       q.rotation.y = 0.3 + Math.cos(t * 0.45) * 0.16;
     }
     _tmpC.lerpColors(RING_RED, RING_GREEN, heal);
-    _tmpC.lerp(new THREE.Color('#4a281e'), lightK * 0.55);
+    _tmpC.lerp(_ringHot, lightK * 0.55);
     w.ringMat.color.copy(_tmpC);
     w.ringMat.opacity = 0.9 * env;
 
@@ -1585,7 +1593,7 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
       sp.position.y = sp.userData.y + Math.sin(t * 0.5 + sp.userData.p) * 0.35;
       const m = w.glyphMats[i];
       if (m) {
-        _tmpC.set('#ff8a5c').lerp(new THREE.Color('#3a352f'), lightK);
+        _tmpC.set('#ff8a5c').lerp(_dustHot, lightK);
         m.color.lerp(_tmpC, 0.06);
         m.opacity = (i % 3 === 0 ? 0.13 : 0.2) * (0.35 + 0.65 * env);
       }

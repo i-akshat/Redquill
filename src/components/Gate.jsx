@@ -20,6 +20,7 @@ export default function Gate({ onEntered }) {
   const [gone, setGone] = useState(false);
   const gateRef = useRef(null);
   const splashRef = useRef(null);
+  const sceneRef = useRef(null);
   const doneRef = useRef(false);
 
   useEffect(() => {
@@ -77,6 +78,10 @@ export default function Gate({ onEntered }) {
       onEntered();
       return;
     }
+    // fade the 3d stage out as the curtain lifts so its unmount never pops
+    if (sceneRef.current) {
+      gsap.to(sceneRef.current, { autoAlpha: 0, duration: 0.6, ease: 'power2.out' });
+    }
     gsap.to(splashRef.current, {
       yPercent: -101,
       duration: 0.85,
@@ -106,7 +111,7 @@ export default function Gate({ onEntered }) {
       aria-valuenow={pct}
     >
       {SHOW_GATE_3D && (
-        <div className="rq-gate-scene" aria-hidden="true">
+        <div className="rq-gate-scene" ref={sceneRef} aria-hidden="true">
           <ErrorBoundary>
             <Canvas
               frameloop="always"
