@@ -57,7 +57,9 @@ export default function Cursor() {
       if (next === mode && nextTag === tag) return;
       mode = next;
       tag = nextTag || '';
-      q.className = mode;
+      // preserve the hide class: resetting className made a hidden cursor
+      // pop back in whenever its mode changed while the pointer was away
+      q.className = (q.classList.contains('hide') ? 'hide ' : '') + mode;
       if (tag) q.dataset.tag = tag;
       else delete q.dataset.tag;
       const label = q.firstElementChild;
@@ -75,7 +77,8 @@ export default function Cursor() {
       if (inspect) { setMode('inspect', 'inspect'); tgt = null; return; }
       tgt = t.closest(SEL);
       if (tgt) { setMode('snap', ''); return; }
-      if (t.closest('.hero')) { setMode('drag', 'drag'); return; }
+      // hero open/drag is owned by the frame loop below: two writers racing
+      // each other (pointerover drag vs loop open) made the tag flap
       setMode('', '');
     };
 
@@ -89,14 +92,17 @@ export default function Cursor() {
 
     const loop = () => {
       raf = requestAnimationFrame(loop);
-      // a hovered 3D card opens a tooltip: the cursor becomes "click 3d"
-      if ((tick++ & 7) === 0 && mode !== 'snap' && mode !== 'text') {
+      // a hovered 3D card opens a tooltip: the cursor becomes "click 3d".
+      // This loop is the single writer for open/drag subtypes.
+      if ((tick++ & 7) === 0 && mode !== 'snap' && mode !== 'text' && mode !== 'read' && mode !== 'inspect') {
         const hot = document.querySelector('#tip.on');
-        if (hot && mode !== 'open') setMode('open', 'open');
-        else if (!hot && mode === 'open') {
+        if (hot) {
+          if (mode !== 'open') setMode('open', 'open');
+        } else {
           const over = document.elementFromPoint(mx, my);
-          if (over && over.closest && over.closest('.hero')) setMode('drag', 'drag');
-          else setMode('', '');
+          if (over && over.closest && over.closest('.hero')) {
+            if (mode !== 'drag') setMode('drag', 'drag');
+          } else if (mode === 'open' || mode === 'drag') setMode('', '');
         }
       }
       let tx = mx, ty = my, tw = 12, th = 12, tr = 6;
@@ -123,9 +129,13 @@ export default function Cursor() {
       w += (tw - w) * 0.18; h += (th - h) * 0.18; r += (tr - r) * 0.18;
       const sp = mode ? 0 : Math.min(Math.hypot(vx, vy) / 60, 0.55);
       const ang = Math.atan2(vy, vx);
-      q.style.width = w + 'px';
-      q.style.height = h + 'px';
-      q.style.borderRadius = r + 'px';
+      // only touch layout-affecting styles when the rounded values change
+      const ws = `${Math.round(w * 10) / 10}px`;
+      const hs = `${Math.round(h * 10) / 10}px`;
+      const rs = `${Math.round(r * 10) / 10}px`;
+      if (ws !== loop.ws) { q.style.width = ws; loop.ws = ws; }
+      if (hs !== loop.hs) { q.style.height = hs; loop.hs = hs; }
+      if (rs !== loop.rs) { q.style.borderRadius = rs; loop.rs = rs; }
       q.style.transform = `translate(${x - w / 2}px,${y - h / 2}px) rotate(${mode ? 0 : ang}rad) scale(${1 + sp},${1 - sp * 0.5})`;
     };
     raf = requestAnimationFrame(loop);

@@ -32,7 +32,8 @@ function Hud() {
         if (coordRef.current && last) {
           const cx = String(Math.round(last.x)).padStart(4, '0');
           const cy = String(Math.round(last.y)).padStart(4, '0');
-          coordRef.current.textContent = `X ${cx} Y ${cy}`;
+          const next = `X ${cx} Y ${cy}`;
+          if (coordRef.current.textContent !== next) coordRef.current.textContent = next;
         }
       });
     };

@@ -51,7 +51,7 @@ test('offline cache contains only local app assets and excludes source entries',
   const worker = read('public/sw.js');
   assert.match(worker, /request\.method !== 'GET'/);
   assert.match(worker, /new URL\(path, self\.registration\.scope\)/);
-  assert.match(worker, /const CACHE = 'redquill-static-v14'/);
+  assert.match(worker, /const CACHE = 'redquill-static-v15'/);
   assert.match(worker, /cache\.put\(page, response\.clone\(\)\)/);
   assert.match(worker, /caches\.match\(request\)/);
   assert.doesNotMatch(worker, /https?:\/\//);
@@ -220,7 +220,7 @@ test('the app identity is Redquill in its metadata and reviewer engine', () => {
   assert.equal(manifest.name, 'Redquill — your code, annotated');
   assert.equal(manifest.short_name, 'Redquill');
   assert.equal(pkg.name, '@i-akshat/redquill');
-  assert.equal(pkg.version, '3.9.1');
+  assert.equal(pkg.version, '3.9.2');
   assert.match(read('review-engine.js'), /root\.RedquillReview = api/);
   assert.match(read('public/icon.svg'), />R<\/text>/);
 });
@@ -297,6 +297,16 @@ test('the v3.8 cinematic layer ships: dispersion shells, drag orbit, context cur
   assert.doesNotMatch(world, /lerpColors\(new THREE\.Color/);
   assert.doesNotMatch(world, /\.lerp\(new THREE\.Color/);
   assert.match(world, /smoothstep\(0\.6, 0\.95, streak\) \* 0\.10/);
+  // v3.9.2 cursor-path guards: parallax rides quickTo (no per-event tween
+  // churn), pointer handlers coalesce into one rAF write, and the cursor
+  // loop is the single writer for its open/drag modes
+  assert.match(motionSrc, /quickTo\(subEl, 'x'/);
+  assert.match(motionSrc, /quickTo\(discEl, 'x'/);
+  assert.doesNotMatch(motionSrc, /overwrite: 'auto'/);
+  assert.match(motionSrc, /pending\.set\(el, fn\)/);
+  const cursorSrc = read('src/components/Cursor.jsx');
+  assert.match(cursorSrc, /single writer for open\/drag/);
+  assert.match(world, /coalesce to the latest event/);
 });
 
 test('version tags create a tested GitHub release and publish the static package', () => {

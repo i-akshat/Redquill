@@ -129,7 +129,7 @@ h1{margin:0}
 @media(max-width:640px){.hero{padding-top:110px;padding-bottom:170px}.hero-bar{flex-wrap:wrap;justify-content:center;text-align:center}.hero-bar .hb-right{display:none}.mega-word{gap:.07em}}
 
 /* buttons */
-.btn{position:relative;overflow:hidden;font:500 15px 'JetBrains Mono',monospace;background:linear-gradient(120deg,var(--red-deep),var(--red));color:#fff5ec;border:0;border-radius:999px;padding:15px 30px;cursor:pointer;text-decoration:none;display:inline-block;box-shadow:0 16px 34px -16px color-mix(in srgb,var(--red) 70%,transparent);transition:background .3s,box-shadow .3s;transform:translate(var(--bx,0px),var(--by,0px))}
+.btn{position:relative;overflow:hidden;font:500 15px 'JetBrains Mono',monospace;background:linear-gradient(120deg,var(--red-deep),var(--red));color:#fff5ec;border:0;border-radius:999px;padding:15px 30px;cursor:pointer;text-decoration:none;display:inline-block;box-shadow:0 16px 34px -16px color-mix(in srgb,var(--red) 70%,transparent);transition:background .3s,box-shadow .3s,transform .35s cubic-bezier(.2,.8,.2,1);transform:translate(var(--bx,0px),var(--by,0px))}
 .btn::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.3) 50%,transparent 70%);transform:translateX(-130%);transition:transform .7s;pointer-events:none}
 .btn:hover::after{transform:translateX(130%)}
 .btn:hover{box-shadow:0 22px 44px -16px color-mix(in srgb,var(--red) 85%,transparent)}
@@ -366,7 +366,7 @@ body.act-light footer .btn.ghost{color:var(--ink);border-color:var(--line-strong
 
 /* quill cursor */
 @media (hover:hover) and (pointer:fine){html.qc,html.qc *{cursor:none!important}}
-#q{position:fixed;left:0;top:0;width:12px;height:12px;border-radius:999px;pointer-events:none;z-index:150;background:var(--red);border:1.5px solid transparent;transform-origin:center;will-change:transform,width,height;transition:background .25s,border-color .25s,opacity .3s;box-sizing:border-box;box-shadow:0 0 18px color-mix(in srgb,var(--red) 55%,transparent)}
+#q{position:fixed;left:0;top:0;width:12px;height:12px;border-radius:999px;pointer-events:none;z-index:150;background:var(--red);border:1.5px solid transparent;transform-origin:center;will-change:transform;transition:background .25s,border-color .25s,opacity .3s;box-sizing:border-box;box-shadow:0 0 18px color-mix(in srgb,var(--red) 55%,transparent)}
 #q.snap{background:color-mix(in srgb,var(--red) 10%,transparent);border-color:var(--red)}
 #q.text{background:var(--red);border-radius:2px;box-shadow:none}
 #q.hide{opacity:0}

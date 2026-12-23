@@ -178,21 +178,32 @@ export default function useMotion() {
           y: gsap.quickTo(el, 'y', { duration: 0.9, ease: 'power3.out' }),
           r: gsap.quickTo(el, 'rotate', { duration: 1.1, ease: 'power3.out' }),
         }));
+        // sub-plan, disc, and depth layers ride quickTo too: one reused tween
+        // per property instead of a fresh gsap.to (with overwrite churn) on
+        // every raw pointermove event
+        const subX = subEl ? gsap.quickTo(subEl, 'x', { duration: 0.85, ease: 'power2.out' }) : null;
+        const discTo = discEl ? {
+          x: gsap.quickTo(discEl, 'x', { duration: 0.65, ease: 'power2.out' }),
+          y: gsap.quickTo(discEl, 'y', { duration: 0.65, ease: 'power2.out' }),
+        } : null;
+        const layerTos = layers.map(({ el, depth }) => ({
+          depth,
+          x: gsap.quickTo(el, 'x', { duration: 0.9, ease: 'power2.out' }),
+          y: gsap.quickTo(el, 'y', { duration: 0.9, ease: 'power2.out' }),
+        }));
         const onHeroMove = (e) => {
-          const r = heroEl.getBoundingClientRect();
-          const mx = (e.clientX - r.left) / Math.max(r.width, 1) - 0.5;
-          const my = (e.clientY - r.top) / Math.max(r.height, 1) - 0.5;
+          // viewport fractions: zero layout reads on the pointermove hot path
+          const mx = e.clientX / Math.max(window.innerWidth, 1) - 0.5;
+          const my = e.clientY / Math.max(window.innerHeight, 1) - 0.5;
           letters.forEach((s, i) => {
             const d = 0.3 + (i % 4) * 0.24;
             s.x(mx * 34 * d);
             s.y(my * 22 * d);
             s.r(mx * 5 * d);
           });
-          if (subEl) gsap.to(subEl, { x: mx * 18, duration: 0.85, ease: 'power2.out', overwrite: 'auto' });
-          if (discEl) gsap.to(discEl, { x: mx * 20, y: my * 14, duration: 0.65, ease: 'power2.out', overwrite: 'auto' });
-          layers.forEach(({ el, depth }) => {
-            gsap.to(el, { x: mx * depth, y: my * depth * 0.6, duration: 0.9, ease: 'power2.out', overwrite: 'auto' });
-          });
+          if (subX) subX(mx * 18);
+          if (discTo) { discTo.x(mx * 20); discTo.y(my * 14); }
+          layerTos.forEach(({ depth, x, y }) => { x(mx * depth); y(my * depth * 0.6); });
         };
         heroEl.addEventListener('pointermove', onHeroMove);
         removers.push(() => heroEl.removeEventListener('pointermove', onHeroMove));
@@ -482,16 +493,33 @@ export default function useMotion() {
         removers.push(() => gsap.ticker.remove(tick));
       }
 
-      // magnetic buttons + tilting, spotlight cards (fine pointers only)
+      // magnetic buttons + tilting, spotlight cards (fine pointers only).
+      // Raw pointermove fires faster than the frame rate; coalesce each
+      // element's latest position into one rAF write so rect reads and var
+      // writes batch once per frame instead of thrashing per event.
       if (window.matchMedia('(pointer:fine)').matches) {
         const sv = (el, k, v) => el.style.setProperty(k, v);
+        const pending = new Map();
+        let schedRaf = 0;
+        const queue = (el, fn) => {
+          pending.set(el, fn);
+          if (schedRaf) return;
+          schedRaf = requestAnimationFrame(() => {
+            schedRaf = 0;
+            pending.forEach((f) => f());
+            pending.clear();
+          });
+        };
         root.querySelectorAll('.btn, .hr a').forEach((b) => {
           const move = (e) => {
-            const r = b.getBoundingClientRect();
-            sv(b, '--bx', `${(e.clientX - r.left - r.width / 2) * 0.22}px`);
-            sv(b, '--by', `${(e.clientY - r.top - r.height / 2) * 0.3}px`);
+            const { clientX, clientY } = e;
+            queue(b, () => {
+              const r = b.getBoundingClientRect();
+              sv(b, '--bx', `${(clientX - r.left - r.width / 2) * 0.22}px`);
+              sv(b, '--by', `${(clientY - r.top - r.height / 2) * 0.3}px`);
+            });
           };
-          const leave = () => { sv(b, '--bx', '0px'); sv(b, '--by', '0px'); };
+          const leave = () => { pending.delete(b); sv(b, '--bx', '0px'); sv(b, '--by', '0px'); };
           b.addEventListener('pointermove', move);
           b.addEventListener('pointerleave', leave);
           removers.push(() => { b.removeEventListener('pointermove', move); b.removeEventListener('pointerleave', leave); });
@@ -500,14 +528,14 @@ export default function useMotion() {
         const deskEl = root.querySelector('.desk');
         if (deskEl) {
           const dMove = (e) => {
-            const r = deskEl.getBoundingClientRect();
-            sv(deskEl, '--dgx', `${e.clientX - r.left}px`);
-            sv(deskEl, '--dgy', `${e.clientY - r.top}px`);
+            const { clientX, clientY } = e;
+            queue(deskEl, () => {
+              const r = deskEl.getBoundingClientRect();
+              sv(deskEl, '--dgx', `${clientX - r.left}px`);
+              sv(deskEl, '--dgy', `${clientY - r.top}px`);
+            });
           };
-          const dLeave = () => {
-            sv(deskEl, '--dgx', '50%');
-            sv(deskEl, '--dgy', '-120px');
-          };
+          const dLeave = () => { pending.delete(deskEl); sv(deskEl, '--dgx', '50%'); sv(deskEl, '--dgy', '-120px'); };
           deskEl.addEventListener('pointermove', dMove);
           deskEl.addEventListener('pointerleave', dLeave);
           removers.push(() => {
@@ -517,17 +545,21 @@ export default function useMotion() {
         }
         root.querySelectorAll('.card, .hcard, .language-chip').forEach((c) => {
           const move = (e) => {
-            const r = c.getBoundingClientRect();
-            const px = (e.clientX - r.left) / r.width;
-            const py = (e.clientY - r.top) / r.height;
-            if (c.classList.contains('card')) {
-              sv(c, '--ry', `${(px - 0.5) * 10}deg`);
-              sv(c, '--rx', `${(0.5 - py) * 8}deg`);
-            }
-            sv(c, '--gx', `${px * 100}%`);
-            sv(c, '--gy', `${py * 100}%`);
+            const { clientX, clientY } = e;
+            queue(c, () => {
+              const r = c.getBoundingClientRect();
+              const px = (clientX - r.left) / Math.max(r.width, 1);
+              const py = (clientY - r.top) / Math.max(r.height, 1);
+              if (c.classList.contains('card')) {
+                sv(c, '--ry', `${(px - 0.5) * 10}deg`);
+                sv(c, '--rx', `${(0.5 - py) * 8}deg`);
+              }
+              sv(c, '--gx', `${px * 100}%`);
+              sv(c, '--gy', `${py * 100}%`);
+            });
           };
           const leave = () => {
+            pending.delete(c);
             if (c.classList.contains('card')) { sv(c, '--rx', '0deg'); sv(c, '--ry', '0deg'); }
           };
           c.addEventListener('pointermove', move);

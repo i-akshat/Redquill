@@ -1150,7 +1150,7 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
   const st = useRef({
     lastY: typeof window !== 'undefined' ? window.scrollY : 0,
     vel: 0, mx: 0, my: 0, mxCur: 0, myCur: 0, clientX: -999, clientY: -999, frames: 0, acc: 0, degraded: false, spin: 0, roll: 0,
-    burstStart: -10, burstSeqSeen: 0, pulseStart: -10, pulseSeqSeen: 0, hoverWord: null, frameN: 0, zeroG: 0,
+    burstStart: -10, burstSeqSeen: 0, pulseStart: -10, pulseSeqSeen: 0, hoverWord: null, hoverCand: null, hoverCandN: 0, frameN: 0, zeroG: 0,
     lightCur: 1, lightZones: [],
     dragYaw: 0, dragPitch: 0, dragging: false, pointerSeen: false, overUi: false, lightBlend: 0,
   });
@@ -1166,7 +1166,7 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
       s.hoverWord = null;
       if (propsRef.current.onCardHover) propsRef.current.onCardHover(null);
     };
-    const onMove = (e) => {
+    const applyMove = (e) => {
       s.clientX = e.clientX;
       s.clientY = e.clientY;
       s.mx = e.clientX / window.innerWidth - 0.5;
@@ -1190,6 +1190,19 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
         drag.x = e.clientX;
         drag.y = e.clientY;
       }
+    };
+    // raw pointermove outruns the frame rate: coalesce to the latest event
+    // per frame so closest() walks and drag math run once, not per event
+    let moveEv = null;
+    let moveRaf = 0;
+    const onMove = (e) => {
+      moveEv = e;
+      if (moveRaf) return;
+      moveRaf = requestAnimationFrame(() => {
+        moveRaf = 0;
+        if (moveEv) applyMove(moveEv);
+        moveEv = null;
+      });
     };
     const onDown = (e) => {
       if (e.button !== 0) return;
@@ -1241,6 +1254,7 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
     window.addEventListener('blur', onLeave);
     return () => {
       document.documentElement.classList.remove('rq-drag');
+      cancelAnimationFrame(moveRaf);
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerdown', onDown);
       window.removeEventListener('pointerup', onUp);
@@ -1386,8 +1400,30 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
         }
       }
       if (word !== s.hoverWord) {
-        s.hoverWord = word;
-        propsRef.current.onCardHover(word);
+        if (!word) {
+          // exits commit immediately (UI block, leaving the zone, fast rolls)
+          s.hoverWord = null;
+          s.hoverCand = null;
+          s.hoverCandN = 0;
+          propsRef.current.onCardHover(null);
+        } else if (word === s.hoverCand) {
+          // hysteresis: a new card must win two consecutive checks before it
+          // commits, so raycast flicker along card edges can't flap the
+          // tooltip, the cursor tag, or re-render the app at edge-crossing rate
+          s.hoverCandN += 1;
+          if (s.hoverCandN >= 2) {
+            s.hoverWord = word;
+            s.hoverCand = null;
+            s.hoverCandN = 0;
+            propsRef.current.onCardHover(word);
+          }
+        } else {
+          s.hoverCand = word;
+          s.hoverCandN = 1;
+        }
+      } else {
+        s.hoverCand = null;
+        s.hoverCandN = 0;
       }
     } else if (!heroZone && s.hoverWord) {
       s.hoverWord = null;
