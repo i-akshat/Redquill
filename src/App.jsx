@@ -21,11 +21,15 @@ function GlowFollower() {
     let x = tx;
     let y = ty;
     let raf = 0;
+    let lastT = 0;
     const onMove = (e) => { tx = e.clientX; ty = e.clientY; };
-    const loop = () => {
+    const loop = (t) => {
       raf = requestAnimationFrame(loop);
-      x += (tx - x) * 0.08;
-      y += (ty - y) * 0.08;
+      const dt = lastT ? Math.min((t - lastT) / 1000, 0.05) : 1 / 60;
+      lastT = t;
+      const k = 1 - Math.exp(-6 * dt);
+      x += (tx - x) * k;
+      y += (ty - y) * k;
       el.style.transform = `translate(${x}px,${y}px)`;
     };
     raf = requestAnimationFrame(loop);
@@ -166,7 +170,7 @@ export default function App() {
         <ErrorBoundary>
         <Canvas
           frameloop={REDUCED ? 'demand' : 'always'}
-          dpr={degraded ? 1 : [1, small ? 1.5 : 1.75]}
+          dpr={degraded ? 1 : [1, small ? 1.25 : 1.5]}
           camera={{ fov: 40, near: 0.1, far: 60, position: [0, 0.35, 9.2] }}
           gl={{ alpha: true, antialias: true, powerPreference: 'high-performance', stencil: false }}
           onCreated={(state) => {

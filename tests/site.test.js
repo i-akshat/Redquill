@@ -51,7 +51,7 @@ test('offline cache contains only local app assets and excludes source entries',
   const worker = read('public/sw.js');
   assert.match(worker, /request\.method !== 'GET'/);
   assert.match(worker, /new URL\(path, self\.registration\.scope\)/);
-  assert.match(worker, /const CACHE = 'redquill-static-v15'/);
+  assert.match(worker, /const CACHE = 'redquill-static-v16'/);
   assert.match(worker, /cache\.put\(page, response\.clone\(\)\)/);
   assert.match(worker, /caches\.match\(request\)/);
   assert.doesNotMatch(worker, /https?:\/\//);
@@ -220,7 +220,7 @@ test('the app identity is Redquill in its metadata and reviewer engine', () => {
   assert.equal(manifest.name, 'Redquill — your code, annotated');
   assert.equal(manifest.short_name, 'Redquill');
   assert.equal(pkg.name, '@i-akshat/redquill');
-  assert.equal(pkg.version, '3.9.2');
+  assert.equal(pkg.version, '3.9.3');
   assert.match(read('review-engine.js'), /root\.RedquillReview = api/);
   assert.match(read('public/icon.svg'), />R<\/text>/);
 });
@@ -307,6 +307,16 @@ test('the v3.8 cinematic layer ships: dispersion shells, drag orbit, context cur
   const cursorSrc = read('src/components/Cursor.jsx');
   assert.match(cursorSrc, /single writer for open\/drag/);
   assert.match(world, /coalesce to the latest event/);
+  // v3.9.3: rebuilt cursor (transform-only outer, size set on target change,
+  // frame-rate-independent damping) and the compositing load cuts
+  assert.match(cursorSrc, /q-box/);
+  assert.match(cursorSrc, /1 - Math\.exp\(-22 \* dt\)/);
+  assert.doesNotMatch(cursorSrc, /q\.style\.width/);
+  assert.doesNotMatch(css, /\.card\{[^}]*backdrop-filter/);
+  assert.doesNotMatch(css, /\.desk\{[^}]*backdrop-filter/);
+  assert.doesNotMatch(css, /mix-blend-mode/);
+  assert.match(world, /multisampling=\{2\}/);
+  assert.match(read('src/App.jsx'), /small \? 1\.25 : 1\.5/);
 });
 
 test('version tags create a tested GitHub release and publish the static package', () => {

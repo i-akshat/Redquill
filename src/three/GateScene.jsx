@@ -343,7 +343,7 @@ export default function GateScene() {
       <Sparkles count={110} scale={[11, 7, 5]} position={[0, 0, -1]} size={3.2} speed={0.35} color="#ffb37a" opacity={0.75} />
       {/* selective bloom for vermilion/ember glow (gate act only, not reduced) */}
       {!REDUCED && (
-        <EffectComposer multisampling={4}>
+        <EffectComposer multisampling={2}>
           <Bloom intensity={0.25} luminanceThreshold={0.55} luminanceSmoothing={0.35} mipmapBlur radius={0.7} />
         </EffectComposer>
       )}

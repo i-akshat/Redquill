@@ -7,6 +7,9 @@ export default function InkField() {
 
   useEffect(() => {
     if (REDUCED) return;
+    // a full-screen 2d canvas at device pixels is a luxury: skip it entirely
+    // on low-core devices where it would cost frames during pointer movement
+    if ((navigator.hardwareConcurrency || 8) <= 4) return;
     const c = ref.current;
     const x = c && c.getContext('2d');
     if (!x) return;
@@ -17,7 +20,7 @@ export default function InkField() {
     let mx = window.innerWidth / 2;
     let my = window.innerHeight / 2;
     let W = 0, H = 0;
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
     let P = [];
     let t = 0;
     let vis = true;

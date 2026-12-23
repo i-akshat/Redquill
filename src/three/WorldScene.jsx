@@ -95,7 +95,7 @@ const ORBIT_SILVER = new THREE.Color('#d9dce2');   // third-axis hairline silver
 const STAR_COLOR = new THREE.Color('#f4f1ea');
 
 export function QualityGuard({ onDegrade }) {
-  return <PerformanceMonitor flipFlops={3} onDecline={() => onDegrade && onDegrade()} />;
+  return <PerformanceMonitor flipFlops={2} onDecline={() => onDegrade && onDegrade()} />;
 }
 
 function GltfQuill() {
@@ -1685,7 +1685,7 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
       </group>
       <Sparkles count={70} scale={[11, 7, 4]} position={[0, 0, -1.5]} size={3} speed={REDUCED ? 0 : 0.3} color="#ffa03d" opacity={0.5} />
       {effects && !REDUCED && (
-        <EffectComposer multisampling={4}>
+        <EffectComposer multisampling={2}>
           <Bloom intensity={0.36} luminanceThreshold={0.62} luminanceSmoothing={0.38} mipmapBlur radius={0.72} />
         </EffectComposer>
       )}

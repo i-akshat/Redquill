@@ -308,7 +308,7 @@ export default function QuillStage() {
       <ErrorBoundary>
       <Canvas
         frameloop={REDUCED ? 'demand' : live ? 'always' : 'never'}
-        dpr={[1, 1.75]}
+        dpr={[1, 1.5]}
         camera={{ fov: 38, position: [0, 0, 6], near: 0.1, far: 30 }}
         gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}
         onCreated={(state) => {
