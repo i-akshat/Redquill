@@ -116,6 +116,7 @@ export function Hero() {
         <a className="btn" href="#review">Review code</a>
         <a className="btn ghost" href="#specimen">See an example</a>
       </div>
+      <span className="hero-hint" aria-hidden="true">drag the stage to orbit · click a floating card</span>
       <span className="sticker s1" data-depth="26" aria-hidden="true">61 local checks</span>
       <span className="sticker s2 hot" data-depth="34" aria-hidden="true">Zero upload</span>
       <span className="sticker s3" data-depth="20" aria-hidden="true">13 languages</span>

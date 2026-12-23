@@ -51,7 +51,7 @@ test('offline cache contains only local app assets and excludes source entries',
   const worker = read('public/sw.js');
   assert.match(worker, /request\.method !== 'GET'/);
   assert.match(worker, /new URL\(path, self\.registration\.scope\)/);
-  assert.match(worker, /const CACHE = 'redquill-static-v12'/);
+  assert.match(worker, /const CACHE = 'redquill-static-v13'/);
   assert.match(worker, /cache\.put\(page, response\.clone\(\)\)/);
   assert.match(worker, /caches\.match\(request\)/);
   assert.doesNotMatch(worker, /https?:\/\//);
@@ -220,7 +220,7 @@ test('the app identity is Redquill in its metadata and reviewer engine', () => {
   assert.equal(manifest.name, 'Redquill — your code, annotated');
   assert.equal(manifest.short_name, 'Redquill');
   assert.equal(pkg.name, '@i-akshat/redquill');
-  assert.equal(pkg.version, '3.8.2');
+  assert.equal(pkg.version, '3.9.0');
   assert.match(read('review-engine.js'), /root\.RedquillReview = api/);
   assert.match(read('public/icon.svg'), />R<\/text>/);
 });
@@ -272,6 +272,20 @@ test('the v3.8 cinematic layer ships: dispersion shells, drag orbit, context cur
   assert.doesNotMatch(css, /\.mega-ch\{[^}]*transition:transform/);
   assert.match(css, /\.mega-ch-in\{/);
   assert.match(css, /\.mega-ch-face\{/);
+  assert.match(css, /\.mega-ch-in\{[^}]*pointer-events:none/);
+  assert.match(sectionsSrc, /hero-hint/);
+  // v3.9 guards: the gate curtain lifts with the imported gsap (never a
+  // window global), the 3D gate scene is wired under it, the reduced-motion
+  // branch cleans up its listeners, and the backdrop shader streaks scroll
+  const gateSrc = read('src/components/Gate.jsx');
+  assert.doesNotMatch(gateSrc, /window\.gsap/);
+  assert.match(gateSrc, /import\('\.\.\/three\/GateScene'\)/);
+  assert.match(gateSrc, /rq-gate-scene/);
+  assert.match(motionSrc, /window\.removeEventListener\('scroll', setAct\)/);
+  assert.doesNotMatch(motionSrc, /\.credit-banner'\)/);
+  assert.match(world, /scroll streaks/);
+  assert.match(world, /const env = REDUCED \? \(lightTarget \? 0\.3 : 0\.12\)/);
+  assert.match(html, /og:image/);
 });
 
 test('version tags create a tested GitHub release and publish the static package', () => {

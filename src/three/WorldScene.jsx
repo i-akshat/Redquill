@@ -867,7 +867,10 @@ function buildBackdrop(shared) {
         float t = uTime * 0.08 + uScroll * 1.4;
         float w1 = n2(uv * 2.4 + vec2(t, -t * 0.7) + m);
         float w2 = n2(uv * 4.2 - vec2(t * 0.6, t * 0.9) - m * 1.5);
-        float flow = smoothstep(0.22, 0.86, w1 * 0.62 + w2 * 0.38);
+        // scroll streaks: thin bands race along the scroll direction and
+        // stretch with velocity, so the far field itself feels travelled
+        float streak = n2(vec2(uv.x * 5.0 + m.x * 2.0, uv.y * (16.0 - min(uVel, 1.0) * 7.0) - uScroll * 9.0 + t * 0.5));
+        float flow = smoothstep(0.22, 0.86, w1 * 0.54 + w2 * 0.34 + smoothstep(0.55, 0.92, streak) * 0.18);
         float radial = exp(-dot(uv - m * 0.5, uv - m * 0.5) * (2.6 - min(uVel, 1.0) * 0.5));
         vec3 darkBase = vec3(0.047, 0.047, 0.043);
         vec3 darkPlum = vec3(0.14, 0.045, 0.04);
@@ -1309,7 +1312,7 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
     if (REDUCED) s.lightCur = lightTarget;
     const lightK = s.lightCur;
     const deskFade = clamp01(motion.deskFade ?? 1);
-    const env = REDUCED ? (lightTarget ? 0.4 : 0.2) : track(p, ARC_OP) * (0.35 + 0.65 * clamp01(hi)) * deskFade;
+    const env = REDUCED ? (lightTarget ? 0.3 : 0.12) : track(p, ARC_OP) * (0.35 + 0.65 * clamp01(hi)) * deskFade;
     _bg.lerpColors(BG_DARK, BG_LIGHT, lightK);
 
     // morph: globe (hero..index) -> galaxy (story) -> orbit (desk)

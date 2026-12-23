@@ -55,7 +55,13 @@ export default function useMotion() {
         const t = nowHeroTitle();
         if (t) t.focus({ preventScroll: true });
       };
-      return undefined;
+      return () => {
+        clearTimeout(zoneTimer);
+        if (zoneRo) zoneRo.disconnect();
+        window.removeEventListener('resize', onResizeZones);
+        window.removeEventListener('scroll', setAct);
+        motion.beginEntry = null;
+      };
     }
 
     gsap.registerPlugin(ScrollTrigger);
@@ -110,7 +116,7 @@ export default function useMotion() {
       gsap.set('.mega-disc', { scale: 0 });
       gsap.set('.mega-sub', { opacity: 0, y: 28 });
       gsap.set('.hero-kicker', { opacity: 0, y: 18 });
-      gsap.set('.hero .lede, .hero-actions, .hero-bar', { opacity: 0, y: 24 });
+      gsap.set('.hero .lede, .hero-actions, .hero-bar, .hero-hint', { opacity: 0, y: 24 });
       gsap.set('.sticker, .hero-chip', { opacity: 0 });
       gsap.set('.logo, .hr', { opacity: 0, y: 24 });
       motion.playIntro = () => {
@@ -120,7 +126,7 @@ export default function useMotion() {
           .to('.mega-disc', { scale: 1, duration: 1, ease: 'back.out(2.4)' }, 0.5)
           .to('.mega-sub', { opacity: 1, y: 0, duration: 0.9 }, 0.55)
           .to('.hero-kicker', { opacity: 1, y: 0, duration: 0.7 }, 0.35)
-          .to('.hero .lede, .hero-actions, .hero-bar', { opacity: 1, y: 0, duration: 0.85, stagger: 0.1 }, 0.75)
+          .to('.hero .lede, .hero-actions, .hero-bar, .hero-hint', { opacity: 1, y: 0, duration: 0.85, stagger: 0.1 }, 0.75)
           .to('.sticker, .hero-chip', { opacity: 1, duration: 0.55, stagger: 0.1, clearProps: 'opacity' }, 0.95)
           .to('.logo, .hr', { opacity: 1, y: 0, duration: 0.9, stagger: 0.09 }, 0.85)
           .to('.hero .ann path', { strokeDashoffset: 0, duration: 1.3, ease: 'power2.inOut' }, 1.25);
@@ -308,7 +314,7 @@ export default function useMotion() {
       // velocity skew: non-pinned sections lean into fast scrolls without breaking
       // ScrollTrigger position:fixed pins inside <main>
       {
-        const skewEls = root.querySelectorAll('.hero, .cards, .specwrap, .manifesto p, .index-inner, .wordmark-strip, .credit-banner');
+        const skewEls = root.querySelectorAll('.hero, .cards, .specwrap, .manifesto p, .index-inner, .wordmark-strip');
         let sv = 0;
         let skew = 0;
         const onSkew = (e) => { sv = e.velocity || 0; };
@@ -324,10 +330,10 @@ export default function useMotion() {
             document.documentElement.style.setProperty('--ca', ca.toFixed(2));
           }
           const val = Math.abs(skew) > 0.01 ? `skewY(${skew.toFixed(3)}deg)` : '';
-          skewEls.forEach((el) => {
-            if (val) el.style.transform = val;
-            else if (el.style.transform) el.style.transform = '';
-          });
+          if (val !== (tickSkew.v || '')) {
+            tickSkew.v = val;
+            skewEls.forEach((el) => { el.style.transform = val; });
+          }
         };
         gsap.ticker.add(tickSkew);
         removers.push(() => {

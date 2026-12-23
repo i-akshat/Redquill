@@ -24,6 +24,7 @@ export default function Cursor() {
     let my = window.innerHeight / 2;
     let x = mx, y = my, w = 12, h = 12, r = 6;
     let tgt = null;
+    let tgtRadius = 8;
     let mode = '';
     let tag = '';
     let down = false;
@@ -101,11 +102,14 @@ export default function Cursor() {
       let tx = mx, ty = my, tw = 12, th = 12, tr = 6;
       if (mode === 'snap' && tgt && tgt.isConnected) {
         const b = tgt.getBoundingClientRect();
-        const cs = getComputedStyle(tgt);
         const pad = 8;
         tw = b.width + pad * 2;
         th = b.height + pad * 2;
-        tr = Math.min(parseFloat(cs.borderRadius) || 8, th / 2) + pad;
+        if (tgt !== loop.tgt) {
+          loop.tgt = tgt;
+          tgtRadius = parseFloat(getComputedStyle(tgt).borderRadius) || 8;
+        }
+        tr = Math.min(tgtRadius, th / 2) + pad;
         tx = b.left + b.width / 2 + (mx - (b.left + b.width / 2)) * 0.12;
         ty = b.top + b.height / 2 + (my - (b.top + b.height / 2)) * 0.12;
       } else if (mode === 'text') {

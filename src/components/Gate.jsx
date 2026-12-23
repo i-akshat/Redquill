@@ -1,9 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { Canvas } from '@react-three/fiber';
 import gsap from 'gsap';
 import { motion, REDUCED } from '../store';
+import ErrorBoundary from './ErrorBoundary';
 
 // The opening act: one vermilion splash curtain with the R mark that lifts
-// directly into the hero as soon as fonts and scene warm-up are ready.
+// directly into the hero as soon as fonts and scene warm-up are ready. On wide
+// fine-pointer screens the orb, gyroscope rings, ribbon and quill stage of the
+// 3D gate scene sit underneath the curtain, so the lift reveals the orb
+// dollying into its disc face before handing over to the hero world.
+const GateScene = lazy(() => import('../three/GateScene'));
+const SHOW_GATE_3D =
+  !REDUCED &&
+  typeof window !== 'undefined' &&
+  window.matchMedia('(min-width: 901px) and (pointer: fine)').matches;
 export default function Gate({ onEntered }) {
   const [progress, setProgress] = useState(0);
   const [ready, setReady] = useState(false);
@@ -62,7 +72,7 @@ export default function Gate({ onEntered }) {
     if (!ready || doneRef.current) return;
     doneRef.current = true;
     motion.gateOpen = 1;
-    if (REDUCED || !window.gsap || !splashRef.current) {
+    if (REDUCED || !gsap || !splashRef.current) {
       setGone(true);
       onEntered();
       return;
@@ -95,6 +105,22 @@ export default function Gate({ onEntered }) {
       aria-valuemax={100}
       aria-valuenow={pct}
     >
+      {SHOW_GATE_3D && (
+        <div className="rq-gate-scene" aria-hidden="true">
+          <ErrorBoundary>
+            <Canvas
+              frameloop="always"
+              dpr={[1, 1.5]}
+              camera={{ fov: 42, near: 0.1, far: 60, position: [0, 0.35, 9.4] }}
+              gl={{ alpha: true, antialias: true, powerPreference: 'high-performance', stencil: false }}
+            >
+              <Suspense fallback={null}>
+                <GateScene />
+              </Suspense>
+            </Canvas>
+          </ErrorBoundary>
+        </div>
+      )}
       <div className="rq-splash" ref={splashRef} aria-hidden="true">
         <span className="rq-splash-mark">R</span>
         <span className="rq-splash-word">Redquill — every line, annotated</span>
