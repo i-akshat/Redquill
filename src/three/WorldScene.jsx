@@ -539,7 +539,7 @@ function buildWorld(gl, small) {
   const stars = buildStars(shared, small);
   group.add(stars.points);
 
-  // the finding-card arc (6G gallery gesture)
+  // the finding-card arc
   const cardGeo = new THREE.PlaneGeometry(1.7, 2.27);
   const NC = 7;
   const cards = [];
@@ -1123,7 +1123,16 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
   const gl = useThree((s) => s.gl);
   const camera = useThree((s) => s.camera);
   const scene = useThree((s) => s.scene);
+  const invalidate = useThree((s) => s.invalidate);
   useEffect(() => { scene.background = _bg; }, [scene]);
+  // reduced motion renders a single still frame per act: repaint it when the
+  // tonal act flips so the paper/void ground always matches the DOM section
+  useEffect(() => {
+    if (!REDUCED) return undefined;
+    const mo = new MutationObserver(() => invalidate());
+    mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    return () => mo.disconnect();
+  }, [invalidate]);
   const small0 = typeof window !== 'undefined' && window.innerWidth < 700;
   const world = useMemo(() => buildWorld(gl, small0), [gl, small0]);
   const burst = useMemo(() => buildBurstPoints(), []);
@@ -1297,9 +1306,10 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
     // canvas ground and the paper CSS can never disagree after layout shifts
     const lightTarget = document.body.classList.contains('act-light') ? 1 : 0;
     s.lightCur += (lightTarget - s.lightCur) * (1 - Math.exp(-8.5 * dt));
-    const lightK = REDUCED ? 1 : s.lightCur;
+    if (REDUCED) s.lightCur = lightTarget;
+    const lightK = s.lightCur;
     const deskFade = clamp01(motion.deskFade ?? 1);
-    const env = REDUCED ? 0.4 : track(p, ARC_OP) * (0.35 + 0.65 * clamp01(hi)) * deskFade;
+    const env = REDUCED ? (lightTarget ? 0.4 : 0.2) : track(p, ARC_OP) * (0.35 + 0.65 * clamp01(hi)) * deskFade;
     _bg.lerpColors(BG_DARK, BG_LIGHT, lightK);
 
     // morph: globe (hero..index) -> galaxy (story) -> orbit (desk)
@@ -1319,10 +1329,9 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
     if (wantLightBlend !== s.lightBlend) {
       s.lightBlend = wantLightBlend;
       const blend = wantLightBlend ? THREE.NormalBlending : THREE.AdditiveBlending;
-      [w.globeMat, w.arcMat, w.shellMat, ...w.glyphMats].forEach((m) => {
-        m.blending = blend;
-        m.needsUpdate = true;
-      });
+      // blending is render state, not a shader define for transparent layers:
+      // flip it in place without forcing a mid-scroll program recompile
+      [w.globeMat, w.arcMat, w.shellMat, ...w.glyphMats].forEach((m) => { m.blending = blend; });
     }
     w.arcMat.uniforms.uFade.value = env * (1 - clamp01((morph - 0.5) / 0.6));
     w.hotMat.opacity = 0.85 * env * (1 - clamp01((morph - 0.3) / 0.5));

@@ -30,8 +30,9 @@ function Hud() {
       raf = requestAnimationFrame(() => {
         raf = 0;
         if (coordRef.current && last) {
-          coordRef.current.textContent =
-            `X ${String(last.x).padStart(4, '0')} Y ${String(last.y).padStart(4, '0')}`;
+          const cx = String(Math.round(last.x)).padStart(4, '0');
+          const cy = String(Math.round(last.y)).padStart(4, '0');
+          coordRef.current.textContent = `X ${cx} Y ${cy}`;
         }
       });
     };
@@ -94,7 +95,7 @@ export function Hero() {
       <h1 tabIndex={-1} id="hero-title" aria-label="Redquill — every line, annotated">
         <span className="mega-word-wrap" aria-hidden="true">
           <span className="mega-word">
-            <span className="mega-ch">R</span><span className="mega-ch">E</span><span className="mega-ch">D</span><span className="mega-disc" /><span className="mega-ch">Q</span><span className="mega-ch">U</span><span className="mega-ch">I</span><span className="mega-ch">L</span><span className="mega-ch">L</span>
+            <span className="mega-ch"><span className="mega-ch-in"><span className="mega-ch-face">R</span></span></span><span className="mega-ch"><span className="mega-ch-in"><span className="mega-ch-face">E</span></span></span><span className="mega-ch"><span className="mega-ch-in"><span className="mega-ch-face">D</span></span></span><span className="mega-disc" /><span className="mega-ch"><span className="mega-ch-in"><span className="mega-ch-face">Q</span></span></span><span className="mega-ch"><span className="mega-ch-in"><span className="mega-ch-face">U</span></span></span><span className="mega-ch"><span className="mega-ch-in"><span className="mega-ch-face">I</span></span></span><span className="mega-ch"><span className="mega-ch-in"><span className="mega-ch-face">L</span></span></span><span className="mega-ch"><span className="mega-ch-in"><span className="mega-ch-face">L</span></span></span>
           </span>
         </span>
         <span className="mega-sub" aria-hidden="true">

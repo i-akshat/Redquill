@@ -51,7 +51,7 @@ test('offline cache contains only local app assets and excludes source entries',
   const worker = read('public/sw.js');
   assert.match(worker, /request\.method !== 'GET'/);
   assert.match(worker, /new URL\(path, self\.registration\.scope\)/);
-  assert.match(worker, /const CACHE = 'redquill-static-v11'/);
+  assert.match(worker, /const CACHE = 'redquill-static-v12'/);
   assert.match(worker, /cache\.put\(page, response\.clone\(\)\)/);
   assert.match(worker, /caches\.match\(request\)/);
   assert.doesNotMatch(worker, /https?:\/\//);
@@ -159,7 +159,7 @@ test('a single cinematic theme: no light mode, no theme toggle, monumental hero'
   assert.match(read('src/three/WorldScene.jsx'), /splineVec/);
   assert.match(read('src/components/Sections.jsx'), /className="signature"/);
   assert.match(read('src/hooks/useMotion.js'), /skewY/);
-  assert.ok(existsSync(path.join(root, 'public/hdrs/art_studio_1k.hdr')), 'Poly Haven HDRI bundled');
+  assert.ok(existsSync(path.join(root, 'public/hdrs/art_studio_1k.hdr')), 'HDRI bundled');
   assert.ok(existsSync(path.join(root, 'public/models/quill.glb')), 'GLB quill bundled');
   const glbHead = readFileSync(path.join(root, 'public/models/quill.glb')).subarray(0, 4).toString('ascii');
   assert.equal(glbHead, 'glTF');
@@ -175,7 +175,7 @@ test('a single cinematic theme: no light mode, no theme toggle, monumental hero'
   assert.match(read('src/three/WorldScene.jsx'), /SphereGeometry/);
   assert.doesNotMatch(read('src/three/textures.js'), /DISC_FRAG/);
   assert.match(read('src/index.css'), /--red:#ff3d00/);
-  assert.ok(existsSync(path.join(root, 'docs/PROJECT_ADAPTER.md')), 'project adapter present');
+  assert.ok(!existsSync(path.join(root, 'docs')), 'internal design docs removed');
   assert.match(read('src/components/ErrorBoundary.jsx'), /getDerivedStateFromError/);
   assert.match(read('src/App.jsx'), /<ErrorBoundary>/);
   assert.match(read('src/index.css'), /--dur-micro/);
@@ -220,7 +220,7 @@ test('the app identity is Redquill in its metadata and reviewer engine', () => {
   assert.equal(manifest.name, 'Redquill — your code, annotated');
   assert.equal(manifest.short_name, 'Redquill');
   assert.equal(pkg.name, '@i-akshat/redquill');
-  assert.equal(pkg.version, '3.8.1');
+  assert.equal(pkg.version, '3.8.2');
   assert.match(read('review-engine.js'), /root\.RedquillReview = api/);
   assert.match(read('public/icon.svg'), />R<\/text>/);
 });
@@ -260,6 +260,18 @@ test('the v3.8 cinematic layer ships: dispersion shells, drag orbit, context cur
   assert.match(css, /\.mq-wrap\{overflow-x:clip/);
   assert.match(read('src/components/Sections.jsx'), /data-act/);
   assert.match(read('src/components/Sections.jsx'), /requestAnimationFrame\(update\)/);
+  // glitch guards: pointer magnetism, scroll/intro parallax, and CSS hover
+  // each own a separate span; reduced motion still tracks the tonal act
+  const sectionsSrc = read('src/components/Sections.jsx');
+  assert.match(sectionsSrc, /mega-ch-in/);
+  assert.match(sectionsSrc, /mega-ch-face/);
+  assert.match(sectionsSrc, /Math\.round\(last\.x\)/);
+  assert.match(motionSrc, /querySelectorAll\('\.mega-ch-in'\)/);
+  assert.match(world, /MutationObserver/);
+  assert.match(world, /if \(REDUCED\) s\.lightCur = lightTarget/);
+  assert.doesNotMatch(css, /\.mega-ch\{[^}]*transition:transform/);
+  assert.match(css, /\.mega-ch-in\{/);
+  assert.match(css, /\.mega-ch-face\{/);
 });
 
 test('version tags create a tested GitHub release and publish the static package', () => {

@@ -164,9 +164,10 @@ export default function useMotion() {
         ].map((el) => ({ el, depth: parseFloat(el.dataset.depth || '20') }));
         const subEl = root.querySelector('.mega-sub');
         const discEl = root.querySelector('.mega-disc');
-        // every letter is its own magnet: the wordmark ripples as the pointer
-        // crosses it, with a different depth per glyph so it never feels rigid
-        const letters = [...root.querySelectorAll('.mega-ch')].map((el) => ({
+        // every letter is its own magnet, isolated on two inner spans so the
+        // intro/scroll transform, the pointer tween, and the CSS hover never
+        // share one element
+        const letters = [...root.querySelectorAll('.mega-ch-in')].map((el) => ({
           x: gsap.quickTo(el, 'x', { duration: 0.9, ease: 'power3.out' }),
           y: gsap.quickTo(el, 'y', { duration: 0.9, ease: 'power3.out' }),
           r: gsap.quickTo(el, 'rotate', { duration: 1.1, ease: 'power3.out' }),

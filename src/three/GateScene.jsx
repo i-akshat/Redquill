@@ -315,7 +315,7 @@ export default function GateScene() {
         <sprite scale={[6, 6, 1]}>
           <spriteMaterial map={built.glowTex} transparent opacity={0.16} depthWrite={false} blending={THREE.AdditiveBlending} />
         </sprite>
-        {/* the Panda dot: one flat vermilion disc, one ink ring */}
+        {/* the signal dot: one flat vermilion disc, one ink ring */}
         <mesh>
           <circleGeometry args={[1.35, 64]} />
           <meshStandardMaterial color="#ff3d00" emissive="#ff3d00" emissiveIntensity={0.25} />
