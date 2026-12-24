@@ -140,8 +140,21 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
   const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.innerWidth <= 700);
   const [stamp, setStamp] = useState(0);
   const [dropHint, setDropHint] = useState(false);
+  const [folderFiles, setFolderFiles] = useState([]);
+  const [undoStack, setUndoStack] = useState([]);
+  const [rulesOpen, setRulesOpen] = useState(false);
+  const [customRules, setCustomRules] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('redquill.customRules') || '[]'); } catch { return []; }
+  });
+  const [mutedTitles, setMutedTitles] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('redquill.mutedRules') || '[]'); } catch { return []; }
+  });
+  const [ruleTitle, setRuleTitle] = useState('');
+  const [rulePattern, setRulePattern] = useState('');
+  const [ruleSev, setRuleSev] = useState('medium');
 
   const stampTimer = useRef(0);
+  const folderRef = useRef(null);
   const filterRef = useRef(null);
   const tabGroupRef = useRef(null);
   const taRef = useRef(null);
@@ -248,6 +261,37 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
     try {
       await new Promise((resolve) => requestAnimationFrame(resolve));
       r = RedquillReview.review(code, lang);
+      if (mutedTitles.length) {
+        r.issues = r.issues.filter((iss) => !mutedTitles.includes(iss.title));
+      }
+      if (customRules.length) {
+        const srcLines = code.split(/\r\n|\r|\n/);
+        for (const cr of customRules) {
+          try {
+            const re = new RegExp(cr.pattern, 'i');
+            srcLines.forEach((lnText, idx) => {
+              if (re.test(lnText)) {
+                r.issues.push({
+                  line: idx + 1,
+                  severity: cr.severity || 'medium',
+                  category: 'quality',
+                  title: cr.title,
+                  why: `Matched custom local rule /${cr.pattern}/.`,
+                  fix: 'Inspect and update the matched line.',
+                });
+              }
+            });
+          } catch { /* invalid regex skipped */ }
+        }
+      }
+      const counts = { critical: 0, high: 0, medium: 0, low: 0 };
+      const cats = { security: 0, correctness: 0, quality: 0, performance: 0, maintainability: 0 };
+      for (const iss of r.issues) {
+        if (counts[iss.severity] !== undefined) counts[iss.severity]++;
+        if (cats[iss.category] !== undefined) cats[iss.category]++;
+      }
+      r.severityCounts = counts;
+      r.categories = cats;
     } catch (e) {
       setMsg(e && e.message ? e.message : 'Could not review that input.');
       setBusy(false);
@@ -376,6 +420,90 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
   const dlfile = (name, text) => { saveFile(name, text); onToast('Downloaded ' + name); };
   const reportText = (r) => `# Redquill local code review\n\n${r.summary}\n\n` +
     r.issues.map((i) => `- **[${i.severity}]** ${i.line ? 'line ' + i.line + ': ' : ''}${i.title} — ${i.why} *Fix:* ${i.fix}`).join('\n');
+  const sarifText = (r) => JSON.stringify({
+    version: '2.1.0',
+    $schema: 'https://json.schemastore.org/sarif-2.1.0.json',
+    runs: [{
+      tool: { driver: { name: 'Redquill', version: '4.2.0', rules: [] } },
+      results: r.issues.map((i) => ({
+        ruleId: i.title,
+        level: i.severity === 'critical' || i.severity === 'high' ? 'error' : i.severity === 'medium' ? 'warning' : 'note',
+        message: { text: `${i.why} Fix: ${i.fix}` },
+        locations: [{ physicalLocation: { artifactLocation: { uri: `source.${EXT[lang] || extRef.current || 'txt'}` }, region: { startLine: i.line || 1 } } }],
+      })),
+    }],
+  }, null, 2);
+
+  const loadFolder = useCallback(async (fileList) => {
+    const allowed = new Set(Object.keys(BYEXT));
+    const picks = [...(fileList || [])]
+      .filter((f) => {
+        const rel = f.webkitRelativePath || f.name;
+        if (/node_modules|\.git|dist[\\/]/.test(rel)) return false;
+        const ext = (f.name.split('.').pop() || '').toLowerCase();
+        return allowed.has(ext) && f.size > 0 && f.size <= MAX_CHARS * 4;
+      })
+      .slice(0, 24);
+    if (!picks.length) { setMsg('No supported source files found in that folder.'); return; }
+    setMsg(`Scanning ${picks.length} local files…`);
+    const scanned = [];
+    for (const f of picks) {
+      try {
+        const text = await f.text();
+        if (!text || text.includes('\u0000') || text.length > MAX_CHARS) continue;
+        const ext = (f.name.split('.').pop() || 'txt').toLowerCase();
+        const detected = BYEXT[ext] || 'Auto-detect';
+        const res = RedquillReview.review(text, detected);
+        scanned.push({ name: f.webkitRelativePath || f.name, ext, lang: detected, code: text, count: res.issues.length, high: (res.severityCounts?.critical || 0) + (res.severityCounts?.high || 0) });
+      } catch { /* skip unreadable */ }
+    }
+    setFolderFiles(scanned);
+    if (scanned.length) {
+      setCode(scanned[0].code);
+      setLang(scanned[0].lang);
+      extRef.current = scanned[0].ext;
+      setMsg(`Scanned ${scanned.length} files locally. Click any file below to inspect.`);
+    }
+  }, [setLang]);
+
+  const applySafeEdits = () => {
+    if (!result || fixed === code) return;
+    setUndoStack((s) => [...s, code]);
+    setCode(fixed);
+    onToast('Applied suggested edits locally');
+  };
+
+  const undoEdit = () => {
+    if (!undoStack.length) return;
+    const prev = undoStack[undoStack.length - 1];
+    setUndoStack((s) => s.slice(0, -1));
+    setCode(prev);
+    onToast('Reverted edit');
+  };
+
+  const addCustomRule = (e) => {
+    e.preventDefault();
+    if (!ruleTitle.trim() || !rulePattern.trim()) return;
+    try { new RegExp(rulePattern); } catch { onToast('Invalid regular expression'); return; }
+    const next = [...customRules, { title: ruleTitle.trim(), pattern: rulePattern.trim(), severity: ruleSev }];
+    setCustomRules(next);
+    try { localStorage.setItem('redquill.customRules', JSON.stringify(next)); } catch {}
+    setRuleTitle('');
+    setRulePattern('');
+    onToast('Added local rule');
+  };
+
+  const removeCustomRule = (idx) => {
+    const next = customRules.filter((_, i) => i !== idx);
+    setCustomRules(next);
+    try { localStorage.setItem('redquill.customRules', JSON.stringify(next)); } catch {}
+  };
+
+  const toggleMuteTitle = (t) => {
+    const next = mutedTitles.includes(t) ? mutedTitles.filter((x) => x !== t) : [...mutedTitles, t];
+    setMutedTitles(next);
+    try { localStorage.setItem('redquill.mutedRules', JSON.stringify(next)); } catch {}
+  };
 
   const copyText = async (text, btn, doneLabel) => {
     const original = btn.textContent;
@@ -584,9 +712,16 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
             </span>
           )}
           <button type="button" className="btn sm ghost" onClick={(e) => copyText(fixed, e.currentTarget, 'Copied ✓')}>Copy edits</button>
+          {fixed !== code && (
+            <button type="button" className="btn sm ghost" onClick={applySafeEdits}>Apply edits</button>
+          )}
+          {undoStack.length > 0 && (
+            <button type="button" className="btn sm ghost" onClick={undoEdit}>Undo</button>
+          )}
           <button type="button" className="btn sm ghost" onClick={() => dlfile('redquill-suggested-edits.' + (EXT[lang] || extRef.current || 'txt'), fixed)}>Download</button>
           <button type="button" className="btn sm ghost" onClick={(e) => copyText(reportText(result), e.currentTarget, 'Copied ✓')}>Copy report</button>
           <button type="button" className="btn sm ghost" onClick={() => dlfile('redquill-report.md', reportText(result))}>Report .md</button>
+          <button type="button" className="btn sm ghost" onClick={() => dlfile('redquill-report.sarif', sarifText(result))}>SARIF</button>
         </div>
         <div className="pages-view" role="tabpanel" id="desk-panel" aria-labelledby={`desk-tab-${tab}`}>
           {tab === 0 && annotated && (
@@ -742,6 +877,8 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
             </select>
             <label className="btn ghost sm" htmlFor="file" style={{ cursor: 'pointer' }}>Upload a file</label>
             <input id="file" ref={fileRef} type="file" hidden accept=".js,.jsx,.ts,.tsx,.py,.java,.c,.cpp,.h,.go,.php,.sql,.rb,.rs,.cs,.sh,.md,.txt" onChange={(e) => loadFile(e.target.files[0])} />
+            <label className="btn ghost sm" htmlFor="folder" style={{ cursor: 'pointer' }}>Folder</label>
+            <input id="folder" ref={folderRef} type="file" hidden webkitdirectory="" directory="" multiple onChange={(e) => loadFolder(e.target.files)} />
             <button className="btn ghost sm" id="demo" type="button" onClick={demo}>Load sample code</button>
             <div className="quick-samples" role="group" aria-label="Quick language samples">
               {Object.keys(QUICK_SAMPLES).map((k) => (
@@ -762,11 +899,83 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
               ))}
             </div>
             <button className="btn ghost sm" id="clr" type="button" onClick={clear}>Clear</button>
+            <button className={'btn sm' + (rulesOpen ? ' on' : ' ghost')} type="button" onClick={() => setRulesOpen((v) => !v)}>
+              Rules ({RedquillReview.ruleCount + customRules.length})
+            </button>
             <span className="sp" />
             <button className="btn" id="go" type="button" disabled={busy} onClick={runReview}>
               {busy ? 'Annotating…' : 'Annotate this code'}
             </button>
           </div>
+          {folderFiles.length > 0 && (
+            <div className="folder-strip" role="group" aria-label="Scanned folder files">
+              {folderFiles.map((f) => (
+                <button
+                  key={f.name}
+                  type="button"
+                  className="folder-file"
+                  onClick={() => {
+                    readIdRef.current++;
+                    setCode(f.code);
+                    setLang(f.lang);
+                    extRef.current = f.ext;
+                    setMsg(`Loaded ${f.name} (${f.count} findings). Press Annotate.`);
+                  }}
+                >
+                  <span>{f.name.split('/').pop()}</span>
+                  <b>{f.count}</b>
+                </button>
+              ))}
+            </div>
+          )}
+          {rulesOpen && (
+            <div className="rules-drawer" role="region" aria-label="Local rule settings">
+              <form className="rules-form" onSubmit={addCustomRule}>
+                <input
+                  type="text"
+                  placeholder="Rule title (e.g. No console.log)"
+                  value={ruleTitle}
+                  onChange={(e) => setRuleTitle(e.target.value)}
+                />
+                <input
+                  type="text"
+                  placeholder="Regex pattern (e.g. console\\.log)"
+                  value={rulePattern}
+                  onChange={(e) => setRulePattern(e.target.value)}
+                />
+                <select aria-label="Custom rule severity" value={ruleSev} onChange={(e) => setRuleSev(e.target.value)}>
+                  <option value="critical">critical</option>
+                  <option value="high">high</option>
+                  <option value="medium">medium</option>
+                  <option value="low">low</option>
+                </select>
+                <button type="submit" className="btn sm">Add rule</button>
+              </form>
+              <div className="rules-list">
+                {['TODO marker', 'SELECT *', 'Loose equality'].map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    className={'rule-chip' + (mutedTitles.includes(t) ? ' muted' : '')}
+                    onClick={() => toggleMuteTitle(t)}
+                  >
+                    {mutedTitles.includes(t) ? 'Muted: ' : 'Active: '}{t}
+                  </button>
+                ))}
+                {customRules.map((cr, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    className="rule-chip"
+                    onClick={() => removeCustomRule(idx)}
+                    title="Click to remove custom rule"
+                  >
+                    {cr.severity} · {cr.title} ×
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <div className="ta">
             <label className="sr-only" htmlFor="code">Code to review</label>
             <div className="gutter" ref={gutRef} aria-hidden="true">

@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Environment, Float, Sparkles } from '@react-three/drei';
+import { EffectComposer, Bloom } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import { REDUCED } from '../store';
 
@@ -207,6 +208,11 @@ export default function AtlasScene({ languages, activeLang, onSelectLang, autoOr
       </group>
 
       <Sparkles count={REDUCED ? 15 : 70} scale={[8, 6, 6]} size={2.6} speed={REDUCED ? 0 : 0.35} color="#ffa03d" opacity={0.55} />
+      {!REDUCED && (
+        <EffectComposer multisampling={0}>
+          <Bloom intensity={0.28} luminanceThreshold={0.72} luminanceSmoothing={0.35} mipmapBlur />
+        </EffectComposer>
+      )}
     </>
   );
 }

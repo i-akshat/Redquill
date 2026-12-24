@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Environment, Float, Sparkles, useGLTF } from '@react-three/drei';
+import { EffectComposer, Bloom } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import { REDUCED } from '../store';
 
@@ -39,6 +40,32 @@ void main() {
   gl_FragColor = vec4(col, alpha);
 }`;
 
+const CURL_VERT = /* glsl */ `
+attribute float aSeed;
+uniform float uTime;
+varying float vAlpha;
+void main() {
+  vec3 p = position;
+  float t = uTime * 0.45 + aSeed * 6.2831;
+  p.x += sin(p.y * 1.6 + t) * 0.35;
+  p.y += cos(p.z * 1.4 - t * 0.8) * 0.25;
+  p.z += sin(p.x * 1.3 + t * 0.6) * 0.3;
+  vec4 mv = modelViewMatrix * vec4(p, 1.0);
+  gl_Position = projectionMatrix * mv;
+  gl_PointSize = (2.4 + aSeed * 2.2) * (6.0 / -mv.z);
+  vAlpha = 0.45 + 0.45 * sin(t * 1.5);
+}`;
+
+const CURL_FRAG = /* glsl */ `
+uniform vec3 uColorB;
+varying float vAlpha;
+void main() {
+  float d = length(gl_PointCoord - 0.5);
+  if (d > 0.5) discard;
+  float a = smoothstep(0.5, 0.0, d) * vAlpha;
+  gl_FragColor = vec4(uColorB * 1.35, a);
+}`;
+
 function CraftQuill() {
   const { scene } = useGLTF(QUILL_MODEL_URL);
   const obj = useMemo(() => {
@@ -66,6 +93,41 @@ export default function CraftScene({ mode = 0, camIdx = 0, wireframe = false }) 
     uColorA: { value: new THREE.Color('#240d09') },
     uColorB: { value: new THREE.Color('#ff3d00') },
   }), []);
+
+  const inkwellGeo = useMemo(() => {
+    const pts = [
+      new THREE.Vector2(0.01, -0.45),
+      new THREE.Vector2(0.42, -0.45),
+      new THREE.Vector2(0.48, -0.15),
+      new THREE.Vector2(0.36, 0.22),
+      new THREE.Vector2(0.24, 0.34),
+      new THREE.Vector2(0.28, 0.42),
+    ];
+    return new THREE.LatheGeometry(pts, 32);
+  }, []);
+
+  const curlGeo = useMemo(() => {
+    const N = 360;
+    const pos = new Float32Array(N * 3);
+    const seed = new Float32Array(N);
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * Math.PI * 6;
+      const r = 1.1 + ((i * 17) % 100) / 60;
+      pos[i * 3] = Math.cos(a) * r;
+      pos[i * 3 + 1] = (((i * 29) % 100) / 100 - 0.5) * 2.2;
+      pos[i * 3 + 2] = Math.sin(a) * r * 0.7;
+      seed[i] = ((i * 37) % 100) / 100;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
+    return g;
+  }, []);
+
+  useEffect(() => () => {
+    inkwellGeo.dispose();
+    curlGeo.dispose();
+  }, [inkwellGeo, curlGeo]);
 
   useEffect(() => {
     if (!matRef.current) return;
@@ -140,6 +202,26 @@ export default function CraftScene({ mode = 0, camIdx = 0, wireframe = false }) 
               thickness={0.7}
             />
           </mesh>
+          <group position={[-0.72, -0.38, 0.25]}>
+            <mesh geometry={inkwellGeo}>
+              <meshPhysicalMaterial
+                color="#1c1917"
+                metalness={0.15}
+                roughness={0.08}
+                transmission={0.68}
+                ior={1.52}
+                thickness={0.65}
+              />
+            </mesh>
+            <mesh position={[0, 0.14, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+              <circleGeometry args={[0.26, 24]} />
+              <meshStandardMaterial color="#ff3d00" emissive="#ff3d00" emissiveIntensity={0.8} roughness={0.15} />
+            </mesh>
+          </group>
+          <mesh rotation={[Math.PI * 0.35, 0.3, 0]}>
+            <torusGeometry args={[1.68, 0.015, 16, 96]} />
+            <meshStandardMaterial color="#c9a227" metalness={0.9} roughness={0.22} />
+          </mesh>
           <mesh position={[1.45, 0.65, -0.5]}>
             <octahedronGeometry args={[0.34, 0]} />
             <meshPhysicalMaterial
@@ -154,7 +236,23 @@ export default function CraftScene({ mode = 0, camIdx = 0, wireframe = false }) 
         </Float>
       </group>
 
+      <points geometry={curlGeo}>
+        <shaderMaterial
+          uniforms={uniforms}
+          vertexShader={CURL_VERT}
+          fragmentShader={CURL_FRAG}
+          transparent
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+        />
+      </points>
+
       <Sparkles count={REDUCED ? 15 : 65} scale={[9, 5, 5]} size={2.8} speed={REDUCED ? 0 : 0.35} color="#ffa03d" opacity={0.5} />
+      {!REDUCED && (
+        <EffectComposer multisampling={0}>
+          <Bloom intensity={0.32} luminanceThreshold={0.68} luminanceSmoothing={0.35} mipmapBlur />
+        </EffectComposer>
+      )}
     </>
   );
 }
