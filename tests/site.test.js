@@ -51,7 +51,7 @@ test('offline cache contains only local app assets and excludes source entries',
   const worker = read('public/sw.js');
   assert.match(worker, /request\.method !== 'GET'/);
   assert.match(worker, /new URL\(path, self\.registration\.scope\)/);
-  assert.match(worker, /const CACHE = 'redquill-static-v16'/);
+  assert.match(worker, /const CACHE = 'redquill-static-v17'/);
   assert.match(worker, /cache\.put\(page, response\.clone\(\)\)/);
   assert.match(worker, /caches\.match\(request\)/);
   assert.doesNotMatch(worker, /https?:\/\//);
@@ -220,7 +220,7 @@ test('the app identity is Redquill in its metadata and reviewer engine', () => {
   assert.equal(manifest.name, 'Redquill — your code, annotated');
   assert.equal(manifest.short_name, 'Redquill');
   assert.equal(pkg.name, '@i-akshat/redquill');
-  assert.equal(pkg.version, '3.9.3');
+  assert.equal(pkg.version, '3.10.0');
   assert.match(read('review-engine.js'), /root\.RedquillReview = api/);
   assert.match(read('public/icon.svg'), />R<\/text>/);
 });
@@ -317,6 +317,15 @@ test('the v3.8 cinematic layer ships: dispersion shells, drag orbit, context cur
   assert.doesNotMatch(css, /mix-blend-mode/);
   assert.match(world, /multisampling=\{2\}/);
   assert.match(read('src/App.jsx'), /small \? 1\.25 : 1\.5/);
+  // v3.10 polish guards: scramble on every section kicker, gallery tilt,
+  // desk-calm arc cards, dead postprocessing imports gone, social card meta
+  assert.match(sectionsSrc, /<span className="kicker" data-scramble>sample findings<\/span>/);
+  assert.match(sectionsSrc, /<span className="kicker" data-scramble>the index<\/span>/);
+  assert.match(motionSrc, /--hry/);
+  assert.match(css, /\.hcard\{[^}]*perspective\(900px\) rotateX\(var\(--hrx/);
+  assert.match(world, /0\.4 \+ 0\.6 \* deskFade/);
+  assert.doesNotMatch(read('src/three/QuillScene.jsx'), /EffectComposer/);
+  assert.match(html, /twitter:card/);
 });
 
 test('version tags create a tested GitHub release and publish the static package', () => {

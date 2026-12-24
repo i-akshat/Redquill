@@ -287,7 +287,7 @@ export function Specimen() {
     <section className="spec tone-light">
       <div className="specwrap">
         <div className="spt">
-          <span className="kicker">sample findings</span>
+          <span className="kicker" data-scramble>sample findings</span>
           <h2>One line. One finding.</h2>
           <p>
             Switch languages, click any numbered pin, or drag the laser beam to compare risky code against its healed counterpart.
@@ -369,7 +369,7 @@ export function LanguageIndex({ onPick, activeLang }) {
     <section className="language-index tone-light" aria-labelledby="index-title">
       <div className="index-inner">
         <div className="index-copy">
-          <span className="kicker">the index</span>
+          <span className="kicker" data-scramble>the index</span>
           <h2 className="index-title" id="index-title">Many languages.<br /><em>One quiet desk.</em></h2>
           <p>Choose a language to set the review desk. Leave it on Auto-detect to let Redquill make a best effort from the code.</p>
         </div>

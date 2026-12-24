@@ -1604,7 +1604,7 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
       gridGroupRef.current.position.y = -2.4 - lightK * 3.0;
     }
 
-    const cardLightFade = 1 - lightK * 0.84;
+    const cardLightFade = (1 - lightK * 0.84) * (0.4 + 0.6 * deskFade);
     for (const c of w.cards) {
       const hovered = s.hoverWord && c.word === s.hoverWord;
       const targetScale = hovered ? 1.12 : 1.0;

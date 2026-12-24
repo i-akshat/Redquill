@@ -606,8 +606,8 @@ body.act-light header.solid{background:color-mix(in srgb,#f4f1ea 92%,transparent
 .hgal{height:100vh;overflow:hidden;position:relative;display:flex;flex-direction:column;justify-content:center;gap:5vh}
 .hh{position:relative;z-index:3;padding:0 5vw;font-size:clamp(2rem,6vw,5.2rem);letter-spacing:-.04em;max-width:1100px;line-height:1;font-weight:800;text-shadow:0 4px 24px rgba(12,12,11,.85)}
 .track{display:flex;gap:26px;padding:0 5vw;width:max-content;will-change:transform}
-.hcard{width:min(330px,75vw);height:46vh;overflow:hidden;border-radius:24px;padding:28px;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(160deg,rgba(20,18,17,.92),rgba(12,11,10,.84));border:1px solid var(--line);cursor:pointer;text-align:left;color:var(--ink);font-family:Inter,system-ui,sans-serif;transition:border-color .3s,box-shadow .3s,transform .3s}
-.hcard:hover{border-color:var(--red);box-shadow:0 0 60px color-mix(in srgb,var(--red) 32%,transparent);transform:translateY(-4px)}
+.hcard{width:min(330px,75vw);height:46vh;overflow:hidden;border-radius:24px;padding:28px;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(160deg,rgba(20,18,17,.92),rgba(12,11,10,.84));border:1px solid var(--line);cursor:pointer;text-align:left;color:var(--ink);font-family:Inter,system-ui,sans-serif;transform:perspective(900px) rotateX(var(--hrx,0deg)) rotateY(var(--hry,0deg));transition:border-color .3s,box-shadow .3s,transform .3s}
+.hcard:hover{border-color:var(--red);box-shadow:0 0 60px color-mix(in srgb,var(--red) 32%,transparent);transform:perspective(900px) rotateX(var(--hrx,0deg)) rotateY(var(--hry,0deg)) translateY(-4px)}
 .hcard-g{display:block;font-size:clamp(1.85rem,3.8vw,3.3rem);font-weight:900;letter-spacing:-.04em;color:var(--red);line-height:1.05;word-break:break-word}
 .hcard-t{display:block;font-size:1.35rem;font-weight:700;letter-spacing:-.02em}
 .hcard small{display:block;opacity:.6;font:500 .72rem 'JetBrains Mono',monospace;letter-spacing:.22em;text-transform:uppercase;color:var(--mute)}

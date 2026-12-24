@@ -395,6 +395,10 @@ export default function useMotion() {
         trigger: '#specimen', start: 'top 68%', once: true,
         onEnter: () => root.querySelectorAll('.sl.bad').forEach((e, i) => setTimeout(() => e.classList.add('on'), 600 + i * 450)),
       });
+      gsap.from('.spec-callout', {
+        y: 22, opacity: 0, duration: 0.8, ease: 'power3.out', clearProps: 'transform,opacity',
+        scrollTrigger: { trigger: '#specimen', start: 'top 72%' },
+      });
 
       // desk scans in with a hard clip edge, then the focus-pull settles it
       gsap.from('.desk', {
@@ -553,6 +557,9 @@ export default function useMotion() {
               if (c.classList.contains('card')) {
                 sv(c, '--ry', `${(px - 0.5) * 10}deg`);
                 sv(c, '--rx', `${(0.5 - py) * 8}deg`);
+              } else if (c.classList.contains('hcard')) {
+                sv(c, '--hry', `${(px - 0.5) * 8}deg`);
+                sv(c, '--hrx', `${(0.5 - py) * 6}deg`);
               }
               sv(c, '--gx', `${px * 100}%`);
               sv(c, '--gy', `${py * 100}%`);
@@ -561,6 +568,7 @@ export default function useMotion() {
           const leave = () => {
             pending.delete(c);
             if (c.classList.contains('card')) { sv(c, '--rx', '0deg'); sv(c, '--ry', '0deg'); }
+            else if (c.classList.contains('hcard')) { sv(c, '--hrx', '0deg'); sv(c, '--hry', '0deg'); }
           };
           c.addEventListener('pointermove', move);
           c.addEventListener('pointerleave', leave);
