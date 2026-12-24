@@ -6,6 +6,8 @@ import Gate from './components/Gate';
 import Cursor from './components/Cursor';
 import InkField from './components/InkField';
 import ReviewDesk from './review/ReviewDesk';
+import AtlasPage from './pages/AtlasPage';
+import CraftPage from './pages/CraftPage';
 import { Header, Hero, Cards, Specimen, Manifesto, HGal, LanguageIndex, Story, WordmarkStrip, Marquee, Credit, Footer, ChapterRail } from './components/Sections';
 import useMotion from './hooks/useMotion';
 import { motion, REDUCED, scrollToEl } from './store';
@@ -44,6 +46,7 @@ function GlowFollower() {
 }
 
 export default function App() {
+  const [page, setPage] = useState('desk');
   const [lang, setLang] = useState('Auto-detect');
   const [toastMsg, setToastMsg] = useState('');
   const [degraded, setDegraded] = useState(false);
@@ -133,6 +136,27 @@ export default function App() {
     }
   }, [showToast]);
 
+  const navigatePage = useCallback((nextPage, targetSel = null) => {
+    setPage(nextPage);
+    if (nextPage !== 'desk') {
+      document.body.classList.remove('act-light');
+    }
+    requestAnimationFrame(() => {
+      if (targetSel) {
+        const el = document.querySelector(targetSel);
+        if (el) { scrollToEl(el, -70); return; }
+      }
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      if (motion.lenis) motion.lenis.scrollTo(0, { immediate: true });
+    });
+  }, []);
+
+  const launchFromAtlas = useCallback((picked) => {
+    setLang(picked);
+    showToast(`${picked} selected`);
+    navigatePage('desk', '#review');
+  }, [navigatePage, showToast]);
+
   // PWA install flow (native prompt where supported, guided fallback otherwise)
   useEffect(() => {
     const button = document.getElementById('install-app');
@@ -216,27 +240,31 @@ export default function App() {
       <div className="vignette" aria-hidden="true" />
       <div className="grain" aria-hidden="true" />
 
-      <Header />
+      <Header page={page} onNavigate={navigatePage} />
       <dialog id="install-help" className="install-help" aria-labelledby="install-title">
         <h2 id="install-title">Keep Redquill close.</h2>
         <p id="install-instructions">Open your browser’s menu and choose “Install app” or “Add to Home Screen”.</p>
         <button id="install-close" className="btn sm ghost" type="button">Continue browsing</button>
       </dialog>
 
-      <main id="top">
-        <Hero />
-        <Cards />
-        <Specimen />
-        <Manifesto />
-        <HGal onPick={flyToDemo} />
-        <LanguageIndex onPick={pickLanguage} activeLang={lang} />
-        <Story />
-        <WordmarkStrip />
-        <ReviewDesk lang={lang} setLang={setLang} onToast={showToast} demoNonce={demoNonce} />
-        <Marquee />
-        <Credit />
-      </main>
-      <ChapterRail />
+      <div hidden={page !== 'desk'}>
+        <main id="top">
+          <Hero />
+          <Cards />
+          <Specimen />
+          <Manifesto />
+          <HGal onPick={flyToDemo} />
+          <LanguageIndex onPick={pickLanguage} activeLang={lang} />
+          <Story />
+          <WordmarkStrip />
+          <ReviewDesk lang={lang} setLang={setLang} onToast={showToast} demoNonce={demoNonce} />
+          <Marquee />
+          <Credit />
+        </main>
+        <ChapterRail />
+      </div>
+      {page === 'atlas' && <AtlasPage activeLang={lang} onLaunchReview={launchFromAtlas} />}
+      {page === 'craft' && <CraftPage onGoDesk={() => navigatePage('desk', '#review')} />}
       <Footer onTop={toTop} onShare={copyLink} />
 
       <Cursor />

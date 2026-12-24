@@ -220,7 +220,7 @@ test('the app identity is Redquill in its metadata and reviewer engine', () => {
   assert.equal(manifest.name, 'Redquill — your code, annotated');
   assert.equal(manifest.short_name, 'Redquill');
   assert.equal(pkg.name, '@i-akshat/redquill');
-  assert.equal(pkg.version, '3.20.0');
+  assert.equal(pkg.version, '4.0.0');
   assert.match(read('review-engine.js'), /root\.RedquillReview = api/);
   assert.match(read('public/icon.svg'), />R<\/text>/);
 });
@@ -426,6 +426,10 @@ test('the v3.8 cinematic layer ships: dispersion shells, drag orbit, context cur
   assert.match(css, /\.glwrap\{[^}]*100lvh/);
   assert.match(css, /body\.act-light \.glwrap\{background:#f4f1ea\}/);
   assert.match(world, /w\.belt\.mat\.opacity = 0\.5 \* env/);
+  assert.ok(existsSync(path.join(root, 'src/pages/AtlasPage.jsx')), 'AtlasPage present');
+  assert.ok(existsSync(path.join(root, 'src/pages/CraftPage.jsx')), 'CraftPage present');
+  assert.ok(existsSync(path.join(root, 'src/three/AtlasScene.jsx')), 'AtlasScene present');
+  assert.ok(existsSync(path.join(root, 'src/three/CraftScene.jsx')), 'CraftScene present');
 });
 
 test('version tags create a tested GitHub release and publish the static package', () => {

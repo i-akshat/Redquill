@@ -864,30 +864,27 @@ function buildBackdrop(shared) {
       }
       void main() {
         vec2 uv = vUv - 0.5;
-        vec2 m = uMouse * 0.14;
-        float t = uTime * 0.08 + uScroll * 1.4;
+        vec2 m = uMouse * 0.16;
+        float t = uTime * 0.08 + uScroll * 1.45;
         float w1 = n2(uv * 2.4 + vec2(t, -t * 0.7) + m);
         float w2 = n2(uv * 4.2 - vec2(t * 0.6, t * 0.9) - m * 1.5);
-        // scroll streaks: thin bands race along the scroll direction and
-        // stretch with velocity, so the far field itself feels travelled
         float streak = n2(vec2(uv.x * 5.0 + m.x * 2.0, uv.y * (16.0 - min(uVel, 1.0) * 7.0) - uScroll * 9.0 + t * 0.5));
-        // domain warp: the two fields bend each other for aurora-like flow
         float warp = n2(uv * 3.1 + vec2(w1 * 2.2, w2 * 2.2) - vec2(t * 0.4, t * 0.3));
         float flow = smoothstep(0.2, 0.88, w1 * 0.38 + w2 * 0.28 + warp * 0.32 + smoothstep(0.6, 0.95, streak) * 0.10);
+        float ribbon = smoothstep(0.08, 0.0, abs(uv.y - sin(uv.x * 3.4 + t * 1.2) * 0.16)) * 0.32;
         float radial = exp(-dot(uv - m * 0.5, uv - m * 0.5) * (2.6 - min(uVel, 1.0) * 0.5));
         vec3 darkBase = vec3(0.047, 0.047, 0.043);
-        vec3 darkPlum = vec3(0.14, 0.045, 0.04);
-        vec3 darkEmber = mix(vec3(0.45, 0.11, 0.03), vec3(0.09, 0.36, 0.22), uHeal * 0.8);
-        vec3 darkCol = mix(darkBase, darkPlum, flow * 0.7);
-        darkCol = mix(darkCol, darkEmber, flow * radial * 0.42);
-        // ember horizon band low in the frame, healed green after a clean pass
+        vec3 darkPlum = vec3(0.15, 0.045, 0.042);
+        vec3 darkEmber = mix(vec3(0.48, 0.12, 0.03), vec3(0.09, 0.38, 0.24), uHeal * 0.82);
+        vec3 darkCol = mix(darkBase, darkPlum, flow * 0.74);
+        darkCol = mix(darkCol, darkEmber, flow * radial * 0.42 + ribbon * (0.45 + uHeal * 0.45));
         float horizon = exp(-abs(uv.y + 0.08) * 6.5);
         darkCol += darkEmber * horizon * 0.12 * (0.55 + 0.45 * flow);
         vec3 lightBase = vec3(0.957, 0.945, 0.918);
-        vec3 lightWarm = vec3(0.92, 0.87, 0.80);
-        vec3 lightCol = mix(lightBase, lightWarm, flow * 0.55 * (1.0 - radial * 0.35));
+        vec3 lightWarm = vec3(0.91, 0.86, 0.79);
+        vec3 lightCol = mix(lightBase, lightWarm, flow * 0.52 * (1.0 - radial * 0.32));
         vec3 col = mix(darkCol, lightCol, uLight);
-        float alpha = mix(0.88, 0.38, uLight);
+        float alpha = mix(0.9, 0.38, uLight);
         gl_FragColor = vec4(col, alpha);
       }`,
     transparent: true, depthWrite: false, side: THREE.FrontSide,

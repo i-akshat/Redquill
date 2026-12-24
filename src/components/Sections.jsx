@@ -3,6 +3,7 @@ import RedquillReview from '../review/engine.js';
 import QuillStage from '../three/QuillScene';
 import { scrollToEl } from '../store';
 import { highlightLine } from '../review/highlight.jsx';
+import Glide from './Glide';
 
 export const LANGS = [
   'JavaScript', 'TypeScript', 'Python', 'Java', 'C', 'C++', 'Go',
@@ -52,18 +53,32 @@ function Hud() {
   );
 }
 
-export function Header() {
+export function Header({ page = 'desk', onNavigate = null }) {
+  const navRef = useRef(null);
+  const pages = ['desk', 'atlas', 'craft'];
+  const activeIdx = Math.max(0, pages.indexOf(page));
+  const nav = (p) => (e) => {
+    if (!onNavigate) return;
+    e.preventDefault();
+    onNavigate(p);
+  };
   return (
     <header id="site-header">
-      <a className="logo" href="#top" aria-label="Redquill home">Red<i>quill</i></a>
+      <a className="logo" href="#top" aria-label="Redquill home" onClick={nav('desk')}>Red<i>quill</i></a>
       <div className="creator-lockup" aria-label="Independent project by Akshat Verma">
         <span className="creator-note">An independent project by</span>
         <strong className="creator-name">Akshat Verma</strong>
       </div>
       <div className="hr">
+        <nav className="page-nav" ref={navRef} aria-label="Primary pages">
+          <Glide containerRef={navRef} active={activeIdx} variant="pill" />
+          <button type="button" className={page === 'desk' ? 'on' : ''} onClick={() => onNavigate && onNavigate('desk')}>Desk</button>
+          <button type="button" className={page === 'atlas' ? 'on' : ''} onClick={() => onNavigate && onNavigate('atlas')}>3D Atlas</button>
+          <button type="button" className={page === 'craft' ? 'on' : ''} onClick={() => onNavigate && onNavigate('craft')}>Craft</button>
+        </nav>
         <Hud />
         <button id="install-app" type="button">Install</button>
-        <a href="#review">review code</a>
+        <a href="#review" onClick={(e) => { if (page !== 'desk' && onNavigate) { e.preventDefault(); onNavigate('desk', '#review'); } }}>review code</a>
       </div>
     </header>
   );
