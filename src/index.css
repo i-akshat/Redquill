@@ -750,6 +750,7 @@ body.act-light .alt-val{color:#6f6a61}
 .page-nav{position:relative;isolation:isolate;display:inline-flex;gap:3px;padding:3px;border-radius:999px;background:color-mix(in srgb,var(--panel) 72%,transparent);border:1px solid var(--line)}
 .page-nav button{position:relative;z-index:1;border:0;background:transparent;padding:5px 11px;border-radius:999px;font:600 11px 'JetBrains Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);cursor:pointer;transition:background .22s,color .22s}
 .page-nav:has(> .glide) button.on{background:transparent;color:var(--bg)}
+body.act-light .page-nav:has(> .glide) button.on{color:#f4f1ea}
 .page-nav button.on{background:var(--red);color:#fff}
 .page-nav button:hover:not(.on){color:var(--ink)}
 @media(max-width:760px){.page-nav button{padding:4px 8px;font-size:10px}}
@@ -758,7 +759,7 @@ body.act-light .alt-val{color:#6f6a61}
 .page-enter{animation:pageFade .45s var(--ease-out) both}
 @keyframes pageFade{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 
-.subpage{min-height:100svh;padding-bottom:96px}
+.subpage{position:relative;min-height:100svh;padding-bottom:96px;background:radial-gradient(ellipse 80% 50% at 50% 10%,rgba(12,12,11,.88),rgba(12,12,11,.76) 60%,rgba(12,12,11,.92))}
 .sub-hero{padding-top:clamp(68px,10vw,120px);padding-bottom:36px;max-width:1180px;margin:0 auto;text-align:center}
 .sub-title{margin:14px 0 16px;font:900 clamp(38px,7vw,92px)/.95 Inter,system-ui,sans-serif;letter-spacing:-.045em;color:var(--ink)}
 .sub-title span{display:block}
