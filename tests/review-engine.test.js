@@ -269,6 +269,18 @@ test('flags path traversal, SSRF, weak ciphers, and predictable secret randomnes
   const conn = review.review('DATABASE_URL = "postgres://app:hunter2@db.internal:5432/prod"', 'Python');
   assert.ok(conn.issues.some((entry) => entry.title === 'Password embedded in a connection string'));
   assert.ok(!review.review('DATABASE_URL = "postgres://app@db.internal:5432/prod"', 'Python').issues.some((entry) => entry.title === 'Password embedded in a connection string'));
+  const ldap = review.review('ldap.search("(&(uid=" + username + "))", conn);', 'JavaScript');
+  assert.ok(ldap.issues.some((entry) => entry.title === 'LDAP filter built from concatenated text'));
+  assert.ok(!review.review('ldap.search("(&(uid=admin))", conn);', 'JavaScript').issues.some((entry) => entry.title === 'LDAP filter built from concatenated text'));
+  const xpath = review.review("xp.evaluate('//a/@href = ' + userInput, doc);", 'JavaScript');
+  assert.ok(xpath.issues.some((entry) => entry.title === 'XPath expression built from concatenated text'));
+  assert.ok(!review.review("xp.evaluate('//a/@href', doc);", 'JavaScript').issues.some((entry) => entry.title === 'XPath expression built from concatenated text'));
+  const key = review.review('const aesKey = "0123456789abcdef0123456789abcdef";', 'JavaScript');
+  assert.ok(key.issues.some((entry) => entry.title === 'Hard-coded cryptographic key'));
+  assert.ok(!review.review('const aesKey = process.env.AES_KEY;', 'JavaScript').issues.some((entry) => entry.title === 'Hard-coded cryptographic key'));
+  const jwt = review.review('const p = jwt.ParseUnverified(token, undefined, undefined);', 'JavaScript');
+  assert.ok(jwt.issues.some((entry) => entry.title === 'JWT parsed without signature verification'));
+  assert.ok(!review.review('const p = jwt.verify(token, publicKey);', 'JavaScript').issues.some((entry) => entry.title === 'JWT parsed without signature verification'));
 });
 
 test('rejects oversized input before scanning or rendering it', () => {

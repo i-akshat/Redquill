@@ -207,7 +207,7 @@ test('the reviewer keeps its finding model: count ring, severity profile, tabs',
   assert.match(desk, /Suggested edits/);
   assert.match(desk, /known match/);
   assert.doesNotMatch(desk, /Safe edits|r\.score|pattern score/);
-  assert.equal(review.ruleCount, 66);
+  assert.equal(review.ruleCount, 70);
 });
 
 test('the app identity is Redquill in its metadata and reviewer engine', () => {
