@@ -51,7 +51,7 @@ test('offline cache contains only local app assets and excludes source entries',
   const worker = read('public/sw.js');
   assert.match(worker, /request\.method !== 'GET'/);
   assert.match(worker, /new URL\(path, self\.registration\.scope\)/);
-  assert.match(worker, /const CACHE = 'redquill-static-v22'/);
+  assert.match(worker, /const CACHE = 'redquill-static-v23'/);
   assert.match(worker, /cache\.put\(page, response\.clone\(\)\)/);
   assert.match(worker, /caches\.match\(request\)/);
   assert.doesNotMatch(worker, /https?:\/\//);
@@ -220,7 +220,7 @@ test('the app identity is Redquill in its metadata and reviewer engine', () => {
   assert.equal(manifest.name, 'Redquill — your code, annotated');
   assert.equal(manifest.short_name, 'Redquill');
   assert.equal(pkg.name, '@i-akshat/redquill');
-  assert.equal(pkg.version, '3.15.0');
+  assert.equal(pkg.version, '3.16.0');
   assert.match(read('review-engine.js'), /root\.RedquillReview = api/);
   assert.match(read('public/icon.svg'), />R<\/text>/);
 });
@@ -387,6 +387,14 @@ test('the v3.8 cinematic layer ships: dispersion shells, drag orbit, context cur
   assert.match(world, /ChromaticAberration/);
   assert.match(world, /caRef\.current\.offset\.set/);
   assert.match(read('src/components/Sections.jsx'), /Copy link/);
+  // v3.16 cards/footer fix guards: no horizontal entrance shove (overlap
+  // source), focus-transparency model, narrow-safe tracks, footer actions row
+  assert.doesNotMatch(motionSrc, /x: i % 2 \? 70 : -70/);
+  assert.match(motionSrc, /card-focus/);
+  assert.match(css, /\.cards\.card-focus \.card\{opacity:\.45\}/);
+  assert.match(css, /minmax\(min\(270px,100%\),1fr\)/);
+  assert.match(css, /\.ft-actions\{grid-column:2/);
+  assert.match(read('src/components/Sections.jsx'), /ft-actions/);
 });
 
 test('version tags create a tested GitHub release and publish the static package', () => {

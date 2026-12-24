@@ -586,8 +586,10 @@ export function Footer({ onTop, onShare }) {
           Created by <strong>Akshat Verma</strong>. Source code stays in this browser;
           inspect findings and run your tests before applying changes.
         </p>
-        <button className="btn ghost sm" type="button" onClick={onShare}>Copy link</button>
-        <button className="btn ghost sm" id="up" type="button" onClick={onTop}>Back to top ↑</button>
+        <span className="ft-actions">
+          <button className="btn ghost sm" type="button" onClick={onShare}>Copy link</button>
+          <button className="btn ghost sm" id="up" type="button" onClick={onTop}>Back to top ↑</button>
+        </span>
       </div>
     </footer>
   );

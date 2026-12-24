@@ -220,7 +220,7 @@ export default function useMotion() {
       // reveals + subtle alternating scroll parallax inside the cards deck
       gsap.utils.toArray('.card').forEach((card, i) => {
         gsap.from(card, {
-          y: 70, x: i % 2 ? 70 : -70, opacity: 0, duration: 1.05, delay: i * 0.08, ease: 'power3.out',
+          y: 70, opacity: 0, duration: 1.05, delay: i * 0.08, ease: 'power3.out',
           clearProps: 'transform,opacity',
           scrollTrigger: { trigger: card, start: 'top 90%' },
         });
@@ -618,9 +618,20 @@ export default function useMotion() {
             else if (c.classList.contains('hcard')) { sv(c, '--hrx', '0deg'); sv(c, '--hry', '0deg'); }
             else if (c.classList.contains('credit-banner')) { sv(c, '--brx', '0deg'); sv(c, '--bry', '0deg'); }
           };
+          // focusing one card dims its siblings (transparency model):
+          // the hovered card stays solid, the others recede
+          const focusOn = () => c.closest('.cards')?.classList.add('card-focus');
+          const focusOff = () => c.closest('.cards')?.classList.remove('card-focus');
+          c.addEventListener('pointerenter', focusOn);
+          c.addEventListener('pointerleave', focusOff);
           c.addEventListener('pointermove', move);
           c.addEventListener('pointerleave', leave);
-          removers.push(() => { c.removeEventListener('pointermove', move); c.removeEventListener('pointerleave', leave); });
+          removers.push(() => {
+            c.removeEventListener('pointermove', move);
+            c.removeEventListener('pointerleave', leave);
+            c.removeEventListener('pointerenter', focusOn);
+            c.removeEventListener('pointerleave', focusOff);
+          });
         });
 
       }
