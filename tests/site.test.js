@@ -51,7 +51,7 @@ test('offline cache contains only local app assets and excludes source entries',
   const worker = read('public/sw.js');
   assert.match(worker, /request\.method !== 'GET'/);
   assert.match(worker, /new URL\(path, self\.registration\.scope\)/);
-  assert.match(worker, /const CACHE = 'redquill-static-v18'/);
+  assert.match(worker, /const CACHE = 'redquill-static-v19'/);
   assert.match(worker, /cache\.put\(page, response\.clone\(\)\)/);
   assert.match(worker, /caches\.match\(request\)/);
   assert.doesNotMatch(worker, /https?:\/\//);
@@ -220,7 +220,7 @@ test('the app identity is Redquill in its metadata and reviewer engine', () => {
   assert.equal(manifest.name, 'Redquill — your code, annotated');
   assert.equal(manifest.short_name, 'Redquill');
   assert.equal(pkg.name, '@i-akshat/redquill');
-  assert.equal(pkg.version, '3.11.0');
+  assert.equal(pkg.version, '3.12.0');
   assert.match(read('review-engine.js'), /root\.RedquillReview = api/);
   assert.match(read('public/icon.svg'), />R<\/text>/);
 });
@@ -334,6 +334,14 @@ test('the v3.8 cinematic layer ships: dispersion shells, drag orbit, context cur
   assert.match(world, /<Vignette offset=\{0\.24\} darkness=\{0\.72\} \/>/);
   assert.match(read('src/three/GateScene.jsx'), /<Vignette offset=\{0\.3\} darkness=\{0\.8\} \/>/);
   assert.match(motionSrc, /\.paper\.spec-compare/);
+  // v3.12 hero-depth guards: motes pigment-flip into light acts, the core
+  // disc slowly rotates, nebula depth scales by act light, gradient slides
+  assert.match(world, /uTint/);
+  assert.match(world, /w\.shellMat, w\.moteMat/);
+  assert.match(world, /w\.disc\.rotation\.y = t \* 0\.045/);
+  assert.match(world, /1 - lightK \* 0\.55/);
+  assert.match(css, /@keyframes gradSlide/);
+  assert.match(css, /\.hcard:active/);
 });
 
 test('version tags create a tested GitHub release and publish the static package', () => {

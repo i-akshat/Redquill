@@ -90,7 +90,7 @@ animation:nebulaBreathe 9s ease-in-out infinite alternate}
 .hero-orbit{position:absolute;z-index:-1;inset:0;pointer-events:none;opacity:.42}
 .hero-orbit .orbit-ring{display:block;position:absolute;inset:50%;border:1px solid color-mix(in srgb,var(--gold) 42%,transparent);border-radius:50%;transform-origin:center}
 .hero-orbit .orbit-ring:nth-child(1){width:140%;height:140%;transform:translate(-50%,-50%) rotate(28deg);animation:orbitTurn 22s linear infinite}
-.hero-orbit .orbit-ring:nth-child(2){width:110%;height:110%;transform:translate(-50%,-50%) rotate(-18deg);animation:orbitTurn 34s linear infinite reverse}
+.hero-orbit .orbit-ring:nth-child(2){width:110%;height:110%;border-style:dashed;transform:translate(-50%,-50%) rotate(-18deg);animation:orbitTurn 34s linear infinite reverse}
 .hero-orbit .orbit-ring:nth-child(3){width:175%;height:175%;transform:translate(-50%,-50%) rotate(42deg);opacity:.28;animation:orbitTurn 16s linear infinite}
 @keyframes orbitTurn{to{transform:translate(-50%,-50%) rotate(360deg)}}
 .kicker{font:700 clamp(24px,3vw,30px) Caveat,cursive;color:var(--red);transform:rotate(-2deg);display:inline-block;margin-bottom:8px}
@@ -103,7 +103,8 @@ h1{margin:0}
 .mega-disc{display:inline-block;width:.6em;height:.6em;flex:none;border-radius:50%;background:radial-gradient(circle at 34% 28%,var(--ember),var(--red) 52%,var(--red-deep) 82%,#8f1400);box-shadow:0 0 54px color-mix(in srgb,var(--red) 60%,transparent),0 0 130px color-mix(in srgb,var(--ember) 30%,transparent),0 0 200px color-mix(in srgb,var(--gold) 20%,transparent);animation:discPulse 4s ease-in-out infinite;will-change:transform}
 @keyframes discPulse{0%,100%{scale:1}50%{scale:1.05}}
 .mega-sub{display:block;margin-top:10px;font:400 italic clamp(30px,5.6vw,78px)/1.05 Fraunces,serif;letter-spacing:-.03em;color:color-mix(in srgb,var(--ink) 88%,var(--bg))}
-.mega-sub em{position:relative;font-style:italic;font-weight:400;background:linear-gradient(92deg,var(--ember),var(--red) 55%,var(--red-deep));-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+.mega-sub em{position:relative;font-style:italic;font-weight:400;background:linear-gradient(92deg,var(--ember),var(--red) 55%,var(--red-deep));background-size:200% 100%;animation:gradSlide 7s ease-in-out infinite alternate;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+@keyframes gradSlide{from{background-position:0% 50%}to{background-position:100% 50%}}
 .ann{position:relative;display:inline-block}
 .ann svg{position:absolute;left:-3%;top:-6%;width:106%;height:112%;overflow:visible;pointer-events:none}
 .ann path{fill:none;stroke:var(--red);stroke-width:3.2;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1}
@@ -608,6 +609,7 @@ body.act-light header.solid{background:color-mix(in srgb,#f4f1ea 92%,transparent
 .track{display:flex;gap:26px;padding:0 5vw;width:max-content;will-change:transform}
 .hcard{width:min(330px,75vw);height:46vh;overflow:hidden;border-radius:24px;padding:28px;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(160deg,rgba(20,18,17,.92),rgba(12,11,10,.84));border:1px solid var(--line);cursor:pointer;text-align:left;color:var(--ink);font-family:Inter,system-ui,sans-serif;transform:perspective(900px) rotateX(var(--hrx,0deg)) rotateY(var(--hry,0deg));transition:border-color .3s,box-shadow .3s,transform .3s}
 .hcard:hover{border-color:var(--red);box-shadow:0 0 60px color-mix(in srgb,var(--red) 32%,transparent);transform:perspective(900px) rotateX(var(--hrx,0deg)) rotateY(var(--hry,0deg)) translateY(-4px)}
+.hcard:active{transform:perspective(900px) rotateX(var(--hrx,0deg)) rotateY(var(--hry,0deg)) scale(.98)}
 .hcard-g{display:block;font-size:clamp(1.85rem,3.8vw,3.3rem);font-weight:900;letter-spacing:-.04em;color:var(--red);line-height:1.05;word-break:break-word}
 .hcard-t{display:block;font-size:1.35rem;font-weight:700;letter-spacing:-.02em}
 .hcard small{display:block;opacity:.6;font:500 .72rem 'JetBrains Mono',monospace;letter-spacing:.22em;text-transform:uppercase;color:var(--mute)}

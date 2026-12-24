@@ -600,7 +600,7 @@ function buildWorld(gl, small) {
   mg.setAttribute('position', new THREE.BufferAttribute(mp, 3));
   mg.setAttribute('aR', new THREE.BufferAttribute(mr, 1));
   const moteMat = new THREE.ShaderMaterial({
-    uniforms: { uTime: shared.uTime, uFade: { value: 0 }, uPR: shared.uPR },
+    uniforms: { uTime: shared.uTime, uFade: { value: 0 }, uPR: shared.uPR, uTint: { value: new THREE.Color('#ff8c38') } },
     vertexShader: /* glsl */ `
       attribute float aR;
       uniform float uTime, uPR;
@@ -616,12 +616,13 @@ function buildWorld(gl, small) {
       }`,
     fragmentShader: /* glsl */ `
       uniform float uFade;
+      uniform vec3 uTint;
       varying float vA;
       void main() {
         float d = length(gl_PointCoord - 0.5);
         if (d > 0.5) discard;
         float a = smoothstep(0.5, 0.0, d) * uFade * (0.35 + vA * 0.65);
-        gl_FragColor = vec4(vec3(1.0, 0.55, 0.22) * 1.4, a);
+        gl_FragColor = vec4(uTint * 1.4, a);
       }`,
     transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
   });
@@ -1126,6 +1127,8 @@ const _glowHot = new THREE.Color('#ff5a2b');
 const _cometHot = new THREE.Color('#ffb37a');
 const _ringHot = new THREE.Color('#4a281e');
 const _dustHot = new THREE.Color('#3a352f');
+const _moteDark = new THREE.Color('#ff8c38');
+const _moteLight = new THREE.Color('#8a4a1c');
 const _tmpScale = new THREE.Vector3();
 const _ray = new THREE.Raycaster();
 const _ndc = new THREE.Vector2();
@@ -1362,7 +1365,7 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
       const blend = wantLightBlend ? THREE.NormalBlending : THREE.AdditiveBlending;
       // blending is render state, not a shader define for transparent layers:
       // flip it in place without forcing a mid-scroll program recompile
-      [w.globeMat, w.arcMat, w.shellMat, ...w.glyphMats].forEach((m) => { m.blending = blend; });
+      [w.globeMat, w.arcMat, w.shellMat, w.moteMat, ...w.glyphMats].forEach((m) => { m.blending = blend; });
     }
     w.arcMat.uniforms.uFade.value = env * (1 - clamp01((morph - 0.5) / 0.6));
     w.hotMat.opacity = 0.85 * env * (1 - clamp01((morph - 0.3) / 0.5));
@@ -1488,6 +1491,7 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
 
     const pulse = 1 + Math.sin(t * 1.25) * 0.035;
     w.disc.scale.set(pulse, pulse, pulse);
+    w.disc.rotation.y = t * 0.045;
     w.atmo.scale.set(pulse, pulse, pulse);
     _tmpC.lerpColors(DISC_RED, DISC_GREEN, heal);
     _tmpC.lerp(_discHot, lightK * 0.45);
@@ -1528,6 +1532,7 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
       sh.position.x = s.mxCur * (0.45 + idx * 0.25);
       sh.material.uniforms.uColorA.value.lerpColors(NEBULA_INNER, DISC_GREEN, heal * 0.75);
       sh.material.uniforms.uColorB.value.lerpColors(NEBULA_MID, A_GREEN, heal * 0.65);
+      sh.material.uniforms.uOpacity.value = (0.14 + idx * 0.06) * (1 - lightK * 0.55) * (0.75 + 0.25 * env);
     });
     // far-field procedural gradient backdrop
     w.backdrop.mat.uniforms.uScroll.value = p;
@@ -1643,7 +1648,8 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
     });
 
     w.dust.rotation.y = t * 0.02 + s.spin * 0.3;
-    w.moteMat.uniforms.uFade.value = (1 - lightK) * env * 0.85;
+    w.moteMat.uniforms.uFade.value = env * 0.8;
+    w.moteMat.uniforms.uTint.value.lerpColors(_moteDark, _moteLight, lightK);
     w.dustMat.opacity = 0.32 * Math.max(env, 0.22);
     w.dustMat.color.lerpColors(DUST_DARK, DUST_LIGHT, lightK);
 
