@@ -1340,7 +1340,7 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
     // one source of truth for tonal acts: the DOM-measured body class, so the
     // canvas ground and the paper CSS can never disagree after layout shifts
     const lightTarget = document.body.classList.contains('act-light') ? 1 : 0;
-    s.lightCur += (lightTarget - s.lightCur) * (1 - Math.exp(-8.5 * dt));
+    s.lightCur += (lightTarget - s.lightCur) * (1 - Math.exp(-5.5 * dt));
     if (REDUCED) s.lightCur = lightTarget;
     const lightK = s.lightCur;
     const deskFade = clamp01(motion.deskFade ?? 1);

@@ -615,7 +615,7 @@ h1 .mega-sub{font-family:Fraunces,Georgia,serif}
   --shadow:0 30px 60px -28px rgba(20,18,16,.38);
   color:var(--ink);
 }
-.cards-section,.spec,.language-index,.credit-section{background:color-mix(in srgb,#f4f1ea 84%,transparent)}
+.cards-section,.spec,.language-index,.credit-section{background:linear-gradient(to bottom,transparent,color-mix(in srgb,#f4f1ea 84%,transparent) 150px,color-mix(in srgb,#f4f1ea 84%,transparent) calc(100% - 150px),transparent)}
 .manifesto-inner{background:rgba(12,12,11,.8);border:1px solid rgba(244,241,234,.08);border-radius:22px;padding:clamp(26px,5vw,52px)}
 .issue-jump{background:none;border:0;padding:0;text-align:left;cursor:pointer;font:inherit}
 .spin-badge text{font-size:9px;letter-spacing:2px}

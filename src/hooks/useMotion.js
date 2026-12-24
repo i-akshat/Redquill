@@ -16,9 +16,19 @@ export default function useMotion() {
     // Re-measured whenever the page height changes (fonts, pins, results,
     // credit reveal), then re-applied to the current scroll position.
     const lightZones = [];
+    let actLight = null;
     const inLight = (scrollY) => {
+      // hysteresis: the act only flips after the viewport midline clears a
+      // zone edge by 40px, so slow scrolling at a seam can't flap the theme
       const mid = scrollY + window.innerHeight * 0.5;
-      return lightZones.some(([a, b]) => mid >= a && mid <= b);
+      if (actLight === null) {
+        actLight = lightZones.some(([a, b]) => mid >= a && mid <= b);
+      } else if (actLight) {
+        actLight = lightZones.some(([a, b]) => mid >= a - 40 && mid <= b + 40);
+      } else {
+        actLight = lightZones.some(([a, b]) => mid >= a + 40 && mid <= b - 40);
+      }
+      return actLight;
     };
     const measureZones = () => {
       lightZones.length = 0;
