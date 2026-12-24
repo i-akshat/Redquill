@@ -399,6 +399,11 @@ export default function useMotion() {
         y: 22, opacity: 0, duration: 0.8, ease: 'power3.out', clearProps: 'transform,opacity',
         scrollTrigger: { trigger: '#specimen', start: 'top 72%' },
       });
+      // specimen paper drifts and settles its tilt as it crosses the frame
+      gsap.fromTo('.paper.spec-compare', { rotate: 1.4 }, {
+        rotate: 0.2, ease: 'none',
+        scrollTrigger: { trigger: '#specimen', start: 'top bottom', end: 'bottom top', scrub: true },
+      });
 
       // desk scans in with a hard clip edge, then the focus-pull settles it
       gsap.from('.desk', {

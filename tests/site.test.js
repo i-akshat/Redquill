@@ -51,7 +51,7 @@ test('offline cache contains only local app assets and excludes source entries',
   const worker = read('public/sw.js');
   assert.match(worker, /request\.method !== 'GET'/);
   assert.match(worker, /new URL\(path, self\.registration\.scope\)/);
-  assert.match(worker, /const CACHE = 'redquill-static-v17'/);
+  assert.match(worker, /const CACHE = 'redquill-static-v18'/);
   assert.match(worker, /cache\.put\(page, response\.clone\(\)\)/);
   assert.match(worker, /caches\.match\(request\)/);
   assert.doesNotMatch(worker, /https?:\/\//);
@@ -220,7 +220,7 @@ test('the app identity is Redquill in its metadata and reviewer engine', () => {
   assert.equal(manifest.name, 'Redquill — your code, annotated');
   assert.equal(manifest.short_name, 'Redquill');
   assert.equal(pkg.name, '@i-akshat/redquill');
-  assert.equal(pkg.version, '3.10.0');
+  assert.equal(pkg.version, '3.11.0');
   assert.match(read('review-engine.js'), /root\.RedquillReview = api/);
   assert.match(read('public/icon.svg'), />R<\/text>/);
 });
@@ -326,6 +326,14 @@ test('the v3.8 cinematic layer ships: dispersion shells, drag orbit, context cur
   assert.match(world, /0\.4 \+ 0\.6 \* deskFade/);
   assert.doesNotMatch(read('src/three/QuillScene.jsx'), /EffectComposer/);
   assert.match(html, /twitter:card/);
+  // v3.11 cinematography guards: domain-warped backdrop with horizon band,
+  // handheld look offset with dt-based roll/FOV, vignette in both composers
+  assert.match(world, /domain warp/);
+  assert.match(world, /float horizon = exp/);
+  assert.match(world, /_lookW\.set\(_look\.x \+ hx \* 0\.35/);
+  assert.match(world, /<Vignette offset=\{0\.24\} darkness=\{0\.72\} \/>/);
+  assert.match(read('src/three/GateScene.jsx'), /<Vignette offset=\{0\.3\} darkness=\{0\.8\} \/>/);
+  assert.match(motionSrc, /\.paper\.spec-compare/);
 });
 
 test('version tags create a tested GitHub release and publish the static package', () => {

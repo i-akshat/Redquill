@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Float, Sparkles, Environment, useGLTF } from '@react-three/drei';
-import { EffectComposer, Bloom } from '@react-three/postprocessing';
+import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import { motion, REDUCED, clamp01, damp, lerp } from '../store';
 import { makeGlowTexture, makeRnd } from './textures';
@@ -345,6 +345,7 @@ export default function GateScene() {
       {!REDUCED && (
         <EffectComposer multisampling={2}>
           <Bloom intensity={0.25} luminanceThreshold={0.55} luminanceSmoothing={0.35} mipmapBlur radius={0.7} />
+          <Vignette offset={0.3} darkness={0.8} />
         </EffectComposer>
       )}
     </>

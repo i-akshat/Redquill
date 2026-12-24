@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { PerformanceMonitor, Sparkles, Environment, Grid, useGLTF } from '@react-three/drei';
-import { EffectComposer, Bloom } from '@react-three/postprocessing';
+import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import { motion, REDUCED, clamp01 } from '../store';
 import { makeRnd, makeGlowTexture, makeCardTexture, makeNoteTexture, makePlanetReliefTexture, NOTE_TEXT } from './textures';
@@ -870,13 +870,18 @@ function buildBackdrop(shared) {
         // scroll streaks: thin bands race along the scroll direction and
         // stretch with velocity, so the far field itself feels travelled
         float streak = n2(vec2(uv.x * 5.0 + m.x * 2.0, uv.y * (16.0 - min(uVel, 1.0) * 7.0) - uScroll * 9.0 + t * 0.5));
-        float flow = smoothstep(0.22, 0.86, w1 * 0.56 + w2 * 0.36 + smoothstep(0.6, 0.95, streak) * 0.10);
+        // domain warp: the two fields bend each other for aurora-like flow
+        float warp = n2(uv * 3.1 + vec2(w1 * 2.2, w2 * 2.2) - vec2(t * 0.4, t * 0.3));
+        float flow = smoothstep(0.2, 0.88, w1 * 0.38 + w2 * 0.28 + warp * 0.32 + smoothstep(0.6, 0.95, streak) * 0.10);
         float radial = exp(-dot(uv - m * 0.5, uv - m * 0.5) * (2.6 - min(uVel, 1.0) * 0.5));
         vec3 darkBase = vec3(0.047, 0.047, 0.043);
         vec3 darkPlum = vec3(0.14, 0.045, 0.04);
         vec3 darkEmber = mix(vec3(0.45, 0.11, 0.03), vec3(0.09, 0.36, 0.22), uHeal * 0.8);
         vec3 darkCol = mix(darkBase, darkPlum, flow * 0.7);
         darkCol = mix(darkCol, darkEmber, flow * radial * 0.42);
+        // ember horizon band low in the frame, healed green after a clean pass
+        float horizon = exp(-abs(uv.y + 0.08) * 6.5);
+        darkCol += darkEmber * horizon * 0.12 * (0.55 + 0.45 * flow);
         vec3 lightBase = vec3(0.957, 0.945, 0.918);
         vec3 lightWarm = vec3(0.92, 0.87, 0.80);
         vec3 lightCol = mix(lightBase, lightWarm, flow * 0.55 * (1.0 - radial * 0.35));
@@ -1110,6 +1115,7 @@ const _pos = new THREE.Vector3();
 const _camGoal = new THREE.Vector3();
 const _look = new THREE.Vector3();
 const _lookCur = new THREE.Vector3(0, 0.3, 0);
+const _lookW = new THREE.Vector3();
 const _tmpC = new THREE.Color();
 const _tmpC2 = new THREE.Color();
 // preallocated hot-path colors: allocating in useFrame caused GC hitches
@@ -1443,8 +1449,8 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
     const yaw = REDUCED ? 0 : s.dragYaw;
     const pitch = REDUCED ? 0 : s.dragPitch;
     const introPull = (1 - clamp01(hi)) * 2.6;
-    const hx = REDUCED ? 0 : Math.sin(t * 1.7) * 0.016 + Math.sin(t * 2.9) * 0.008;
-    const hy = REDUCED ? 0 : Math.cos(t * 1.3) * 0.013 + Math.sin(t * 3.7) * 0.006;
+    const hx = REDUCED ? 0 : Math.sin(t * 1.7) * 0.028 + Math.sin(t * 2.9) * 0.012 + Math.sin(t * 0.43) * 0.02;
+    const hy = REDUCED ? 0 : Math.cos(t * 1.3) * 0.022 + Math.sin(t * 3.7) * 0.01 + Math.cos(t * 0.31) * 0.016;
     _camGoal.set(
       _pos.x + s.mxCur * 0.55 + hx,
       _pos.y - s.myCur * 0.38 + hy,
@@ -1458,14 +1464,15 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
     _camGoal.z = _look.z - ox * sa + oz * ca;
     _camGoal.y += pitch * 1.7;
     camera.position.lerp(_camGoal, 1 - Math.exp(-5.5 * dt));
-    _lookCur.lerp(_look, 1 - Math.exp(-4.5 * dt));
+    _lookW.set(_look.x + hx * 0.35, _look.y + hy * 0.35, _look.z);
+    _lookCur.lerp(_lookW, 1 - Math.exp(-4.5 * dt));
     camera.lookAt(_lookCur);
-    const rollT = THREE.MathUtils.clamp(s.vel * 0.0012, -0.045, 0.045);
-    s.roll += (rollT - s.roll) * 0.07;
-    camera.rotation.z += s.roll * 0.12 + yaw * 0.06;
-    const fovT = 40 + Math.min(Math.abs(s.vel) * 0.045, 5);
+    const rollT = THREE.MathUtils.clamp(s.vel * 0.0009, -0.06, 0.06);
+    s.roll += (rollT - s.roll) * (1 - Math.exp(-4 * dt));
+    camera.rotation.z += s.roll * 0.5 + yaw * 0.06;
+    const fovT = 40 + Math.min(Math.abs(s.vel) * 0.06, 6) + (REDUCED ? 0 : Math.sin(t * 0.5) * 0.35);
     if (Math.abs(camera.fov - fovT) > 0.02) {
-      camera.fov += (fovT - camera.fov) * 0.08;
+      camera.fov += (fovT - camera.fov) * (1 - Math.exp(-6 * dt));
       camera.updateProjectionMatrix();
     }
 
@@ -1687,6 +1694,7 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
       {effects && !REDUCED && (
         <EffectComposer multisampling={2}>
           <Bloom intensity={0.36} luminanceThreshold={0.62} luminanceSmoothing={0.38} mipmapBlur radius={0.72} />
+          <Vignette offset={0.24} darkness={0.72} />
         </EffectComposer>
       )}
     </>
