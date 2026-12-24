@@ -106,6 +106,15 @@ function QuillSet() {
   const goldRingRef = useRef(null);
   const mouseRef = useRef({ x: 0, y: 0 });
   const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  const camera = useThree((s) => s.camera);
+  // warm every program at mount so the credit canvas never stalls on reveal
+  useEffect(() => {
+    const id = setTimeout(() => {
+      try { gl.compile(scene, camera); } catch (e) { /* warm-up only */ }
+    }, 0);
+    return () => clearTimeout(id);
+  }, [gl, scene, camera]);
 
   const small = typeof window !== 'undefined' && window.innerWidth < 700;
   const nebCount = small ? 2 : 3;

@@ -13,8 +13,10 @@ export default class ErrorBoundary extends Component {
     return { failed: true };
   }
 
-  componentDidCatch() {
+  componentDidCatch(error, info) {
     // Intentionally silent in production; the DOM fallback carries the page.
+    // (Log retained for diagnosis: boundary trips must never be invisible.)
+    console.error('RQBOUNDARY', error?.message || error, info?.componentStack?.slice(0, 600));
   }
 
   render() {

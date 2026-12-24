@@ -1146,6 +1146,17 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
   const scene = useThree((s) => s.scene);
   const invalidate = useThree((s) => s.invalidate);
   useEffect(() => { scene.background = _bg; }, [scene]);
+  // Pre-compile every reachable program shortly after mount, while the gate
+  // splash still covers the screen: lazily compiling on first reveal stalls
+  // the main thread for 100-270ms mid-scroll as a black flash. Synchronous
+  // compile only (deferred out of commit): async parallel compile leaves
+  // programs pending on some GPUs and objects silently skip rendering.
+  useEffect(() => {
+    const id = setTimeout(() => {
+      try { gl.compile(scene, camera); } catch (e) { /* warm-up only */ }
+    }, 0);
+    return () => clearTimeout(id);
+  }, [gl, scene, camera]);
   // reduced motion renders a single still frame per act: repaint it when the
   // tonal act flips so the paper/void ground always matches the DOM section
   useEffect(() => {
@@ -1585,7 +1596,7 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
       w.belt.mesh.rotation.y = -t * 0.065 + s.spin * 0.3;
       w.belt.mesh.rotation.z = -0.28 + Math.sin(t * 0.14) * 0.05;
       w.belt.mesh.scale.setScalar(1 + zg * 0.32);
-      w.belt.mat.opacity = 0.85 * env * (1 - lightK * 0.38);
+      w.belt.mat.opacity = 0.5 * env * (1 - lightK * 0.38);
     }
     if (w.topBeacon && w.botBeacon) {
       w.topBeacon.rotation.y = t * 1.1;

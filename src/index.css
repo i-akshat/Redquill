@@ -41,7 +41,8 @@ h1:focus,.tabs h3:focus{outline:none}
 
 /* atmosphere layers */
 #pg{position:fixed;left:0;top:0;height:3px;width:100%;background:linear-gradient(90deg,var(--ember),var(--red));transform:scaleX(0);transform-origin:left;z-index:96}
-.glwrap{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.glwrap{position:fixed;top:0;left:0;width:100%;height:100vh;height:100lvh;z-index:0;pointer-events:none;background:#0c0c0b}
+body.act-light .glwrap{background:#f4f1ea}
 .glwrap canvas{width:100%!important;height:100%!important;display:block}
 #ink{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.4}
 .aurora{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.26;background:radial-gradient(ellipse 46% 34% at 84% -6%,color-mix(in srgb,var(--ember) 10%,transparent),transparent 68%),radial-gradient(ellipse 42% 34% at 6% 108%,color-mix(in srgb,var(--red) 9%,transparent),transparent 70%);animation:auroraShift 14s ease-in-out infinite alternate}

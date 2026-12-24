@@ -51,7 +51,7 @@ test('offline cache contains only local app assets and excludes source entries',
   const worker = read('public/sw.js');
   assert.match(worker, /request\.method !== 'GET'/);
   assert.match(worker, /new URL\(path, self\.registration\.scope\)/);
-  assert.match(worker, /const CACHE = 'redquill-static-v26'/);
+  assert.match(worker, /const CACHE = 'redquill-static-v27'/);
   assert.match(worker, /cache\.put\(page, response\.clone\(\)\)/);
   assert.match(worker, /caches\.match\(request\)/);
   assert.doesNotMatch(worker, /https?:\/\//);
@@ -220,7 +220,7 @@ test('the app identity is Redquill in its metadata and reviewer engine', () => {
   assert.equal(manifest.name, 'Redquill — your code, annotated');
   assert.equal(manifest.short_name, 'Redquill');
   assert.equal(pkg.name, '@i-akshat/redquill');
-  assert.equal(pkg.version, '3.19.0');
+  assert.equal(pkg.version, '3.20.0');
   assert.match(read('review-engine.js'), /root\.RedquillReview = api/);
   assert.match(read('public/icon.svg'), />R<\/text>/);
 });
@@ -416,6 +416,16 @@ test('the v3.8 cinematic layer ships: dispersion shells, drag orbit, context cur
   assert.match(css, /@keyframes pinPop/);
   assert.match(css, /#review h2\.t,.index-title/);
   assert.match(world, /count=\{95\}/);
+  // v3.20 black-flash guards: shaders pre-compiled in all three scenes,
+  // canvas sized on the large viewport (no URL-bar realloc), tone-matched
+  // canvas backdrop during any GPU stall, calmer shard belt
+  assert.match(world, /gl\.compile\(scene, camera\)/);
+  assert.doesNotMatch(world, /compileAsync/);
+  assert.match(read('src/three/GateScene.jsx'), /gl\.compile\(scene, camera\)/);
+  assert.match(read('src/three/QuillScene.jsx'), /gl\.compile\(scene, camera\)/);
+  assert.match(css, /\.glwrap\{[^}]*100lvh/);
+  assert.match(css, /body\.act-light \.glwrap\{background:#f4f1ea\}/);
+  assert.match(world, /w\.belt\.mat\.opacity = 0\.5 \* env/);
 });
 
 test('version tags create a tested GitHub release and publish the static package', () => {

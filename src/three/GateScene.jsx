@@ -107,7 +107,16 @@ const ORBIT_GOLD = new THREE.Color('#c9a227');
 // sit behind the disc, plum/vermilion/ember on the void.
 export default function GateScene() {
   const camera = useThree((s) => s.camera);
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
   const invalidate = useThree((s) => s.invalidate);
+  // warm every program behind the splash so first reveals never stall black
+  useEffect(() => {
+    const id = setTimeout(() => {
+      try { gl.compile(scene, camera); } catch (e) { /* warm-up only */ }
+    }, 0);
+    return () => clearTimeout(id);
+  }, [gl, scene, camera]);
   const groupRef = useRef(null);
   const ring1Ref = useRef(null);
   const ring2Ref = useRef(null);
