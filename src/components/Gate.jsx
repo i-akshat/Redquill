@@ -69,8 +69,8 @@ export default function Gate({ onEntered }) {
     return () => cancelAnimationFrame(raf);
   }, []);
 
-  const enter = () => {
-    if (!ready || doneRef.current) return;
+  const enter = (force = false) => {
+    if (doneRef.current || (!ready && !force)) return;
     doneRef.current = true;
     motion.gateOpen = 1;
     if (REDUCED || !gsap || !splashRef.current) {
@@ -91,6 +91,11 @@ export default function Gate({ onEntered }) {
     setTimeout(onEntered, 220);
   };
 
+  const skip = () => {
+    // click/tap skips the opening act once it is visibly underway
+    if (!doneRef.current && progress > 0.3) enter(true);
+  };
+
   useEffect(() => {
     if (!ready || doneRef.current) return undefined;
     const t = setTimeout(enter, REDUCED ? 20 : 120);
@@ -109,6 +114,7 @@ export default function Gate({ onEntered }) {
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={pct}
+      onPointerDown={skip}
     >
       {SHOW_GATE_3D && (
         <div className="rq-gate-scene" ref={sceneRef} aria-hidden="true">

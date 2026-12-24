@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { PerformanceMonitor, Sparkles, Environment, Grid, useGLTF } from '@react-three/drei';
-import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing';
+import { EffectComposer, Bloom, Vignette, ChromaticAberration } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import { motion, REDUCED, clamp01 } from '../store';
 import { makeRnd, makeGlowTexture, makeCardTexture, makeNoteTexture, makePlanetReliefTexture, NOTE_TEXT } from './textures';
@@ -1134,6 +1134,7 @@ const _ray = new THREE.Raycaster();
 const _ndc = new THREE.Vector2();
 
 export default function WorldScene({ effects = false, onCardHover = null, onCardClick = null }) {
+  const caRef = useRef(null);
   const keyLightRef = useRef(null);
   const rimLightRef = useRef(null);
   const fillLightRef = useRef(null);
@@ -1549,6 +1550,11 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
       w.pulseRing.mat.uniforms.uShock.value = shockP;
       w.pulseRing.mat.uniforms.uOpacity.value = (0.34 + (shockP >= 0 ? 0.28 : 0)) * env * (1 - lightK * 0.72);
       w.pulseRing.mat.uniforms.uColor.value.lerpColors(_glowHot, DISC_GREEN, heal);
+      // velocity chromatic aberration: RGB fringe grows with scroll speed
+      if (caRef.current?.offset) {
+        const ck = 0.0003 + Math.min(Math.abs(s.vel) / 40, 1) * 0.0011;
+        caRef.current.offset.set(ck, ck);
+      }
       w.pulseRing.mesh.rotation.z = t * 0.08;
     }
     if (w.relics) {
@@ -1701,6 +1707,7 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
         <EffectComposer multisampling={2}>
           <Bloom intensity={0.36} luminanceThreshold={0.62} luminanceSmoothing={0.38} mipmapBlur radius={0.72} />
           <Vignette offset={0.24} darkness={0.72} />
+          <ChromaticAberration ref={caRef} offset={[0.0003, 0.0003]} radialModulation modulationOffset={0.4} />
         </EffectComposer>
       )}
     </>

@@ -124,6 +124,15 @@ export default function App() {
     else window.scrollTo({ top: 0, behavior: REDUCED ? 'auto' : 'smooth' });
   }, []);
 
+  const copyLink = useCallback(async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      showToast('Link copied');
+    } catch (e) {
+      showToast('Link is in the address bar');
+    }
+  }, [showToast]);
+
   // PWA install flow (native prompt where supported, guided fallback otherwise)
   useEffect(() => {
     const button = document.getElementById('install-app');
@@ -228,7 +237,7 @@ export default function App() {
         <Credit />
       </main>
       <ChapterRail />
-      <Footer onTop={toTop} />
+      <Footer onTop={toTop} onShare={copyLink} />
 
       <Cursor />
       {tipWord && (

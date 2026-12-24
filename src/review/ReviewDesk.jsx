@@ -124,6 +124,7 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
   const [diffMode, setDiffMode] = useState('unified');
   const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.innerWidth <= 700);
   const [stamp, setStamp] = useState(0);
+  const [dropHint, setDropHint] = useState(false);
 
   const stampTimer = useRef(0);
   const filterRef = useRef(null);
@@ -139,6 +140,7 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
   const readIdRef = useRef(0);
   const extRef = useRef('txt');
   const dragCountRef = useRef(0);
+  const winDragRef = useRef(0);
   const pendingLineRef = useRef(null);
 
   const linesCount = code ? code.split(/\r\n|\r|\n/).length : 0;
@@ -173,22 +175,34 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
     fr.readAsText(f);
   }, [setLang]);
 
-  // drops anywhere on the page land on the desk
+  // drops anywhere on the page land on the desk, with a full-page hint
   useEffect(() => {
     const hasFiles = (e) => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
     const over = (e) => { if (hasFiles(e)) e.preventDefault(); };
+    const enter = (e) => { if (hasFiles(e)) { winDragRef.current++; setDropHint(true); } };
+    const leave = (e) => {
+      if (!hasFiles(e)) return;
+      winDragRef.current = Math.max(0, winDragRef.current - 1);
+      if (!winDragRef.current) setDropHint(false);
+    };
     const drop = (e) => {
       if (!hasFiles(e)) return;
       e.preventDefault();
+      winDragRef.current = 0;
+      setDropHint(false);
       if (deskRef.current && !deskRef.current.contains(e.target)) {
         loadFile(e.dataTransfer.files[0]);
         scrollToEl(deskRef.current, -90);
       }
     };
     window.addEventListener('dragover', over);
+    window.addEventListener('dragenter', enter);
+    window.addEventListener('dragleave', leave);
     window.addEventListener('drop', drop);
     return () => {
       window.removeEventListener('dragover', over);
+      window.removeEventListener('dragenter', enter);
+      window.removeEventListener('dragleave', leave);
       window.removeEventListener('drop', drop);
     };
   }, [loadFile]);
@@ -473,7 +487,7 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
             {['all', ...ORDER].map((f) => {
               const count = f === 'all' ? sorted.length : (cn[f] || 0);
               return (
-                <button key={f} type="button" className={filter === f ? 'on' : ''} onClick={() => setFilter(f)}>
+                <button key={f} type="button" aria-pressed={filter === f} className={filter === f ? 'on' : ''} onClick={() => setFilter(f)}>
                   {f} <span className="fl-n">{count}</span>
                 </button>
               );
@@ -525,10 +539,26 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
       <>
         <div className="tabs">
           <h3>The pages</h3>
-          <span className="tabgroup" ref={tabGroupRef}>
+          <span className="tabgroup" ref={tabGroupRef} role="tablist" aria-label="Review views">
             <Glide containerRef={tabGroupRef} active={tab} variant="tab" anchor="bottom" height={2} />
             {[['Annotated', 0], ['Suggested edits', 1], ['Diff', 2]].map(([label, n]) => (
-              <button key={label} type="button" className={'btn sm' + (tab === n ? ' on' : ' ghost')} onClick={() => setTab(n)}>{label}</button>
+              <button
+                key={label}
+                type="button"
+                role="tab"
+                id={`desk-tab-${n}`}
+                aria-selected={tab === n}
+                tabIndex={tab === n ? 0 : -1}
+                className={'btn sm' + (tab === n ? ' on' : ' ghost')}
+                onClick={() => setTab(n)}
+                onKeyDown={(e) => {
+                  if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft' && e.key !== 'Home' && e.key !== 'End') return;
+                  e.preventDefault();
+                  const next = e.key === 'Home' ? 0 : e.key === 'End' ? 2 : (tab + (e.key === 'ArrowRight' ? 1 : -1) + 3) % 3;
+                  setTab(next);
+                  requestAnimationFrame(() => document.getElementById(`desk-tab-${next}`)?.focus());
+                }}
+              >{label}</button>
             ))}
           </span>
           <span className="sp" />
@@ -543,7 +573,7 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
           <button type="button" className="btn sm ghost" onClick={(e) => copyText(reportText(result), e.currentTarget, 'Copied ✓')}>Copy report</button>
           <button type="button" className="btn sm ghost" onClick={() => dlfile('redquill-report.md', reportText(result))}>Report .md</button>
         </div>
-        <div className="pages-view">
+        <div className="pages-view" role="tabpanel" id="desk-panel" aria-labelledby={`desk-tab-${tab}`}>
           {tab === 0 && annotated && (
             <div className="code" ref={codeBoxRef} data-lenis-prevent>
               {code.split('\n').map((l, idx) => {
@@ -673,6 +703,9 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
         </div>,
         document.body
       )}
+      {dropHint && (
+        <div className="drop-hint" aria-hidden="true">Drop to review locally</div>
+      )}
       <div className="wrap">
         <h2 className="t">
           Review code{' '}
@@ -719,6 +752,8 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
               ref={taRef}
               data-lenis-prevent
               spellCheck={false}
+              wrap="off"
+              aria-keyshortcuts="Control+Enter"
               placeholder="Paste code here or drop a file…"
               value={code}
               onChange={(e) => { readIdRef.current++; extRef.current = 'txt'; setCode(e.target.value); }}

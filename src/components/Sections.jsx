@@ -438,7 +438,12 @@ export function ChapterRail() {
         if (mid >= top && mid <= bottom) activeIdx = idx;
         else if (mid >= top && idx > activeIdx) activeIdx = idx;
       });
-      btns.forEach((btn, idx) => btn.classList.toggle('on', idx === activeIdx));
+      btns.forEach((btn, idx) => {
+        const on = idx === activeIdx;
+        btn.classList.toggle('on', on);
+        if (on) btn.setAttribute('aria-current', 'true');
+        else btn.removeAttribute('aria-current');
+      });
       const maxY = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
       const pct = Math.max(0, Math.min(1, sy / maxY));
       if (altVal) altVal.textContent = String(Math.round(pct * 100)).padStart(2, '0');
@@ -572,7 +577,7 @@ export function Credit() {
   );
 }
 
-export function Footer({ onTop }) {
+export function Footer({ onTop, onShare }) {
   return (
     <footer>
       <div className="ft">
@@ -581,6 +586,7 @@ export function Footer({ onTop }) {
           Created by <strong>Akshat Verma</strong>. Source code stays in this browser;
           inspect findings and run your tests before applying changes.
         </p>
+        <button className="btn ghost sm" type="button" onClick={onShare}>Copy link</button>
         <button className="btn ghost sm" id="up" type="button" onClick={onTop}>Back to top ↑</button>
       </div>
     </footer>

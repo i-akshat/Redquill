@@ -51,7 +51,7 @@ test('offline cache contains only local app assets and excludes source entries',
   const worker = read('public/sw.js');
   assert.match(worker, /request\.method !== 'GET'/);
   assert.match(worker, /new URL\(path, self\.registration\.scope\)/);
-  assert.match(worker, /const CACHE = 'redquill-static-v21'/);
+  assert.match(worker, /const CACHE = 'redquill-static-v22'/);
   assert.match(worker, /cache\.put\(page, response\.clone\(\)\)/);
   assert.match(worker, /caches\.match\(request\)/);
   assert.doesNotMatch(worker, /https?:\/\//);
@@ -220,7 +220,7 @@ test('the app identity is Redquill in its metadata and reviewer engine', () => {
   assert.equal(manifest.name, 'Redquill — your code, annotated');
   assert.equal(manifest.short_name, 'Redquill');
   assert.equal(pkg.name, '@i-akshat/redquill');
-  assert.equal(pkg.version, '3.14.0');
+  assert.equal(pkg.version, '3.15.0');
   assert.match(read('review-engine.js'), /root\.RedquillReview = api/);
   assert.match(read('public/icon.svg'), />R<\/text>/);
 });
@@ -373,6 +373,20 @@ test('the v3.8 cinematic layer ships: dispersion shells, drag orbit, context cur
   assert.match(css, /@keyframes discSpin/);
   assert.match(motionSrc, /--bry/);
   assert.match(motionSrc, /'\.badge-hero', \{ rotate: 120/);
+  // v3.15 maximum-safe batch guards
+  assert.match(read('src/components/Gate.jsx'), /onPointerDown=\{skip\}/);
+  assert.match(sectionsSrc, /aria-current/);
+  assert.match(desk, /role="tablist"/);
+  assert.match(desk, /aria-selected=\{tab === n\}/);
+  assert.match(desk, /aria-pressed=\{filter === f\}/);
+  assert.match(desk, /drop-hint/);
+  assert.match(desk, /wrap="off"/);
+  assert.match(css, /@media \(prefers-contrast:more\)/);
+  assert.match(css, /scroll-margin-top:84px/);
+  assert.match(css, /@keyframes targetPulse/);
+  assert.match(world, /ChromaticAberration/);
+  assert.match(world, /caRef\.current\.offset\.set/);
+  assert.match(read('src/components/Sections.jsx'), /Copy link/);
 });
 
 test('version tags create a tested GitHub release and publish the static package', () => {
