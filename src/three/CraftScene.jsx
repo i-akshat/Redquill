@@ -49,9 +49,16 @@ function CraftQuill() {
   return <primitive object={obj} scale={0.95} />;
 }
 
-export default function CraftScene({ mode = 0 }) {
+const CAM_PRESETS = [
+  [0, 0.55, 5.6],
+  [2.3, 0.12, 4.4],
+  [0, 3.6, 3.2],
+];
+
+export default function CraftScene({ mode = 0, camIdx = 0, wireframe = false }) {
   const matRef = useRef(null);
   const polyRef = useRef(null);
+  const camGoal = useMemo(() => new THREE.Vector3(0, 0.55, 5.6), []);
 
   const uniforms = useMemo(() => ({
     uTime: { value: 0 },
@@ -85,6 +92,10 @@ export default function CraftScene({ mode = 0 }) {
       polyRef.current.rotation.y = t * 0.25;
       polyRef.current.rotation.x = Math.sin(t * 0.35) * 0.18;
     }
+    const preset = CAM_PRESETS[camIdx] || CAM_PRESETS[0];
+    camGoal.set(preset[0], preset[1], preset[2]);
+    state.camera.position.lerp(camGoal, REDUCED ? 1 : 1 - Math.exp(-4.5 * dt));
+    state.camera.lookAt(0, -0.15, 0);
   });
 
   return (
@@ -105,6 +116,7 @@ export default function CraftScene({ mode = 0 }) {
           fragmentShader={TERRAIN_FRAG}
           transparent
           depthWrite={false}
+          wireframe={wireframe}
           side={THREE.DoubleSide}
         />
       </mesh>

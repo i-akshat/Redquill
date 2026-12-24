@@ -40,7 +40,7 @@ const LANG_COLORS = [
   '#4ade80', '#fb923c', '#f43f5e', '#f59e0b', '#10b981', '#ef4444',
 ];
 
-export default function AtlasScene({ languages, activeLang, onSelectLang }) {
+export default function AtlasScene({ languages, activeLang, onSelectLang, autoOrbit = true }) {
   const rootRef = useRef(null);
   const coreMatRef = useRef(null);
   const nodeRefs = useRef([]);
@@ -120,7 +120,7 @@ export default function AtlasScene({ languages, activeLang, onSelectLang }) {
     const dt = Math.min(rawDt || 1 / 60, 0.05);
     const t = state.clock.elapsedTime;
     const d = dragRef.current;
-    if (!d.down && !REDUCED) d.tyaw += dt * 0.16;
+    if (!d.down && autoOrbit && !REDUCED) d.tyaw += dt * 0.16;
     d.yaw += (d.tyaw - d.yaw) * (1 - Math.exp(-6 * dt));
     d.pitch += (d.tpitch - d.pitch) * (1 - Math.exp(-6 * dt));
     if (rootRef.current) {

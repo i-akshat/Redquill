@@ -57,6 +57,21 @@ def run(cmd):
     os.system("ls " + cmd)
 `;
 
+const QUICK_SAMPLES = {
+  Python: { ext: 'py', code: SAMPLE },
+  JavaScript: {
+    ext: 'js',
+    code: `function runQuery(req, res) {\n  const out = eval(req.query.expr);\n  if (req.body.role == "admin") res.send(out);\n  try { saveAudit(out); } catch (e) {}\n}\n`,
+  },
+  'C++': {
+    ext: 'cpp',
+    code: `#include <cstring>\nvoid copyInput(const char* in) {\n  char buf[32];\n  strcpy(buf, in);\n  int* ptr = new int(7);\n  if (!in[0]) return;\n  delete ptr;\n}\n`,
+  },
+  SQL: {
+    ext: 'sql',
+    code: `SELECT * FROM users;\nDELETE FROM sessions;\nUPDATE accounts SET tier = 'pro';\n`,
+  },
+};
 function diffRows(a, b) {
   const A = a.split('\n');
   const B = b.split('\n');
@@ -728,6 +743,24 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
             <label className="btn ghost sm" htmlFor="file" style={{ cursor: 'pointer' }}>Upload a file</label>
             <input id="file" ref={fileRef} type="file" hidden accept=".js,.jsx,.ts,.tsx,.py,.java,.c,.cpp,.h,.go,.php,.sql,.rb,.rs,.cs,.sh,.md,.txt" onChange={(e) => loadFile(e.target.files[0])} />
             <button className="btn ghost sm" id="demo" type="button" onClick={demo}>Load sample code</button>
+            <div className="quick-samples" role="group" aria-label="Quick language samples">
+              {Object.keys(QUICK_SAMPLES).map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => {
+                    readIdRef.current++;
+                    if (fileRef.current) fileRef.current.value = '';
+                    setCode(QUICK_SAMPLES[k].code);
+                    setLang(k);
+                    extRef.current = QUICK_SAMPLES[k].ext;
+                    setMsg(`${k} sample loaded locally. Press Annotate.`);
+                  }}
+                >
+                  {k === 'JavaScript' ? 'JS' : k}
+                </button>
+              ))}
+            </div>
             <button className="btn ghost sm" id="clr" type="button" onClick={clear}>Clear</button>
             <span className="sp" />
             <button className="btn" id="go" type="button" disabled={busy} onClick={runReview}>

@@ -18,8 +18,12 @@ const PIPELINE = [
   ['04', 'Safe Diff & Export', 'Preview narrow safe edits in Unified or Split syntax-highlighted diff, copy single fixes, or export a Markdown review report.'],
 ];
 
+const CAM_LABELS = ['Orbital', 'Low Horizon', 'Blueprint'];
+
 export default function CraftPage({ onGoDesk }) {
   const [mode, setMode] = useState(0);
+  const [camIdx, setCamIdx] = useState(0);
+  const [wireframe, setWireframe] = useState(false);
   const [stage, setStage] = useState(0);
 
   return (
@@ -45,6 +49,23 @@ export default function CraftPage({ onGoDesk }) {
               {m.label}
             </button>
           ))}
+          {CAM_LABELS.map((lbl, idx) => (
+            <button
+              key={lbl}
+              type="button"
+              className={'btn sm' + (camIdx === idx ? ' on' : ' ghost')}
+              onClick={() => setCamIdx(idx)}
+            >
+              {lbl}
+            </button>
+          ))}
+          <button
+            type="button"
+            className={'btn sm' + (wireframe ? ' on' : ' ghost')}
+            onClick={() => setWireframe((v) => !v)}
+          >
+            {wireframe ? 'Solid mesh' : 'Wireframe'}
+          </button>
         </div>
       </section>
 
@@ -62,7 +83,7 @@ export default function CraftPage({ onGoDesk }) {
                 s.gl.toneMappingExposure = 1.15;
               }}
             >
-              <CraftScene mode={mode} />
+              <CraftScene mode={mode} camIdx={camIdx} wireframe={wireframe} />
             </Canvas>
           </ErrorBoundary>
           <div className="craft-caption">

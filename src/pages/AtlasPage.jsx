@@ -92,7 +92,10 @@ const LANGS = Object.keys(RULE_MAP);
 export default function AtlasPage({ activeLang, onLaunchReview }) {
   const initial = RULE_MAP[activeLang] ? activeLang : 'Python';
   const [selected, setSelected] = useState(initial);
-  const rules = RULE_MAP[selected] || RULE_MAP.Python;
+  const [sevFilter, setSevFilter] = useState('all');
+  const [autoOrbit, setAutoOrbit] = useState(true);
+  const allRules = RULE_MAP[selected] || RULE_MAP.Python;
+  const rules = sevFilter === 'all' ? allRules : allRules.filter(([sev]) => sev === sevFilter);
 
   return (
     <main id="top" className="subpage page-enter">
@@ -127,9 +130,16 @@ export default function AtlasPage({ activeLang, onLaunchReview }) {
                 s.gl.toneMappingExposure = 1.15;
               }}
             >
-              <AtlasScene languages={LANGS} activeLang={selected} onSelectLang={setSelected} />
+              <AtlasScene languages={LANGS} activeLang={selected} onSelectLang={setSelected} autoOrbit={autoOrbit} />
             </Canvas>
           </ErrorBoundary>
+          <button
+            type="button"
+            className="stage-toggle"
+            onClick={() => setAutoOrbit((v) => !v)}
+          >
+            {autoOrbit ? 'Pause orbit' : 'Auto orbit'}
+          </button>
           <span className="stage-hint">Drag to orbit · Click any node</span>
         </div>
 
@@ -149,17 +159,33 @@ export default function AtlasPage({ activeLang, onLaunchReview }) {
 
           <div className="atlas-card">
             <div className="atlas-card-head">
-              <span className="kicker">active node</span>
-              <h2>{selected}</h2>
+              <div>
+                <span className="kicker">active node</span>
+                <h2>{selected}</h2>
+              </div>
+              <div className="atlas-sev-bar" role="group" aria-label="Filter rules by severity">
+                {['all', 'critical', 'high', 'medium'].map((f) => (
+                  <button
+                    key={f}
+                    type="button"
+                    className={sevFilter === f ? 'on' : ''}
+                    onClick={() => setSevFilter(f)}
+                  >
+                    {f}
+                  </button>
+                ))}
+              </div>
             </div>
             <div className="atlas-rules">
-              {rules.map(([sev, title, desc]) => (
+              {rules.length ? rules.map(([sev, title, desc]) => (
                 <div key={title} className={`atlas-rule sev-${sev}`}>
                   <small>{sev}</small>
                   <strong>{title}</strong>
                   <p>{desc}</p>
                 </div>
-              ))}
+              )) : (
+                <p className="atlas-empty">No {sevFilter} sample rules listed for {selected} — switch filter to inspect all checks.</p>
+              )}
             </div>
             <div className="atlas-actions">
               <button type="button" className="btn" onClick={() => onLaunchReview(selected)}>

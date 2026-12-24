@@ -868,6 +868,7 @@ function buildBackdrop(shared) {
         float t = uTime * 0.08 + uScroll * 1.45;
         float w1 = n2(uv * 2.4 + vec2(t, -t * 0.7) + m);
         float w2 = n2(uv * 4.2 - vec2(t * 0.6, t * 0.9) - m * 1.5);
+        // scroll streaks: thin bands race along the scroll direction
         float streak = n2(vec2(uv.x * 5.0 + m.x * 2.0, uv.y * (16.0 - min(uVel, 1.0) * 7.0) - uScroll * 9.0 + t * 0.5));
         float warp = n2(uv * 3.1 + vec2(w1 * 2.2, w2 * 2.2) - vec2(t * 0.4, t * 0.3));
         float flow = smoothstep(0.2, 0.88, w1 * 0.38 + w2 * 0.28 + warp * 0.32 + smoothstep(0.6, 0.95, streak) * 0.10);
