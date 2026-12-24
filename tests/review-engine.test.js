@@ -266,6 +266,9 @@ test('flags path traversal, SSRF, weak ciphers, and predictable secret randomnes
   const secretRand = review.review('import random\ntoken = random.choice(alphabet)', 'Python');
   assert.ok(secretRand.issues.some((entry) => entry.title === 'Predictable randomness for a secret'));
   assert.ok(!review.review('import random\nscores = random.shuffle(scores)', 'Python').issues.some((entry) => entry.title === 'Predictable randomness for a secret'));
+  const conn = review.review('DATABASE_URL = "postgres://app:hunter2@db.internal:5432/prod"', 'Python');
+  assert.ok(conn.issues.some((entry) => entry.title === 'Password embedded in a connection string'));
+  assert.ok(!review.review('DATABASE_URL = "postgres://app@db.internal:5432/prod"', 'Python').issues.some((entry) => entry.title === 'Password embedded in a connection string'));
 });
 
 test('rejects oversized input before scanning or rendering it', () => {

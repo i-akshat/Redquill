@@ -13,7 +13,7 @@ const SHADER_MODES = [
 
 const PIPELINE = [
   ['01', 'Local Ingest', 'Paste source or drop a file anywhere on the page. Binary null-bytes and oversized payloads (>40,000 chars) are rejected before parsing.'],
-  ['02', 'Deterministic Scan', 'review-engine.js runs 61 language-scoped checks across 13 languages in a single synchronous pass—no network calls, no telemetry.'],
+  ['02', 'Deterministic Scan', 'review-engine.js runs 65 language-scoped checks across 13 languages in a single synchronous pass—no network calls, no telemetry.'],
   ['03', 'Margin Annotation', 'Findings map to exact line numbers across LF, CRLF, and CR endings with severity ranking, gutter dots, and clickable minimap ticks.'],
   ['04', 'Safe Diff & Export', 'Preview narrow safe edits in Unified or Split syntax-highlighted diff, copy single fixes, or export a Markdown review report.'],
 ];
