@@ -128,7 +128,7 @@ export default function useMotion() {
           .to('.hero-kicker', { opacity: 1, y: 0, duration: 0.7 }, 0.35)
           .to('.hero .lede, .hero-actions, .hero-bar, .hero-hint', { opacity: 1, y: 0, duration: 0.85, stagger: 0.1 }, 0.75)
           .to('.sticker, .hero-chip', { opacity: 1, duration: 0.55, stagger: 0.1, clearProps: 'opacity' }, 0.95)
-          .to('.logo, .hr', { opacity: 1, y: 0, duration: 0.9, stagger: 0.09 }, 0.85)
+          .to('.logo, .hr', { opacity: 1, y: 0, duration: 0.9, stagger: 0.09, clearProps: 'transform' }, 0.85)
           .to('.hero .ann path', { strokeDashoffset: 0, duration: 1.3, ease: 'power2.inOut' }, 1.25);
         const rc = root.querySelector('#rule-count');
         if (rc) {
@@ -456,9 +456,31 @@ export default function useMotion() {
           velocity = Math.abs(e.velocity || 0);
         };
         lenis.on('scroll', onVel);
+        // hovering the marquee slows it to a crawl so it can be read.
+        // pointerover/out (bubbling) as well as enter/leave: entries that
+        // happen via scroll-under or child targets miss pointerenter alone.
+        let mqHover = false;
+        const mqWrap = root.querySelector('.mq-wrap');
+        const mqEnter = () => { mqHover = true; };
+        const mqLeave = () => { mqHover = false; };
+        const mqOver = (e) => { if (e.target.closest && e.target.closest('.mq-wrap')) mqHover = true; };
+        const mqOut = (e) => { if (!e.relatedTarget || !e.relatedTarget.closest || !e.relatedTarget.closest('.mq-wrap')) mqHover = false; };
+        if (mqWrap) {
+          mqWrap.addEventListener('pointerenter', mqEnter);
+          mqWrap.addEventListener('pointerleave', mqLeave);
+          mqWrap.addEventListener('pointerover', mqOver);
+          mqWrap.addEventListener('pointerout', mqOut);
+          removers.push(() => {
+            mqWrap.removeEventListener('pointerenter', mqEnter);
+            mqWrap.removeEventListener('pointerleave', mqLeave);
+            mqWrap.removeEventListener('pointerover', mqOver);
+            mqWrap.removeEventListener('pointerout', mqOut);
+          });
+        }
         const tick = () => {
           if (!alive) return;
-          timeScale += (direction * (1 + Math.min(velocity, 40) * 0.35) - timeScale) * 0.08;
+          const target = mqHover ? 0.12 : direction * (1 + Math.min(velocity, 40) * 0.35);
+          timeScale += (target - timeScale) * 0.08;
           mqt.timeScale(timeScale);
           velocity *= 0.9;
         };
@@ -519,7 +541,7 @@ export default function useMotion() {
             pending.clear();
           });
         };
-        root.querySelectorAll('.btn, .hr a').forEach((b) => {
+        root.querySelectorAll('.btn, .hr a, .logo').forEach((b) => {
           const move = (e) => {
             const { clientX, clientY } = e;
             queue(b, () => {
@@ -552,7 +574,23 @@ export default function useMotion() {
             deskEl.removeEventListener('pointerleave', dLeave);
           });
         }
-        root.querySelectorAll('.card, .hcard, .language-chip').forEach((c) => {
+        // hero chips magnet on the independent translate property so they
+        // compose with (never fight) their GSAP parallax transforms
+        root.querySelectorAll('.hero-chip').forEach((c) => {
+          const move = (e) => {
+            const { clientX, clientY } = e;
+            queue(c, () => {
+              const r = c.getBoundingClientRect();
+              sv(c, '--hx', `${(clientX - r.left - r.width / 2) * 0.18}px`);
+              sv(c, '--hy', `${(clientY - r.top - r.height / 2) * 0.22}px`);
+            });
+          };
+          const leave = () => { pending.delete(c); sv(c, '--hx', '0px'); sv(c, '--hy', '0px'); };
+          c.addEventListener('pointermove', move);
+          c.addEventListener('pointerleave', leave);
+          removers.push(() => { c.removeEventListener('pointermove', move); c.removeEventListener('pointerleave', leave); });
+        });
+        root.querySelectorAll('.card, .hcard, .language-chip, .paper').forEach((c) => {
           const move = (e) => {
             const { clientX, clientY } = e;
             queue(c, () => {

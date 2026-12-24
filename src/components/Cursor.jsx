@@ -44,6 +44,7 @@ export default function Cursor() {
     let mode = '';
     let tag = '';
     let down = false;
+    let pressTimer = 0;
     let raf = 0;
     let tick = 0;
     let lastT = 0;
@@ -92,6 +93,9 @@ export default function Cursor() {
     const onDown = (e) => {
       if (e.pointerType === 'touch') { q.classList.add('hide'); return; }
       down = true;
+      q.classList.add('press');
+      clearTimeout(pressTimer);
+      pressTimer = setTimeout(() => q.classList.remove('press'), 500);
     };
     const onUp = () => { down = false; };
     const onScroll = () => {
@@ -195,6 +199,7 @@ export default function Cursor() {
 
     return () => {
       cancelAnimationFrame(raf);
+      clearTimeout(pressTimer);
       document.documentElement.classList.remove('qc');
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerdown', onDown);

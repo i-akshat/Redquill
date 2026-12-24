@@ -80,6 +80,19 @@ export default function App() {
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
+  // mobile browser chrome follows the tonal act (paper vs void)
+  useEffect(() => {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (!meta) return undefined;
+    const syncTheme = () => {
+      meta.setAttribute('content', document.body.classList.contains('act-light') ? '#f4f1ea' : '#0c0c0b');
+    };
+    syncTheme();
+    const mo = new MutationObserver(syncTheme);
+    mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    return () => mo.disconnect();
+  }, []);
+
   const showToast = useCallback((m) => {
     setToastMsg(m);
     clearTimeout(toastTimer.current);

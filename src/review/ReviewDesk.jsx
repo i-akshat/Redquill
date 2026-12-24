@@ -193,6 +193,20 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
     };
   }, [loadFile]);
 
+  // press "/" anywhere outside a field to jump to the desk and focus the editor
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target;
+      if (t && ((t.tagName === 'INPUT' && t.type !== 'checkbox' && t.type !== 'radio') || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+      e.preventDefault();
+      scrollToEl(deskRef.current, -90);
+      setTimeout(() => { if (taRef.current) taRef.current.focus({ preventScroll: true }); }, REDUCED ? 0 : 450);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   const runReview = useCallback(async () => {
     if (busy) return;
     if (!code.trim()) { setMsg('Paste or drop a little code first.'); return; }
@@ -734,7 +748,7 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
             <div id="msg" role="status">{msg}</div>
             {result?.language && <span className="lang-pill">{result.language}</span>}
             <span className={'cnt' + (over ? ' over' : '')}>{cntText}</span>
-            <span className="hint"><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> to annotate</span>
+            <span className="hint"><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> to annotate · <kbd>/</kbd> to focus</span>
           </div>
         </div>
         <div id="out" ref={outRef}>

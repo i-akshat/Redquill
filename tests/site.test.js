@@ -51,7 +51,7 @@ test('offline cache contains only local app assets and excludes source entries',
   const worker = read('public/sw.js');
   assert.match(worker, /request\.method !== 'GET'/);
   assert.match(worker, /new URL\(path, self\.registration\.scope\)/);
-  assert.match(worker, /const CACHE = 'redquill-static-v19'/);
+  assert.match(worker, /const CACHE = 'redquill-static-v20'/);
   assert.match(worker, /cache\.put\(page, response\.clone\(\)\)/);
   assert.match(worker, /caches\.match\(request\)/);
   assert.doesNotMatch(worker, /https?:\/\//);
@@ -220,7 +220,7 @@ test('the app identity is Redquill in its metadata and reviewer engine', () => {
   assert.equal(manifest.name, 'Redquill — your code, annotated');
   assert.equal(manifest.short_name, 'Redquill');
   assert.equal(pkg.name, '@i-akshat/redquill');
-  assert.equal(pkg.version, '3.12.0');
+  assert.equal(pkg.version, '3.13.0');
   assert.match(read('review-engine.js'), /root\.RedquillReview = api/);
   assert.match(read('public/icon.svg'), />R<\/text>/);
 });
@@ -342,6 +342,19 @@ test('the v3.8 cinematic layer ships: dispersion shells, drag orbit, context cur
   assert.match(world, /1 - lightK \* 0\.55/);
   assert.match(css, /@keyframes gradSlide/);
   assert.match(css, /\.hcard:active/);
+  // v3.13 micro-enhancement guards (11 safe additions, no behavior removed)
+  assert.match(cursorSrc, /pressTimer/);
+  assert.match(css, /@keyframes qRing/);
+  assert.match(css, /\.desk:focus-within/);
+  assert.match(css, /@keyframes railPulse/);
+  assert.match(css, /@keyframes busyPulse/);
+  assert.match(css, /\.paper::after/);
+  assert.match(css, /\.language-chip:active\{scale:\.94\}/);
+  assert.match(motionSrc, /--hx/);
+  assert.match(motionSrc, /mqHover/);
+  assert.match(motionSrc, /clearProps: 'transform'/);
+  assert.match(read('src/App.jsx'), /meta\[name="theme-color"\]/);
+  assert.match(desk, /e\.key !== '\/'/);
 });
 
 test('version tags create a tested GitHub release and publish the static package', () => {
