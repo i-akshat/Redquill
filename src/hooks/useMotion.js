@@ -160,6 +160,7 @@ export default function useMotion() {
       gsap.to('.hero .lede, .hero-actions', { yPercent: -52, ease: 'none', scrollTrigger: hp });
       gsap.to('.sticker, .hero-chip', { yPercent: -68, ease: 'none', scrollTrigger: hp });
       gsap.to('.hero-orbit', { scale: 1.32, opacity: 0.1, ease: 'none', scrollTrigger: hp });
+      gsap.to('.badge-hero', { rotate: 120, ease: 'none', scrollTrigger: hp });
       gsap.to('.hero-bar', { yPercent: -24, ease: 'none', scrollTrigger: hp });
 
       // hero mouse parallax: type, chips, and stickers drift at different depths
@@ -590,7 +591,7 @@ export default function useMotion() {
           c.addEventListener('pointerleave', leave);
           removers.push(() => { c.removeEventListener('pointermove', move); c.removeEventListener('pointerleave', leave); });
         });
-        root.querySelectorAll('.card, .hcard, .language-chip, .paper').forEach((c) => {
+        root.querySelectorAll('.card, .hcard, .language-chip, .paper, .credit-banner').forEach((c) => {
           const move = (e) => {
             const { clientX, clientY } = e;
             queue(c, () => {
@@ -603,6 +604,9 @@ export default function useMotion() {
               } else if (c.classList.contains('hcard')) {
                 sv(c, '--hry', `${(px - 0.5) * 8}deg`);
                 sv(c, '--hrx', `${(0.5 - py) * 6}deg`);
+              } else if (c.classList.contains('credit-banner')) {
+                sv(c, '--bry', `${(px - 0.5) * 5}deg`);
+                sv(c, '--brx', `${(0.5 - py) * 4}deg`);
               }
               sv(c, '--gx', `${px * 100}%`);
               sv(c, '--gy', `${py * 100}%`);
@@ -612,6 +616,7 @@ export default function useMotion() {
             pending.delete(c);
             if (c.classList.contains('card')) { sv(c, '--rx', '0deg'); sv(c, '--ry', '0deg'); }
             else if (c.classList.contains('hcard')) { sv(c, '--hrx', '0deg'); sv(c, '--hry', '0deg'); }
+            else if (c.classList.contains('credit-banner')) { sv(c, '--brx', '0deg'); sv(c, '--bry', '0deg'); }
           };
           c.addEventListener('pointermove', move);
           c.addEventListener('pointerleave', leave);

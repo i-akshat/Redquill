@@ -57,7 +57,8 @@ main{overflow-x:clip}
 header{position:sticky;top:0;z-index:50;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding:12px clamp(18px,5vw,56px) 12px calc(var(--mx) + clamp(14px,2.5vw,34px));background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);border-bottom:1px solid var(--line);transition:transform .5s cubic-bezier(.2,.8,.2,1),box-shadow .3s}
 header.hide{transform:translateY(-100%)}header.solid{box-shadow:0 18px 40px -22px rgba(0,0,0,.7)}
 .logo{display:inline-block;font:900 23px Inter,system-ui,sans-serif;letter-spacing:-.04em;text-decoration:none;color:var(--ink);text-transform:uppercase;transform:translate(var(--bx,0px),var(--by,0px));transition:transform .35s cubic-bezier(.2,.8,.2,1)}
-.logo i{font-family:Fraunces,Georgia,serif;font-style:italic;font-weight:400;text-transform:none;color:var(--red);letter-spacing:-.02em;margin-left:.03em}
+.logo i{font-family:Fraunces,Georgia,serif;font-style:italic;font-weight:400;text-transform:none;color:var(--red);letter-spacing:-.02em;margin-left:.03em;transition:color .25s}
+.logo:hover i{color:var(--ember)}
 .creator-lockup{position:relative;display:grid;justify-items:center;gap:3px;padding:1px 18px 2px;border-inline:1px solid var(--line);text-align:center;white-space:nowrap}
 .creator-note{font:500 8px/1.2 'JetBrains Mono',monospace;letter-spacing:.2em;text-transform:uppercase;color:var(--mute)}
 .creator-name{font:800 clamp(19px,2.15vw,27px)/.98 Fraunces,Georgia,serif;letter-spacing:.075em;text-transform:uppercase;color:var(--ink)}
@@ -93,15 +94,16 @@ animation:nebulaBreathe 9s ease-in-out infinite alternate}
 .hero-orbit .orbit-ring:nth-child(2){width:110%;height:110%;border-style:dashed;transform:translate(-50%,-50%) rotate(-18deg);animation:orbitTurn 34s linear infinite reverse}
 .hero-orbit .orbit-ring:nth-child(3){width:175%;height:175%;transform:translate(-50%,-50%) rotate(42deg);opacity:.28;animation:orbitTurn 16s linear infinite}
 @keyframes orbitTurn{to{transform:translate(-50%,-50%) rotate(360deg)}}
-.kicker{font:700 clamp(24px,3vw,30px) Caveat,cursive;color:var(--red);transform:rotate(-2deg);display:inline-block;margin-bottom:8px}
+.kicker{font:700 clamp(24px,3vw,30px) Caveat,cursive;color:var(--red);transform:rotate(-2deg);display:inline-block;margin-bottom:8px;text-shadow:0 2px 12px color-mix(in srgb,var(--red) 35%,transparent)}
 .hero-kicker{display:flex;align-items:center;gap:16px;font:500 11px 'JetBrains Mono',monospace;letter-spacing:.34em;text-transform:uppercase;color:var(--mute)}
 .hero-kicker::before,.hero-kicker::after{content:"";width:clamp(28px,6vw,84px);height:1px;background:linear-gradient(90deg,transparent,var(--red))}
 .hero-kicker::after{background:linear-gradient(90deg,var(--red),transparent)}
 h1{margin:0}
 .mega-word-wrap{display:block;overflow:hidden;padding:.12em .06em .14em;margin:-.12em -.06em -.14em}
 .mega-word{display:flex;align-items:center;justify-content:center;gap:.08em;font:900 clamp(36px,11.4vw,184px)/.92 Inter,system-ui,sans-serif;letter-spacing:-.045em;color:var(--ink);white-space:nowrap;will-change:transform}
-.mega-disc{display:inline-block;width:.6em;height:.6em;flex:none;border-radius:50%;background:radial-gradient(circle at 34% 28%,var(--ember),var(--red) 52%,var(--red-deep) 82%,#8f1400);box-shadow:0 0 54px color-mix(in srgb,var(--red) 60%,transparent),0 0 130px color-mix(in srgb,var(--ember) 30%,transparent),0 0 200px color-mix(in srgb,var(--gold) 20%,transparent);animation:discPulse 4s ease-in-out infinite;will-change:transform}
+.mega-disc{display:inline-block;width:.6em;height:.6em;flex:none;border-radius:50%;background:radial-gradient(circle at 34% 28%,var(--ember),var(--red) 52%,var(--red-deep) 82%,#8f1400);box-shadow:0 0 54px color-mix(in srgb,var(--red) 60%,transparent),0 0 130px color-mix(in srgb,var(--ember) 30%,transparent),0 0 200px color-mix(in srgb,var(--gold) 20%,transparent);animation:discPulse 4s ease-in-out infinite,discSpin 24s linear infinite;will-change:transform}
 @keyframes discPulse{0%,100%{scale:1}50%{scale:1.05}}
+@keyframes discSpin{to{rotate:360deg}}
 .mega-sub{display:block;margin-top:10px;font:400 italic clamp(30px,5.6vw,78px)/1.05 Fraunces,serif;letter-spacing:-.03em;color:color-mix(in srgb,var(--ink) 88%,var(--bg))}
 .mega-sub em{position:relative;font-style:italic;font-weight:400;background:linear-gradient(92deg,var(--ember),var(--red) 55%,var(--red-deep));background-size:200% 100%;animation:gradSlide 7s ease-in-out infinite alternate;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
 @keyframes gradSlide{from{background-position:0% 50%}to{background-position:100% 50%}}
@@ -149,7 +151,8 @@ h1{margin:0}
 .card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(270px circle at var(--gx,50%) var(--gy,0%),rgba(255,255,255,.13),transparent 60%)}
 .card:hover::after{opacity:1}
 .card b{font:700 32px Caveat,cursive;color:var(--red)}
-.card h2{font:600 29px/1.15 Fraunces,serif;margin:4px 0 10px;letter-spacing:-.02em}
+.card h2{display:inline-block;font:600 29px/1.15 Fraunces,serif;margin:4px 0 10px;letter-spacing:-.02em;background:linear-gradient(var(--red),var(--red)) left bottom/0% 2px no-repeat;transition:background-size .45s cubic-bezier(.2,.8,.2,1)}
+.card:hover h2{background-size:100% 2px}
 .card p{margin:0;color:var(--mute);font-size:17px}
 .ic{float:right;width:34px;height:34px;fill:none;stroke:var(--red);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
 
@@ -240,6 +243,7 @@ textarea{flex:1;min-width:0;display:block;min-height:340px;resize:vertical;font:
 textarea:focus{outline:none}
 .ta:focus-within{border-color:color-mix(in srgb,var(--red) 55%,transparent)}
 textarea::placeholder{color:var(--mute);opacity:.7}
+#code{caret-color:var(--red)}
 .scan{position:absolute;left:0;right:0;top:0;height:74px;background:linear-gradient(transparent,color-mix(in srgb,var(--red) 26%,transparent),transparent);border-bottom:2px solid var(--red);display:none;pointer-events:none;animation:sc 1.5s ease-in-out infinite alternate;z-index:2}
 .desk.busy .scan{display:block}
 @keyframes busyPulse{from{opacity:.72}to{opacity:1}}
@@ -270,8 +274,8 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:4px;padding:0 5px;ba
 .count-label{font-size:10px;font-weight:700}
 .sum{font-size:21px;margin:0 0 16px;line-height:1.45}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
-.chip{font:500 12px 'JetBrains Mono',monospace;color:var(--c);border:1.5px solid var(--c);border-radius:999px;padding:4px 13px;text-transform:uppercase;letter-spacing:.05em;background:none;cursor:pointer;transition:background .2s,color .2s}
-.chip:hover{background:var(--c);color:var(--paper)}
+.chip{font:500 12px 'JetBrains Mono',monospace;color:var(--c);border:1.5px solid var(--c);border-radius:999px;padding:4px 13px;text-transform:uppercase;letter-spacing:.05em;background:none;cursor:pointer;transition:background .2s,color .2s,translate .2s}
+.chip:hover{background:var(--c);color:var(--paper);translate:0 -2px}
 .severity-profile{margin:18px 0 16px;padding:16px 18px 14px;background:color-mix(in srgb,var(--bg2) 78%,transparent);border:1px solid var(--line);border-radius:14px}
 .profile-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:12px}
 .profile-head h3,.areas-head{margin:0;font:600 17px/1.2 Fraunces,serif;letter-spacing:-.015em}
@@ -316,7 +320,8 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:4px;padding:0 5px;ba
 .issue:hover{transform:translateX(5px);box-shadow:var(--shadow);border-color:color-mix(in srgb,var(--c) 45%,var(--line))}
 .issue .m{font:700 24px/1.15 Caveat,cursive;color:var(--c)}
 .issue .m small{display:block;margin-top:4px;font:500 11px 'JetBrains Mono',monospace;text-transform:uppercase;color:var(--mute);letter-spacing:.04em}
-.issue h3{font:600 20px Fraunces,serif;margin:0 0 4px}
+.issue h3{font:600 20px Fraunces,serif;margin:0 0 4px;transition:color .25s}
+.issue:hover h3{color:var(--c)}
 .issue p{margin:0 0 9px;font-size:16px;color:var(--mute)}
 .issue.first::after{content:"fix this first";position:absolute;top:-13px;right:16px;font:700 20px Caveat,cursive;background:var(--red);color:#fff;padding:0 12px;border-radius:4px;transform:rotate(2deg);box-shadow:0 8px 18px -8px rgba(0,0,0,.7)}
 .fix{font:500 14px/1.5 'JetBrains Mono',monospace;background:var(--editor);border-radius:8px;padding:9px 12px;border:1px dashed var(--green);color:var(--ink)}
@@ -349,12 +354,16 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:4px;padding:0 5px;ba
 /* credit + footer */
 .credit-section{padding-top:clamp(96px,13vw,152px);padding-bottom:clamp(70px,11vw,140px);padding-inline:clamp(18px,5vw,56px);contain:layout style}
 .credit-banner{position:relative;isolation:isolate;overflow:hidden;max-width:1320px;margin:0 auto;padding:clamp(32px,7vw,86px);border:1px solid color-mix(in srgb,var(--red) 30%,var(--line));border-radius:26px;background:linear-gradient(135deg,color-mix(in srgb,var(--red) 10%,rgba(244,241,234,.96)),rgba(244,241,234,.95) 55%,color-mix(in srgb,var(--amber) 8%,rgba(244,241,234,.96)));box-shadow:var(--shadow);text-align:center}
+.credit-banner{transform:perspective(1200px) rotateX(var(--brx,0deg)) rotateY(var(--bry,0deg));will-change:transform}
 .credit-banner::before{content:"✳";position:absolute;z-index:-1;top:-.28em;right:clamp(-16px,3vw,42px);color:color-mix(in srgb,var(--red) 14%,transparent);font:400 clamp(190px,33vw,460px)/1 Fraunces,serif;transform:rotate(12deg)}
+.credit-banner::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 35%,color-mix(in srgb,#fff 9%,transparent) 50%,transparent 65%);transform:translateX(-120%);transition:transform .9s ease}
+.credit-banner:hover::after{transform:translateX(120%)}
 .credit-label{display:flex;justify-content:center;align-items:center;gap:10px;font:500 11px 'JetBrains Mono',monospace;letter-spacing:.19em;text-transform:uppercase;color:var(--red)}
 .credit-heading{margin:22px 0 18px;font:800 clamp(38px,9vw,112px)/.88 Fraunces,serif;letter-spacing:-.065em;text-wrap:balance}
 .credit-heading span{display:block;background:linear-gradient(92deg,var(--ember),var(--red) 55%,var(--red-deep));background-size:200% 100%;animation:gradSlide 7s ease-in-out infinite alternate;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
 .credit-note{max-width:560px;margin:0 auto;color:var(--mute);font-size:clamp(16px,2vw,20px)}
-.credit-rule{width:min(140px,35%);height:3px;margin:28px auto 0;border:0;border-radius:999px;background:linear-gradient(90deg,transparent,var(--red),var(--amber),transparent)}
+.credit-rule{width:min(140px,35%);height:3px;margin:28px auto 0;border:0;border-radius:999px;background:linear-gradient(90deg,transparent,var(--red),var(--amber),transparent);background-size:200% 100%;animation:gradSlide 6s ease-in-out infinite alternate}
+.ft-note strong{color:var(--red)}
 .signature{width:min(340px,70vw);height:auto;margin:26px auto 0;display:block}
 .signature path{fill:none;stroke:var(--red);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1}
 .signature .sig-text{font-family:Caveat,cursive;font-size:58px;fill:var(--red)}
@@ -441,7 +450,7 @@ html.lenis,html.lenis body{height:auto}
 .manifesto-kicker::before{content:"";width:28px;height:1px;background:var(--red)}
 section.manifesto p{margin:0;text-align:left;font:600 clamp(28px,4.5vw,54px)/1.22 Fraunces,serif;letter-spacing:-.022em;text-wrap:balance;background:linear-gradient(100deg,var(--ink) 42%,var(--ember) 50%,var(--ink) 58%);background-size:230% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;text-shadow:none}
 .mw{opacity:.13;position:relative;display:inline}
-.mw.em{color:var(--red);-webkit-text-fill-color:var(--red);font-style:italic;font-weight:700}
+.mw.em{color:var(--red);-webkit-text-fill-color:var(--red);font-style:italic;font-weight:700;text-shadow:0 0 18px color-mix(in srgb,var(--red) 35%,transparent)}
 .mw-underline{position:absolute;left:-2%;right:-2%;bottom:-.1em;width:104%;height:.26em;overflow:visible;pointer-events:none}
 .mw-underline path{fill:none;stroke:var(--red);stroke-width:3.5;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1}
 .manifesto-note{display:inline-block;margin-top:20px;font:700 clamp(22px,2.6vw,28px) Caveat,cursive;color:var(--red);transform:rotate(-1.5deg)}
@@ -449,7 +458,8 @@ section.manifesto p{margin:0;text-align:left;font:600 clamp(28px,4.5vw,54px)/1.2
 .mbeat{display:inline-flex;align-items:center;gap:10px;font:500 12px 'JetBrains Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);opacity:.25;transform:translateY(10px)}
 .mbeat b{color:var(--red);font-weight:700}
 /* specimen interactive callout + story orbital meter arc */
-.spec-callout{margin-top:20px;padding:14px 18px;border-left:3px solid var(--red);border-radius:0 12px 12px 0;background:rgba(255,255,255,.55);box-shadow:0 14px 32px -22px rgba(20,18,16,.28)}
+.spec-callout{margin-top:20px;padding:14px 18px;border-left:3px solid var(--red);border-radius:0 12px 12px 0;background:rgba(255,255,255,.55);box-shadow:0 14px 32px -22px rgba(20,18,16,.28);outline:1px dashed transparent;outline-offset:5px;transition:outline-color .25s}
+.spec-callout:hover{outline-color:color-mix(in srgb,var(--red) 55%,transparent)}
 .spec-callout small{display:block;font:600 11px 'JetBrains Mono',monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--red);margin-bottom:4px}
 .spec-callout p{margin:0;font-size:15px;color:var(--ink)}
 .sl.bad{cursor:pointer;transition:background .2s}
@@ -465,6 +475,7 @@ section.manifesto p{margin:0;text-align:left;font:600 clamp(28px,4.5vw,54px)/1.2
 .hcard::before,.language-chip::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(240px circle at var(--gx,50%) var(--gy,50%),color-mix(in srgb,var(--red) 18%,transparent),transparent 70%)}
 .hcard:hover::before,.language-chip:hover::before{opacity:1}
 .language-chip.is-active{border-color:var(--red);background:color-mix(in srgb,var(--red) 14%,var(--panel));color:var(--red);box-shadow:0 0 24px -8px color-mix(in srgb,var(--red) 45%,transparent)}
+.language-chip:focus-visible{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--red)}
 
 /* Minimal floating chapter rail + altitude ruler (desktop only) */
 .chapter-rail{position:fixed;right:clamp(12px,1.8vw,26px);top:50%;transform:translateY(-50%);z-index:45;display:flex;align-items:center;gap:10px;pointer-events:auto}
@@ -517,7 +528,8 @@ section.manifesto p{margin:0;text-align:left;font:600 clamp(28px,4.5vw,54px)/1.2
 .laser-beam{position:absolute;top:0;bottom:0;left:var(--wipe,62%);width:2px;transform:translateX(-50%);background:linear-gradient(to bottom,var(--red),var(--ember),var(--green));box-shadow:0 0 14px color-mix(in srgb,var(--red) 60%,transparent);pointer-events:none;z-index:4}
 .laser-knob{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--bg);font:700 11px 'JetBrains Mono',monospace;border:1.5px solid var(--paper);box-shadow:0 4px 14px rgba(0,0,0,.28)}
 .laser-range{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;z-index:5}
-.hotspot-pin{position:relative;display:inline-grid;place-items:center;flex:none;width:20px;height:20px;margin-right:6px;border-radius:50%;font:700 9px 'JetBrains Mono',monospace;background:var(--red);color:#fff;box-shadow:0 0 0 2px color-mix(in srgb,var(--red) 28%,transparent)}
+.hotspot-pin{position:relative;display:inline-grid;place-items:center;flex:none;width:20px;height:20px;margin-right:6px;border-radius:50%;font:700 9px 'JetBrains Mono',monospace;background:var(--red);color:#fff;box-shadow:0 0 0 2px color-mix(in srgb,var(--red) 28%,transparent);transition:scale .2s}
+.sl.bad:hover .hotspot-pin{scale:1.18}
 .hotspot-pin::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1px solid var(--red);opacity:.7;animation:pinPulse 2.2s ease-out infinite}
 .hotspot-pin.ok{background:var(--green);box-shadow:0 0 0 2px color-mix(in srgb,var(--green) 25%,transparent)}
 .hotspot-pin.ok::after{display:none}
@@ -536,12 +548,13 @@ section.manifesto p{margin:0;text-align:left;font:600 clamp(28px,4.5vw,54px)/1.2
 
 /* Giant outline wordmark with accent discs */
 .wordmark-strip{overflow:hidden;padding:clamp(24px,4vw,52px) 0 clamp(14px,2.5vw,30px);-webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
-.wordmark-track{display:flex;align-items:center;gap:.14em;width:max-content;white-space:nowrap;font:800 clamp(84px,15vw,210px)/0.95 Fraunces,serif;letter-spacing:-.03em;color:transparent;-webkit-text-stroke:1.5px color-mix(in srgb,var(--ink) 34%,transparent);will-change:transform}
+.wordmark-track{display:flex;align-items:center;gap:.14em;width:max-content;white-space:nowrap;font:800 clamp(84px,15vw,210px)/0.95 Fraunces,serif;letter-spacing:-.03em;color:transparent;-webkit-text-stroke:1.5px color-mix(in srgb,var(--ink) 34%,transparent);will-change:transform;transition:color .4s}
+.wordmark-strip:hover .wordmark-track{color:color-mix(in srgb,var(--red) 10%,transparent)}
 .wm-dot{width:.6em;height:.6em;flex:none;border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--ember),var(--red-deep) 72%);-webkit-text-stroke:0;box-shadow:0 0 42px color-mix(in srgb,var(--red) 55%,transparent)}
 
 /* story blueprint grid + ghost numerals */
 .story-frame{background-image:linear-gradient(color-mix(in srgb,var(--ink) 6%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--ink) 6%,transparent) 1px,transparent 1px);background-size:132px 132px}
-.story-ghost{position:absolute;right:-24%;top:50%;transform:translateY(-52%);z-index:-1;font:800 clamp(170px,26vw,360px)/1 Fraunces,serif;letter-spacing:-.05em;color:transparent;-webkit-text-stroke:1.5px color-mix(in srgb,var(--ink) 13%,transparent);pointer-events:none;user-select:none}
+.story-ghost{position:absolute;right:-24%;top:50%;transform:translateY(-52%);z-index:-1;font:800 clamp(170px,26vw,360px)/1 Fraunces,serif;letter-spacing:-.05em;color:transparent;-webkit-text-stroke:1.5px color-mix(in oklch,color-mix(in srgb,var(--green) 55%,transparent) calc(var(--m,0)*100%),color-mix(in srgb,var(--red) 40%,transparent));pointer-events:none;user-select:none}
 .story-step{isolation:isolate}
 .story-wipe-line{position:absolute;left:0;right:0;top:calc(var(--m,0) * 100%);height:2px;pointer-events:none;z-index:4;opacity:calc(sin(var(--m,0) * 3.14159));background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--red) calc((1 - var(--m,0)) * 100%),var(--green)) 50%,transparent);box-shadow:0 0 22px color-mix(in srgb,var(--red) calc((1 - var(--m,0)) * 100%),var(--green))}
 
@@ -555,6 +568,8 @@ section.manifesto p{margin:0;text-align:left;font:600 clamp(28px,4.5vw,54px)/1.2
 .mega-word:hover .mega-ch:hover{color:var(--red);text-shadow:0 12px 32px color-mix(in srgb,var(--red) 45%,transparent)}
 .hero-chip{position:absolute;z-index:3;display:grid;gap:2px;padding:10px 14px;border-radius:12px;text-decoration:none;text-align:left;background:color-mix(in srgb,var(--panel) 94%,transparent);border:1px solid var(--line-strong);border-left:3px solid var(--red);box-shadow:0 18px 36px -18px rgba(0,0,0,.45);translate:var(--hx,0px) var(--hy,0px);transition:border-color .25s,box-shadow .25s,translate .3s cubic-bezier(.2,.8,.2,1)}
 .hero-chip:hover{border-color:var(--red);box-shadow:0 22px 42px -18px color-mix(in srgb,var(--red) 45%,transparent)}
+.hero-chip::after{content:"↗";position:absolute;top:6px;right:9px;font-size:11px;line-height:1;color:var(--red);opacity:0;transform:translate(-4px,4px);transition:opacity .25s,transform .25s}
+.hero-chip:hover::after{opacity:1;transform:translate(0,0)}
 .hero-chip small{font:600 9px 'JetBrains Mono',monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--red)}
 .hero-chip code{font:500 12px 'JetBrains Mono',monospace;color:var(--ink);white-space:nowrap}
 .hero-chip.hc-left{left:3.5%;bottom:24%;transform:rotate(-2.5deg)}
@@ -619,9 +634,11 @@ body.act-light header.solid{background:color-mix(in srgb,#f4f1ea 92%,transparent
 .hcard{width:min(330px,75vw);height:46vh;overflow:hidden;border-radius:24px;padding:28px;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(160deg,rgba(20,18,17,.92),rgba(12,11,10,.84));border:1px solid var(--line);cursor:pointer;text-align:left;color:var(--ink);font-family:Inter,system-ui,sans-serif;transform:perspective(900px) rotateX(var(--hrx,0deg)) rotateY(var(--hry,0deg));transition:border-color .3s,box-shadow .3s,transform .3s}
 .hcard:hover{border-color:var(--red);box-shadow:0 0 60px color-mix(in srgb,var(--red) 32%,transparent);transform:perspective(900px) rotateX(var(--hrx,0deg)) rotateY(var(--hry,0deg)) translateY(-4px)}
 .hcard:active{transform:perspective(900px) rotateX(var(--hrx,0deg)) rotateY(var(--hry,0deg)) scale(.98)}
-.hcard-g{display:block;font-size:clamp(1.85rem,3.8vw,3.3rem);font-weight:900;letter-spacing:-.04em;color:var(--red);line-height:1.05;word-break:break-word}
+.hcard-g{display:block;font-size:clamp(1.85rem,3.8vw,3.3rem);font-weight:900;letter-spacing:-.04em;color:var(--red);line-height:1.05;word-break:break-word;transition:transform .3s,text-shadow .3s}
+.hcard:hover .hcard-g{transform:scale(1.06);text-shadow:0 0 26px color-mix(in srgb,var(--red) 55%,transparent)}
 .hcard-t{display:block;font-size:1.35rem;font-weight:700;letter-spacing:-.02em}
-.hcard small{display:block;opacity:.6;font:500 .72rem 'JetBrains Mono',monospace;letter-spacing:.22em;text-transform:uppercase;color:var(--mute)}
+.hcard small{display:block;opacity:.6;font:500 .72rem 'JetBrains Mono',monospace;letter-spacing:.22em;text-transform:uppercase;color:var(--mute);transition:color .3s,opacity .3s}
+.hcard:hover small{color:var(--red);opacity:.95}
 
 /* mouse glow follower + hover tooltip */
 .glow-follow{position:fixed;left:0;top:0;width:420px;height:420px;margin:-210px;border-radius:50%;background:radial-gradient(color-mix(in srgb,var(--red) 55%,transparent),transparent 65%);opacity:.14;pointer-events:none;z-index:1;will-change:transform}

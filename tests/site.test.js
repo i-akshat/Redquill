@@ -51,7 +51,7 @@ test('offline cache contains only local app assets and excludes source entries',
   const worker = read('public/sw.js');
   assert.match(worker, /request\.method !== 'GET'/);
   assert.match(worker, /new URL\(path, self\.registration\.scope\)/);
-  assert.match(worker, /const CACHE = 'redquill-static-v20'/);
+  assert.match(worker, /const CACHE = 'redquill-static-v21'/);
   assert.match(worker, /cache\.put\(page, response\.clone\(\)\)/);
   assert.match(worker, /caches\.match\(request\)/);
   assert.doesNotMatch(worker, /https?:\/\//);
@@ -220,7 +220,7 @@ test('the app identity is Redquill in its metadata and reviewer engine', () => {
   assert.equal(manifest.name, 'Redquill — your code, annotated');
   assert.equal(manifest.short_name, 'Redquill');
   assert.equal(pkg.name, '@i-akshat/redquill');
-  assert.equal(pkg.version, '3.13.0');
+  assert.equal(pkg.version, '3.14.0');
   assert.match(read('review-engine.js'), /root\.RedquillReview = api/);
   assert.match(read('public/icon.svg'), />R<\/text>/);
 });
@@ -282,7 +282,7 @@ test('the v3.8 cinematic layer ships: dispersion shells, drag orbit, context cur
   assert.match(gateSrc, /import\('\.\.\/three\/GateScene'\)/);
   assert.match(gateSrc, /rq-gate-scene/);
   assert.match(motionSrc, /window\.removeEventListener\('scroll', setAct\)/);
-  assert.doesNotMatch(motionSrc, /\.credit-banner'\)/);
+  assert.doesNotMatch(motionSrc, /const skewEls = [^\n]*credit-banner/);
   assert.match(world, /scroll streaks/);
   assert.match(world, /const env = REDUCED \? \(lightTarget \? 0\.3 : 0\.12\)/);
   assert.match(html, /og:image/);
@@ -355,6 +355,24 @@ test('the v3.8 cinematic layer ships: dispersion shells, drag orbit, context cur
   assert.match(motionSrc, /clearProps: 'transform'/);
   assert.match(read('src/App.jsx'), /meta\[name="theme-color"\]/);
   assert.match(desk, /e\.key !== '\/'/);
+  // v3.14 visual batch guards (21 additive enhancements, nothing removed)
+  assert.match(css, /\.credit-banner:hover::after/);
+  assert.match(css, /\.hero-chip:hover::after/);
+  assert.match(css, /\.card:hover h2\{background-size:100% 2px\}/);
+  assert.match(css, /\.hcard:hover \.hcard-g/);
+  assert.match(css, /\.issue:hover h3\{color:var\(--c\)\}/);
+  assert.match(css, /\.sl\.bad:hover \.hotspot-pin\{scale:1\.18\}/);
+  assert.match(css, /\.mw\.em\{[^}]*text-shadow/);
+  assert.match(css, /\.story-ghost\{[^}]*--m,0/);
+  assert.match(css, /\.wordmark-strip:hover \.wordmark-track/);
+  assert.match(css, /\.ft-note strong\{color:var\(--red\)\}/);
+  assert.match(css, /\.spec-callout:hover\{outline-color/);
+  assert.match(css, /\.logo:hover i\{color:var\(--ember\)\}/);
+  assert.match(css, /#code\{caret-color:var\(--red\)\}/);
+  assert.match(css, /\.chip:hover\{[^}]*translate:0 -2px/);
+  assert.match(css, /@keyframes discSpin/);
+  assert.match(motionSrc, /--bry/);
+  assert.match(motionSrc, /'\.badge-hero', \{ rotate: 120/);
 });
 
 test('version tags create a tested GitHub release and publish the static package', () => {
