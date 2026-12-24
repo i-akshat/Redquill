@@ -210,6 +210,21 @@ test('the reviewer keeps its finding model: count ring, severity profile, tabs',
   assert.equal(review.ruleCount, 70);
 });
 
+test('the review runs in a Web Worker with a synchronous fallback and exports folder reports', () => {
+  const desk = read('src/review/ReviewDesk.jsx');
+  assert.ok(existsSync(path.join(root, 'src/review/review.worker.js')), 'missing review worker');
+  assert.match(read('src/review/review.worker.js'), /onmessage/);
+  assert.match(read('src/review/review.worker.js'), /engine\.js/);
+  assert.match(desk, /new Worker\(new URL\('\.\/review\.worker\.js'/);
+  assert.match(desk, /syncFallback/);
+  assert.match(desk, /const reviewAsync = useCallback/);
+  assert.match(desk, /result: res/);
+  assert.match(desk, /const combinedSarif = /);
+  assert.match(desk, /const combinedMarkdown = /);
+  assert.match(desk, /Folder SARIF/);
+  assert.match(desk, /Folder report \.md/);
+});
+
 test('the app identity is Redquill in its metadata and reviewer engine', () => {
   const manifest = JSON.parse(read('public/manifest.webmanifest'));
   assert.match(html, /<title>Redquill — your code, annotated<\/title>/);

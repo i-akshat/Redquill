@@ -170,6 +170,74 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
   const dragCountRef = useRef(0);
   const winDragRef = useRef(0);
   const pendingLineRef = useRef(null);
+  // Review engine runs in a Web Worker so large pastes and folder scans don't
+  // block the UI. Falls back to the synchronous engine when no Worker exists
+  // or the worker fails to start/responds badly.
+  const workerRef = useRef(null);
+  const pendingRef = useRef(new Map());
+  const reqSeqRef = useRef(0);
+  const workerBrokenRef = useRef(false);
+
+  const ensureWorker = useCallback(() => {
+    if (workerBrokenRef.current || typeof Worker === 'undefined') return null;
+    if (!workerRef.current) {
+      try {
+        const w = new Worker(new URL('./review.worker.js', import.meta.url), { type: 'module' });
+        w.onmessage = (event) => {
+          const { id, ok, result, error } = event.data || {};
+          const entry = pendingRef.current.get(id);
+          if (!entry) return;
+          pendingRef.current.delete(id);
+          if (ok) entry.resolve(result);
+          else { const err = new Error(error || 'Review failed'); err.syncFallback = false; entry.reject(err); }
+        };
+        w.onerror = () => {
+          workerBrokenRef.current = true;
+          for (const entry of pendingRef.current.values()) {
+            const err = new Error('Review worker unavailable');
+            err.syncFallback = true;
+            entry.reject(err);
+          }
+          pendingRef.current.clear();
+          try { workerRef.current && workerRef.current.terminate(); } catch (e) { /* ignore */ }
+          workerRef.current = null;
+        };
+        workerRef.current = w;
+      } catch (e) {
+        workerBrokenRef.current = true;
+        return null;
+      }
+    }
+    return workerRef.current;
+  }, []);
+
+  const reviewAsync = useCallback((code, lang) => {
+    const w = ensureWorker();
+    if (!w) return Promise.resolve(RedquillReview.review(code, lang));
+    return new Promise((resolve, reject) => {
+      const id = ++reqSeqRef.current;
+      const timer = setTimeout(() => {
+        if (!pendingRef.current.has(id)) return;
+        pendingRef.current.delete(id);
+        workerBrokenRef.current = true;
+        try { w.terminate(); } catch (e) { /* ignore */ }
+        workerRef.current = null;
+        const err = new Error('Review worker timed out');
+        err.syncFallback = true;
+        reject(err);
+      }, 30000);
+      pendingRef.current.set(id, {
+        resolve: (result) => { clearTimeout(timer); resolve(result); },
+        reject: (err) => { clearTimeout(timer); reject(err); },
+      });
+      w.postMessage({ id, code, lang });
+    });
+  }, [ensureWorker]);
+
+  useEffect(() => () => {
+    try { workerRef.current && workerRef.current.terminate(); } catch (e) { /* ignore */ }
+    workerRef.current = null;
+  }, []);
 
   const linesCount = code ? code.split(/\r\n|\r|\n/).length : 0;
   const over = code.length > MAX_CHARS || linesCount > MAX_LINES;
@@ -260,7 +328,12 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
     let r;
     try {
       await new Promise((resolve) => requestAnimationFrame(resolve));
-      r = RedquillReview.review(code, lang);
+      try {
+        r = await reviewAsync(code, lang);
+      } catch (workerErr) {
+        if (workerErr && workerErr.syncFallback) r = RedquillReview.review(code, lang);
+        else throw workerErr;
+      }
       if (mutedTitles.length) {
         r.issues = r.issues.filter((iss) => !mutedTitles.includes(iss.title));
       }
@@ -314,7 +387,7 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
       scrollToEl(outRef.current, -80);
       if (headRef.current) headRef.current.focus({ preventScroll: true });
     });
-  }, [busy, code, lang]);
+  }, [busy, code, lang, reviewAsync, mutedTitles, customRules]);
 
   // count-up for the finding ring
   useEffect(() => {
@@ -433,6 +506,32 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
       })),
     }],
   }, null, 2);
+  // Aggregate every scanned file into one SARIF run and one Markdown report.
+  const combinedSarif = (files) => JSON.stringify({
+    version: '2.1.0',
+    $schema: 'https://json.schemastore.org/sarif-2.1.0.json',
+    runs: [{
+      tool: { driver: { name: 'Redquill', version: '4.2.0', rules: [] } },
+      results: files.flatMap((f) => (f.result?.issues || []).map((i) => ({
+        ruleId: i.title,
+        level: i.severity === 'critical' || i.severity === 'high' ? 'error' : i.severity === 'medium' ? 'warning' : 'note',
+        message: { text: `${i.why} Fix: ${i.fix}` },
+        locations: [{ physicalLocation: { artifactLocation: { uri: f.name }, region: { startLine: i.line || 1 } } }],
+      }))),
+    }],
+  }, null, 2);
+  const combinedMarkdown = (files) => {
+    const all = files.flatMap((f) => (f.result?.issues || []).map((i) => ({ file: f.name, ...i })));
+    const lines = ['# Redquill folder review', '', `Scanned ${files.length} files · ${all.length} finding${all.length === 1 ? '' : 's'}.`, ''];
+    for (const f of files) {
+      const n = (f.result?.issues || []).length;
+      lines.push(`## ${f.name} — ${n} finding${n === 1 ? '' : 's'}`);
+      if (n === 0) { lines.push('_No known patterns matched._'); lines.push(''); continue; }
+      for (const i of f.result.issues) lines.push(`- **[${i.severity}]** ${i.line ? 'line ' + i.line + ': ' : ''}${i.title} — ${i.why} *Fix:* ${i.fix}`);
+      lines.push('');
+    }
+    return lines.join('\n');
+  };
 
   const loadFolder = useCallback(async (fileList) => {
     const allowed = new Set(Object.keys(BYEXT));
@@ -453,8 +552,8 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
         if (!text || text.includes('\u0000') || text.length > MAX_CHARS) continue;
         const ext = (f.name.split('.').pop() || 'txt').toLowerCase();
         const detected = BYEXT[ext] || 'Auto-detect';
-        const res = RedquillReview.review(text, detected);
-        scanned.push({ name: f.webkitRelativePath || f.name, ext, lang: detected, code: text, count: res.issues.length, high: (res.severityCounts?.critical || 0) + (res.severityCounts?.high || 0) });
+        const res = await reviewAsync(text, detected);
+        scanned.push({ name: f.webkitRelativePath || f.name, ext, lang: detected, code: text, result: res, count: res.issues.length, high: (res.severityCounts?.critical || 0) + (res.severityCounts?.high || 0) });
       } catch { /* skip unreadable */ }
     }
     setFolderFiles(scanned);
@@ -464,7 +563,7 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
       extRef.current = scanned[0].ext;
       setMsg(`Scanned ${scanned.length} files locally. Click any file below to inspect.`);
     }
-  }, [setLang]);
+  }, [setLang, reviewAsync]);
 
   const applySafeEdits = () => {
     if (!result || fixed === code) return;
@@ -926,6 +1025,10 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
                   <b>{f.count}</b>
                 </button>
               ))}
+              <div className="folder-actions">
+                <button type="button" className="btn sm ghost" onClick={() => dlfile('redquill-folder.sarif', combinedSarif(folderFiles))}>Folder SARIF</button>
+                <button type="button" className="btn sm ghost" onClick={() => dlfile('redquill-folder.md', combinedMarkdown(folderFiles))}>Folder report .md</button>
+              </div>
             </div>
           )}
           {rulesOpen && (
