@@ -361,6 +361,15 @@ export default function useMotion() {
             tickSkew.c = ca;
             document.documentElement.style.setProperty('--ca', ca.toFixed(2));
           }
+          // grain tightens on fast scrolls, settles back to stillness
+          const grainEl = root.querySelector('.grain');
+          if (grainEl) {
+            const go = 0.05 + ca * 0.10;
+            if (Math.abs(go - (tickSkew.g || 0)) > 0.005) {
+              tickSkew.g = go;
+              grainEl.style.opacity = go.toFixed(3);
+            }
+          }
           const val = Math.abs(skew) > 0.01 ? `skewY(${skew.toFixed(3)}deg)` : '';
           if (val !== (tickSkew.v || '')) {
             tickSkew.v = val;
