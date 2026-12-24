@@ -84,7 +84,7 @@ section{padding:0 clamp(18px,5vw,56px) 0 calc(var(--mx) + clamp(14px,2.5vw,34px)
   radial-gradient(ellipse 70% 50% at 42% 30%,color-mix(in srgb,var(--red) 14%,transparent),transparent 55%),
   radial-gradient(ellipse 55% 40% at 78% 62%,color-mix(in srgb,var(--ember) 10%,transparent),transparent 60%),
   radial-gradient(ellipse 40% 30% at 22% 78%,color-mix(in srgb,var(--gold) 8%,transparent),transparent 65%);
-animation:nebulaBreathe 9s ease-in-out infinite alternate}
+translate:var(--nx,0px) var(--ny,0px);animation:nebulaBreathe 9s ease-in-out infinite alternate}
 @keyframes nebulaBreathe{from{opacity:.45;transform:scale(1)}to{opacity:.7;transform:scale(1.04)}}
 
 /* faint orbital ring arcs framing the wordmark (gold, subordinate to vermilion) */
@@ -101,7 +101,8 @@ animation:nebulaBreathe 9s ease-in-out infinite alternate}
 h1{margin:0}
 .mega-word-wrap{display:block;overflow:hidden;padding:.12em .06em .14em;margin:-.12em -.06em -.14em}
 .mega-word{display:flex;align-items:center;justify-content:center;gap:.08em;font:900 clamp(36px,11.4vw,184px)/.92 Inter,system-ui,sans-serif;letter-spacing:-.045em;color:var(--ink);white-space:nowrap;will-change:transform}
-.mega-disc{display:inline-block;width:.6em;height:.6em;flex:none;border-radius:50%;background:radial-gradient(circle at 34% 28%,var(--ember),var(--red) 52%,var(--red-deep) 82%,#8f1400);box-shadow:0 0 54px color-mix(in srgb,var(--red) 60%,transparent),0 0 130px color-mix(in srgb,var(--ember) 30%,transparent),0 0 200px color-mix(in srgb,var(--gold) 20%,transparent);animation:discPulse 4s ease-in-out infinite,discSpin 24s linear infinite;will-change:transform}
+.mega-disc{display:inline-block;width:.6em;height:.6em;flex:none;border-radius:50%;background:radial-gradient(circle at 34% 28%,var(--ember),var(--red) 52%,var(--red-deep) 82%,#8f1400);box-shadow:0 0 54px color-mix(in srgb,var(--red) 60%,transparent),0 0 130px color-mix(in srgb,var(--ember) 30%,transparent),0 0 200px color-mix(in srgb,var(--gold) 20%,transparent);position:relative;animation:discPulse 4s ease-in-out infinite,discSpin 24s linear infinite;will-change:transform}
+.mega-disc::after{content:"";position:absolute;inset:-.18em;border:1.5px dashed color-mix(in srgb,var(--red) 45%,transparent);border-radius:50%;animation:discSpin 18s linear infinite reverse;pointer-events:none}
 @keyframes discPulse{0%,100%{scale:1}50%{scale:1.05}}
 @keyframes discSpin{to{rotate:360deg}}
 .mega-sub{display:block;margin-top:10px;font:400 italic clamp(30px,5.6vw,78px)/1.05 Fraunces,serif;letter-spacing:-.03em;color:color-mix(in srgb,var(--ink) 88%,var(--bg))}
@@ -149,7 +150,8 @@ h1{margin:0}
 .card{--r:0deg;--ty:0px;position:relative;background:color-mix(in srgb,var(--panel) 80%,transparent);border:1px solid var(--line);border-radius:14px;padding:32px 28px;box-shadow:var(--shadow);overflow:hidden;transform:translateY(var(--ty)) rotate(var(--r)) perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .35s var(--ease-out),opacity .35s;will-change:transform}
 .card:nth-child(odd){--r:-.8deg}.card:nth-child(even){--r:.8deg;--ty:18px}
 .card:hover{--r:0deg;--ty:-6px;z-index:2}
-.card::before{content:"";position:absolute;top:-2px;left:50%;width:92px;height:26px;transform:translateX(-50%) rotate(-3deg);background:linear-gradient(180deg,color-mix(in srgb,var(--amber) 42%,transparent),color-mix(in srgb,var(--amber) 26%,transparent));border-radius:2px;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.card::before{content:"";position:absolute;top:-2px;left:50%;width:92px;height:26px;transform:translateX(-50%) rotate(-3deg);background:linear-gradient(180deg,color-mix(in srgb,var(--amber) 42%,transparent),color-mix(in srgb,var(--amber) 26%,transparent));border-radius:2px;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .3s}
+.card:hover::before{transform:translateX(-50%) rotate(-7deg) translateY(-2px)}
 .card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(270px circle at var(--gx,50%) var(--gy,0%),rgba(255,255,255,.13),transparent 60%)}
 .card:hover::after{opacity:1}
 .card b{font:700 32px Caveat,cursive;color:var(--red)}
@@ -461,7 +463,8 @@ section.manifesto p{margin:0;text-align:left;font:600 clamp(28px,4.5vw,54px)/1.2
 .mbeat{display:inline-flex;align-items:center;gap:10px;font:500 12px 'JetBrains Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);opacity:.25;transform:translateY(10px)}
 .mbeat b{color:var(--red);font-weight:700}
 /* specimen interactive callout + story orbital meter arc */
-.spec-callout{margin-top:20px;padding:14px 18px;border-left:3px solid var(--red);border-radius:0 12px 12px 0;background:rgba(255,255,255,.55);box-shadow:0 14px 32px -22px rgba(20,18,16,.28);outline:1px dashed transparent;outline-offset:5px;transition:outline-color .25s}
+.spec-callout{margin-top:20px;padding:14px 18px;border-left:3px solid var(--red);border-radius:0 12px 12px 0;background:rgba(255,255,255,.55);box-shadow:0 14px 32px -22px rgba(20,18,16,.28);outline:1px dashed transparent;outline-offset:5px;transition:outline-color .25s,background-position .8s ease;background-image:linear-gradient(180deg,transparent,color-mix(in srgb,var(--red) 16%,transparent),transparent);background-size:100% 220%;background-position:0 -120%}
+.spec-callout:hover{outline-color:color-mix(in srgb,var(--red) 55%,transparent);background-position:0 120%}
 .spec-callout:hover{outline-color:color-mix(in srgb,var(--red) 55%,transparent)}
 .spec-callout small{display:block;font:600 11px 'JetBrains Mono',monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--red);margin-bottom:4px}
 .spec-callout p{margin:0;font-size:15px;color:var(--ink)}
@@ -533,6 +536,8 @@ section.manifesto p{margin:0;text-align:left;font:600 clamp(28px,4.5vw,54px)/1.2
 .laser-range{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;z-index:5}
 .hotspot-pin{position:relative;display:inline-grid;place-items:center;flex:none;width:20px;height:20px;margin-right:6px;border-radius:50%;font:700 9px 'JetBrains Mono',monospace;background:var(--red);color:#fff;box-shadow:0 0 0 2px color-mix(in srgb,var(--red) 28%,transparent);transition:scale .2s}
 .sl.bad:hover .hotspot-pin{scale:1.18}
+@keyframes pinPop{0%,100%{scale:1}50%{scale:1.14}}
+.hotspot-pin.ok{animation:pinPop 2.4s ease-in-out infinite}
 .hotspot-pin::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1px solid var(--red);opacity:.7;animation:pinPulse 2.2s ease-out infinite}
 .hotspot-pin.ok{background:var(--green);box-shadow:0 0 0 2px color-mix(in srgb,var(--green) 25%,transparent)}
 .hotspot-pin.ok::after{display:none}
@@ -632,7 +637,7 @@ body.act-light header.solid{background:color-mix(in srgb,#f4f1ea 92%,transparent
 
 /* horizontal finding gallery */
 .hgal{height:100vh;overflow:hidden;position:relative;display:flex;flex-direction:column;justify-content:center;gap:5vh}
-.hh{position:relative;z-index:3;padding:0 5vw;font-size:clamp(2rem,6vw,5.2rem);letter-spacing:-.04em;max-width:1100px;line-height:1;font-weight:800;text-shadow:0 4px 24px rgba(12,12,11,.85)}
+.hh{position:relative;z-index:3;padding:0 5vw;font-size:clamp(2rem,6vw,5.2rem);letter-spacing:-.04em;max-width:1100px;line-height:1;font-weight:800;text-shadow:calc(var(--ca,0)*5px) 0 rgba(255,61,0,.45),calc(var(--ca,0)*-5px) 0 rgba(0,190,255,.4),0 4px 24px rgba(12,12,11,.85)}
 .track{display:flex;gap:26px;padding:0 5vw;width:max-content;will-change:transform}
 .hcard{width:min(330px,75vw);height:46vh;overflow:hidden;border-radius:24px;padding:28px;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(160deg,rgba(20,18,17,.92),rgba(12,11,10,.84));border:1px solid var(--line);cursor:pointer;text-align:left;color:var(--ink);font-family:Inter,system-ui,sans-serif;transform:perspective(900px) rotateX(var(--hrx,0deg)) rotateY(var(--hry,0deg));transition:border-color .3s,box-shadow .3s,transform .3s}
 .hcard:hover{border-color:var(--red);box-shadow:0 0 60px color-mix(in srgb,var(--red) 32%,transparent);transform:perspective(900px) rotateX(var(--hrx,0deg)) rotateY(var(--hry,0deg)) translateY(-4px)}
@@ -652,7 +657,7 @@ body.act-light .glow-follow{opacity:.1}
 #tip b{font-size:1.05rem;color:#f4f1ea}
 
 /* velocity RGB-split on display type */
-.mega-word,.story-step h2,.manifesto p{text-shadow:calc(var(--ca,0) * 5px) 0 rgba(255,61,0,.45),calc(var(--ca,0) * -5px) 0 rgba(0,190,255,.4)}
+.mega-word,.story-step h2,.manifesto p,#review h2.t,.index-title,.spec h2{text-shadow:calc(var(--ca,0) * 5px) 0 rgba(255,61,0,.45),calc(var(--ca,0) * -5px) 0 rgba(0,190,255,.4)}
 
 /* ---------- liquid glass material (pure CSS) ---------- */
 .btn{box-shadow:inset 0 1px 0 rgba(255,255,255,.38),inset 0 -10px 18px -10px rgba(140,12,0,.55),0 16px 34px -16px color-mix(in srgb,var(--red) 70%,transparent)}

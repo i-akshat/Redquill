@@ -1502,7 +1502,7 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
     w.atmoMat.uniforms.uColor.value.lerpColors(_atmoHot, DISC_GREEN, heal);
     w.atmoMat.uniforms.uOpacity.value = 0.65 * env * (1 - lightK * 0.72);
     w.beamMat.uniforms.uColor.value.lerpColors(_beamHot, DISC_GREEN, heal);
-    w.beamMat.uniforms.uOpacity.value = 0.22 * env * (1 - lightK * 0.92);
+    w.beamMat.uniforms.uOpacity.value = 0.22 * env * (1 - lightK * 0.75);
     w.glow.material.opacity = 0.18 * env * (1 - lightK * 0.7);
     if (s.zeroG > 0.001) {
       s.zeroG *= Math.exp(-1.75 * dt);
@@ -1702,7 +1702,7 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
           infiniteGrid
         />
       </group>
-      <Sparkles count={70} scale={[11, 7, 4]} position={[0, 0, -1.5]} size={3} speed={REDUCED ? 0 : 0.3} color="#ffa03d" opacity={0.5} />
+      <Sparkles count={95} scale={[11, 7, 4]} position={[0, 0, -1.5]} size={3} speed={REDUCED ? 0 : 0.3} color="#ffa03d" opacity={0.5} />
       {effects && !REDUCED && (
         <EffectComposer multisampling={2}>
           <Bloom intensity={0.36} luminanceThreshold={0.62} luminanceSmoothing={0.38} mipmapBlur radius={0.72} />

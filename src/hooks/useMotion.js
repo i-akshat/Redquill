@@ -156,6 +156,8 @@ export default function useMotion() {
         if (lenis) lenis.start();
         ScrollTrigger.refresh();
         if (motion.playIntro) motion.playIntro();
+        // entrance punctuation: the shockwave ring fires as the curtain lifts
+        motion.pulseSeq = (motion.pulseSeq || 0) + 1;
       };
 
       // hero exit choreography: the 3D stage dissolves and scales open,
@@ -171,6 +173,9 @@ export default function useMotion() {
       gsap.to('.sticker, .hero-chip', { yPercent: -68, ease: 'none', scrollTrigger: hp });
       gsap.to('.hero-orbit', { scale: 1.32, opacity: 0.1, ease: 'none', scrollTrigger: hp });
       gsap.to('.badge-hero', { rotate: 120, ease: 'none', scrollTrigger: hp });
+      gsap.fromTo('.hero-kicker', { opacity: 1, y: 0 }, { opacity: 0, y: -26, ease: 'none', immediateRender: false, scrollTrigger: hp });
+      gsap.fromTo('.mega-disc', { scale: 1 }, { scale: 0.55, ease: 'none', immediateRender: false, scrollTrigger: hp });
+      gsap.fromTo('.hero-hint', { opacity: 1 }, { opacity: 0, ease: 'none', immediateRender: false, scrollTrigger: hp });
       gsap.to('.hero-bar', { yPercent: -24, ease: 'none', scrollTrigger: hp });
 
       // hero mouse parallax: type, chips, and stickers drift at different depths
@@ -202,6 +207,7 @@ export default function useMotion() {
           x: gsap.quickTo(el, 'x', { duration: 0.9, ease: 'power2.out' }),
           y: gsap.quickTo(el, 'y', { duration: 0.9, ease: 'power2.out' }),
         }));
+        const nebEl = root.querySelector('.hero-nebula');
         const onHeroMove = (e) => {
           // viewport fractions: zero layout reads on the pointermove hot path
           const mx = e.clientX / Math.max(window.innerWidth, 1) - 0.5;
@@ -214,6 +220,10 @@ export default function useMotion() {
           });
           if (subX) subX(mx * 18);
           if (discTo) { discTo.x(mx * 20); discTo.y(my * 14); }
+          if (nebEl) {
+            nebEl.style.setProperty('--nx', `${(mx * 16).toFixed(1)}px`);
+            nebEl.style.setProperty('--ny', `${(my * 10).toFixed(1)}px`);
+          }
           layerTos.forEach(({ depth, x, y }) => { x(mx * depth); y(my * depth * 0.6); });
         };
         heroEl.addEventListener('pointermove', onHeroMove);
@@ -370,6 +380,10 @@ export default function useMotion() {
 
       // manifesto: words ink in as you read down the statement,
       // with a light sweep, red-pen underline, and margin beats
+      gsap.fromTo('.manifesto-inner', { scale: 0.985 }, {
+        scale: 1, ease: 'none',
+        scrollTrigger: { trigger: '.manifesto', start: 'top bottom', end: 'bottom top', scrub: true },
+      });
       gsap.to('.mw', {
         opacity: 1, stagger: 0.08, ease: 'none',
         scrollTrigger: { trigger: '.manifesto', start: 'top 78%', end: 'bottom 42%', scrub: true },
@@ -409,6 +423,13 @@ export default function useMotion() {
       gsap.from('.spec-callout', {
         y: 22, opacity: 0, duration: 0.8, ease: 'power3.out', clearProps: 'transform,opacity',
         scrollTrigger: { trigger: '#specimen', start: 'top 72%' },
+      });
+      // display headings drift against the scroll at their own depth
+      gsap.utils.toArray('.spec h2, .index-title').forEach((el) => {
+        gsap.fromTo(el, { y: 26 }, {
+          y: -26, ease: 'none',
+          scrollTrigger: { trigger: el, start: 'top bottom', end: 'bottom top', scrub: true },
+        });
       });
       // specimen paper drifts and settles its tilt as it crosses the frame
       gsap.fromTo('.paper.spec-compare', { rotate: 1.4 }, {

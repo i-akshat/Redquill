@@ -51,7 +51,7 @@ test('offline cache contains only local app assets and excludes source entries',
   const worker = read('public/sw.js');
   assert.match(worker, /request\.method !== 'GET'/);
   assert.match(worker, /new URL\(path, self\.registration\.scope\)/);
-  assert.match(worker, /const CACHE = 'redquill-static-v25'/);
+  assert.match(worker, /const CACHE = 'redquill-static-v26'/);
   assert.match(worker, /cache\.put\(page, response\.clone\(\)\)/);
   assert.match(worker, /caches\.match\(request\)/);
   assert.doesNotMatch(worker, /https?:\/\//);
@@ -220,7 +220,7 @@ test('the app identity is Redquill in its metadata and reviewer engine', () => {
   assert.equal(manifest.name, 'Redquill — your code, annotated');
   assert.equal(manifest.short_name, 'Redquill');
   assert.equal(pkg.name, '@i-akshat/redquill');
-  assert.equal(pkg.version, '3.18.0');
+  assert.equal(pkg.version, '3.19.0');
   assert.match(read('review-engine.js'), /root\.RedquillReview = api/);
   assert.match(read('public/icon.svg'), />R<\/text>/);
 });
@@ -407,6 +407,15 @@ test('the v3.8 cinematic layer ships: dispersion shells, drag orbit, context cur
   assert.match(css, /\.card\{[^}]*panel\) 80%/);
   assert.match(css, /\.paper\{[^}]*panel\) 85%/);
   assert.match(css, /--bg\) 60%,transparent/);
+  // v3.19 hero/choreography guards
+  assert.match(motionSrc, /motion\.pulseSeq = \(motion\.pulseSeq \|\| 0\) \+ 1/);
+  assert.match(motionSrc, /'\.hero-kicker', \{ opacity: 0/);
+  assert.match(motionSrc, /--nx/);
+  assert.match(css, /\.mega-disc::after/);
+  assert.match(css, /\.card:hover::before/);
+  assert.match(css, /@keyframes pinPop/);
+  assert.match(css, /#review h2\.t,.index-title/);
+  assert.match(world, /count=\{95\}/);
 });
 
 test('version tags create a tested GitHub release and publish the static package', () => {
