@@ -253,6 +253,21 @@ test('C string checks allow bounded scanf input and bounded formatting APIs', ()
   assert.ok(unsafe.issues.some((entry) => entry.title === 'Unbounded C string operation'));
 });
 
+test('flags path traversal, SSRF, weak ciphers, and predictable secret randomness', () => {
+  const traversal = review.review("const fs=require('fs'); fs.readFileSync('../secret/passwd');", 'JavaScript');
+  assert.ok(traversal.issues.some((entry) => entry.title === 'Path traversal in a file operation'));
+  assert.equal(traversal.issues[0].severity, 'critical');
+  const ssrf = review.review('fetch(userInput);', 'JavaScript');
+  assert.ok(ssrf.issues.some((entry) => entry.title === 'Request to a user-controlled URL'));
+  assert.ok(!review.review("fetch('https://api.example.com/x');", 'JavaScript').issues.some((entry) => entry.title === 'Request to a user-controlled URL'));
+  const cipher = review.review("const c = new Cipher('DES');", 'JavaScript');
+  assert.ok(cipher.issues.some((entry) => entry.title === 'Weak or deprecated cipher'));
+  assert.ok(!review.review("const c = new Cipher('AES-GCM');", 'JavaScript').issues.some((entry) => entry.title === 'Weak or deprecated cipher'));
+  const secretRand = review.review('import random\ntoken = random.choice(alphabet)', 'Python');
+  assert.ok(secretRand.issues.some((entry) => entry.title === 'Predictable randomness for a secret'));
+  assert.ok(!review.review('import random\nscores = random.shuffle(scores)', 'Python').issues.some((entry) => entry.title === 'Predictable randomness for a secret'));
+});
+
 test('rejects oversized input before scanning or rendering it', () => {
   assert.throws(() => review.review('x'.repeat(40001), 'JavaScript'), RangeError);
   assert.throws(() => review.review(Array(10002).fill('x').join('\n'), 'JavaScript'), RangeError);
