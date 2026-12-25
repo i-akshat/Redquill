@@ -423,6 +423,13 @@ function buildWorld(gl, small) {
   globe.frustumCulled = false;
   group.add(globe);
 
+  // faint latitude/longitude wire sphere under the point globe: structure
+  // that reads through the particles and counter-rotates as the world turns
+  const wireMat = new THREE.MeshBasicMaterial({ color: ORBIT_GOLD.clone(), wireframe: true, transparent: true, opacity: 0, depthWrite: false });
+  const wire = new THREE.Mesh(new THREE.SphereGeometry(1.92, 28, 18), wireMat);
+  wire.rotation.x = 0.22;
+  group.add(wire);
+
   // hotspot nodes on the globe + traveling-pulse arcs between them
   const hotDirs = [];
   for (let i = 0; i < 16; i++) {
@@ -670,7 +677,7 @@ function buildWorld(gl, small) {
   const curlFlow = buildCurlFlow(shared, small);
   group.add(curlFlow.points);
 
-  return { group, disc, discMat, reliefTex, atmo, atmoMat, beam, beamMat, ring, ringMat, goldRing, silverRing, silverRingMat, cards, hitMeshes, cardGeo, dust, dustMat, glow, globe, globeMat, shared, arcs, arcMat, hotspots, hotMat, glyphGroup, glyphMats, moteMat, nebula, stars, galaxy, satellites, backdrop, belt, pulseRing, relics, comets, horizonGlow, contourFloor, curlFlow, topBeacon, botBeacon, beaconMat, shell, shell2, shellMat };
+  return { group, disc, discMat, reliefTex, atmo, atmoMat, beam, beamMat, ring, ringMat, goldRing, silverRing, silverRingMat, cards, hitMeshes, cardGeo, dust, dustMat, glow, globe, globeMat, shared, arcs, arcMat, hotspots, hotMat, glyphGroup, glyphMats, moteMat, nebula, stars, galaxy, satellites, backdrop, belt, pulseRing, relics, comets, horizonGlow, contourFloor, curlFlow, topBeacon, botBeacon, beaconMat, shell, shell2, shellMat, wire, wireMat };
 }
 
 function buildContourFloor(shared) {
@@ -995,6 +1002,9 @@ function buildBackdrop(shared) {
         vec3 lightWarm = vec3(0.91, 0.86, 0.79);
         vec3 lightCol = mix(lightBase, lightWarm, flow * 0.52 * (1.0 - radial * 0.32));
         vec3 col = mix(darkCol, lightCol, uLight);
+        // sparse twinkling dust in the far field, suppressed on paper acts
+        float sparkle = step(0.9975, h21(floor(vUv * vec2(360.0, 200.0)) + floor(uTime * 1.5)));
+        col += vec3(1.0, 0.85, 0.7) * sparkle * 0.05 * (1.0 - uLight * 0.75);
         float alpha = mix(0.9, 0.38, uLight);
         gl_FragColor = vec4(col, alpha);
       }`,
@@ -1597,7 +1607,7 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
     const rollT = THREE.MathUtils.clamp(s.vel * 0.0009, -0.06, 0.06);
     s.roll += (rollT - s.roll) * (1 - Math.exp(-4 * dt));
     camera.rotation.z += s.roll * 0.5 + yaw * 0.06;
-    const fovT = 40 + Math.min(Math.abs(s.vel) * 0.06, 6) + (REDUCED ? 0 : Math.sin(t * 0.5) * 0.35);
+    const fovT = 40 + Math.min(Math.abs(s.vel) * 0.06, 6) + (REDUCED ? 0 : Math.sin(t * 0.5) * 0.35) - (1 - deskFade) * 2.5;
     if (Math.abs(camera.fov - fovT) > 0.02) {
       camera.fov += (fovT - camera.fov) * (1 - Math.exp(-6 * dt));
       camera.updateProjectionMatrix();
@@ -1742,6 +1752,8 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
     _tmpC.lerp(_ringHot, lightK * 0.55);
     w.ringMat.color.copy(_tmpC);
     w.ringMat.opacity = 0.9 * env;
+    w.wire.rotation.y = -t * 0.03;
+    w.wireMat.opacity = env * 0.09 * (1 - lightK * 0.25);
 
     // glass shells: heal tint, act tint, slow counter-rotation
     w.shellMat.uniforms.uHeal.value = heal;

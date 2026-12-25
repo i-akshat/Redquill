@@ -378,7 +378,7 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:4px;padding:0 5px;ba
 .ft-note strong{color:var(--red)}
 .signature{width:min(340px,70vw);height:auto;margin:26px auto 0;display:block}
 .signature path{fill:none;stroke:var(--red);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1}
-.signature .sig-text{font-family:Caveat,cursive;font-size:58px;fill:var(--red)}
+.signature .sig-text{font-family:Caveat,cursive;font-size:58px;fill:var(--red);filter:drop-shadow(0 0 7px color-mix(in srgb,var(--red) 45%,transparent))}
 footer{padding:38px clamp(18px,5vw,56px) 52px;font:500 13px 'JetBrains Mono',monospace;color:var(--mute);text-align:center;border-top:1px solid var(--line);background:color-mix(in srgb,var(--bg) 82%,transparent)}
 body.act-light footer{--bg:#f4f1ea;--ink:#141210;--mute:#4a453e;--red:#c22600;--line:rgba(20,18,16,.14);--line-strong:rgba(20,18,16,.32);background:color-mix(in srgb,#f4f1ea 86%,transparent)}
 body.act-light footer .btn.ghost{color:var(--ink);border-color:var(--line-strong);background:rgba(255,253,248,.68)}
@@ -439,6 +439,7 @@ html.lenis,html.lenis body{height:auto}
 /* ---------- v4 signature layer ---------- */
 /* v4 color-block splash */
 .rq-splash{position:absolute;inset:0;z-index:6;display:grid;place-items:center;background:linear-gradient(160deg,#ff5a1f 0%,#f03a00 55%,#c92a00 100%);color:#160a06;will-change:transform}
+.rq-splash-pct{position:absolute;right:22px;top:16px;font:700 13px 'JetBrains Mono',monospace;letter-spacing:.14em;color:#7a1c00}
 .rq-splash-mark{font:italic 800 clamp(220px,42vw,560px)/0.8 Fraunces,Georgia,serif;letter-spacing:-.06em;transform:translateY(4%);animation:splashBreath 2.2s ease-in-out infinite alternate}
 @keyframes splashBreath{from{scale:1}to{scale:1.045}}
 .rq-splash-word{position:absolute;left:calc(var(--mx) + clamp(0px,2.5vw,34px));bottom:44px;font:500 11px 'JetBrains Mono',monospace;letter-spacing:.24em;text-transform:uppercase;color:#2a0d04}
@@ -472,8 +473,8 @@ section.manifesto p{margin:0;text-align:left;font:600 clamp(28px,4.5vw,54px)/1.2
 .mbeat{display:inline-flex;align-items:center;gap:10px;font:500 12px 'JetBrains Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);opacity:.25;transform:translateY(10px)}
 .mbeat b{color:var(--red);font-weight:700}
 /* specimen interactive callout + story orbital meter arc */
-.spec-callout{margin-top:20px;padding:14px 18px;border-left:3px solid var(--red);border-radius:0 12px 12px 0;background:rgba(255,255,255,.55);box-shadow:0 14px 32px -22px rgba(20,18,16,.28);outline:1px dashed transparent;outline-offset:5px;transition:outline-color .25s,background-position .8s ease;background-image:linear-gradient(180deg,transparent,color-mix(in srgb,var(--red) 16%,transparent),transparent);background-size:100% 220%;background-position:0 -120%}
-.spec-callout:hover{outline-color:color-mix(in srgb,var(--red) 55%,transparent);background-position:0 120%}
+.spec-callout{margin-top:20px;padding:14px 18px;border-left:3px solid var(--red);border-radius:0 12px 12px 0;background:rgba(255,255,255,.55);box-shadow:0 14px 32px -22px rgba(20,18,16,.28);outline:1px dashed transparent;outline-offset:5px;transition:outline-color .25s,background-position .8s ease,transform .3s;background-image:linear-gradient(180deg,transparent,color-mix(in srgb,var(--red) 16%,transparent),transparent);background-size:100% 220%;background-position:0 -120%}
+.spec-callout:hover{outline-color:color-mix(in srgb,var(--red) 55%,transparent);background-position:0 120%;transform:translateY(-2px)}
 .spec-callout:hover{outline-color:color-mix(in srgb,var(--red) 55%,transparent)}
 .spec-callout small{display:block;font:600 11px 'JetBrains Mono',monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--red);margin-bottom:4px}
 .spec-callout p{margin:0;font-size:15px;color:var(--ink)}

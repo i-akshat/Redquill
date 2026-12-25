@@ -313,6 +313,10 @@ export default function useMotion() {
         y: 16, opacity: 0, duration: 0.7, ease: 'power3.out', clearProps: 'transform,opacity',
         scrollTrigger: { trigger: '#language-chips', start: 'top 82%' },
       });
+      gsap.fromTo('.index-copy', { y: 24 }, {
+        y: -24, ease: 'none',
+        scrollTrigger: { trigger: '.language-index', start: 'top bottom', end: 'bottom top', scrub: true },
+      });
       // card icons draw themselves in as each card lands
       root.querySelectorAll('.card .ic path, .card .ic circle').forEach((p) => {
         try {
@@ -585,6 +589,10 @@ export default function useMotion() {
           .fromTo(steps[2], { autoAlpha: 0, y: 44 }, { autoAlpha: 1, y: 0, duration: 0.1 }, 0.68)
           .to(motion, { wipe: 1, duration: 0.34, ease: 'none' }, 0.3)
           .set({}, {}, 1);
+        gsap.fromTo('.story-meter', { opacity: 0 }, {
+          opacity: 1, ease: 'none',
+          scrollTrigger: { trigger: story, start: 'top 70%', end: 'top 30%', scrub: true },
+        });
         let lm = -1;
         const tick = () => {
           if (!alive) return;

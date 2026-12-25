@@ -134,7 +134,8 @@ export default function Gate({ onEntered }) {
       )}
       <div className="rq-splash" ref={splashRef} aria-hidden="true">
         <span className="rq-splash-mark">R</span>
-        <span className="rq-splash-word">Redquill — every line, annotated</span>
+        <span className="rq-splash-word">Redquill - every line, annotated</span>
+        <span className="rq-splash-pct">{pct}%</span>
         <div className="rq-gate-bar">
           <i style={{ transform: `scaleX(${progress})` }} />
         </div>
