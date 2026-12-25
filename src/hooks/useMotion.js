@@ -228,6 +228,10 @@ export default function useMotion() {
         };
         heroEl.addEventListener('pointermove', onHeroMove);
         removers.push(() => heroEl.removeEventListener('pointermove', onHeroMove));
+        // clicking the wordmark fires the 3D shockwave ring
+        const onWordDown = (e) => { if (e.target.closest && e.target.closest('.mega-word')) motion.pulseSeq = (motion.pulseSeq || 0) + 1; };
+        heroEl.addEventListener('pointerdown', onWordDown);
+        removers.push(() => heroEl.removeEventListener('pointerdown', onWordDown));
       }
 
       // reading progress + whole-page tunnel progress
@@ -304,6 +308,10 @@ export default function useMotion() {
         stagger: { each: 0.035, from: 'random' }, ease: 'power3.out', clearProps: 'transform,opacity',
         scrollTrigger: { trigger: '#language-chips', start: 'top 88%' },
       });
+      gsap.from('.index-note', {
+        y: 16, opacity: 0, duration: 0.7, ease: 'power3.out', clearProps: 'transform,opacity',
+        scrollTrigger: { trigger: '#language-chips', start: 'top 82%' },
+      });
       // card icons draw themselves in as each card lands
       root.querySelectorAll('.card .ic path, .card .ic circle').forEach((p) => {
         try {
@@ -333,6 +341,10 @@ export default function useMotion() {
       gsap.from('.credit-banner', {
         y: 70, opacity: 0, duration: 1, ease: 'power3.out', clearProps: 'transform,opacity',
         scrollTrigger: { trigger: '.credit-banner', start: 'top 85%' },
+      });
+      gsap.from('.ft > *', {
+        y: 24, opacity: 0, duration: 0.8, stagger: 0.08, ease: 'power3.out', clearProps: 'transform,opacity',
+        scrollTrigger: { trigger: 'footer', start: 'top 88%' },
       });
       // signature writes itself in as the credit scrolls into view
       gsap.from('.signature .sig-text', {
@@ -466,6 +478,16 @@ export default function useMotion() {
       // (never the canvas ground, so light/dark acts can never mis-match)
       gsap.to(motion, { deskFade: 0.18, ease: 'none', scrollTrigger: { trigger: '#review', start: 'top 90%', end: 'top 25%', scrub: true } });
       gsap.fromTo(motion, { deskFade: 0.18 }, { deskFade: 1, ease: 'none', immediateRender: false, scrollTrigger: { trigger: '#review', start: 'bottom 75%', end: 'bottom 20%', scrub: true } });
+      // arrival beats: shockwave rings punctuate the story's end and the
+      // desk approach (once each, on first crossing)
+      ScrollTrigger.create({
+        trigger: '#story', start: 'bottom 85%', once: true,
+        onEnter: () => { motion.pulseSeq = (motion.pulseSeq || 0) + 1; },
+      });
+      ScrollTrigger.create({
+        trigger: '#review', start: 'top 62%', once: true,
+        onEnter: () => { motion.pulseSeq = (motion.pulseSeq || 0) + 1; },
+      });
 
       // keep ScrollTrigger & tonal zones synced when ReviewDesk expands/collapses
       const reviewEl = root.querySelector('#review');

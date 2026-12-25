@@ -51,7 +51,7 @@ test('offline cache contains only local app assets and excludes source entries',
   const worker = read('public/sw.js');
   assert.match(worker, /request\.method !== 'GET'/);
   assert.match(worker, /new URL\(path, self\.registration\.scope\)/);
-  assert.match(worker, /const CACHE = 'redquill-static-v33'/);
+  assert.match(worker, /const CACHE = 'redquill-static-v34'/);
   // v4.5.4: Explore 3D rooms strip scrapped entirely (component, render, CSS)
   assert.doesNotMatch(read('src/App.jsx') + read('src/components/Sections.jsx') + read('src/index.css'), /ExploreStrip|explore-card|explore-strip/);
   // v4.5.1: header page-nav pill and ⌘K button removed (pages remain
@@ -463,6 +463,14 @@ test('the v3.8 cinematic layer ships: dispersion shells, drag orbit, context cur
   assert.ok(!existsSync(path.join(root, 'src/three/CraftScene.jsx')), 'CraftScene removed');
   assert.ok(!existsSync(path.join(root, 'src/pages/LabPage.jsx')), 'LabPage removed');
   assert.ok(!existsSync(path.join(root, 'src/three/LabScene.jsx')), 'LabScene removed');
+  // v4.5.6 finale choreography guards: arrival shockwave pulses, wordmark
+  // click pulse, footer/index reveals, splash breathing, desk busy glow
+  assert.match(motionSrc, /bottom 85%/);
+  assert.match(motionSrc, /onWordDown/);
+  assert.match(motionSrc, /'\.ft > \*'/);
+  assert.match(motionSrc, /'\.index-note'/);
+  assert.match(css, /@keyframes splashBreath/);
+  assert.match(css, /@keyframes deskBusyGlow/);
   assert.ok(existsSync(path.join(root, 'src/components/CommandPalette.jsx')), 'CommandPalette present');
 });
 
