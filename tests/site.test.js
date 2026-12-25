@@ -51,7 +51,9 @@ test('offline cache contains only local app assets and excludes source entries',
   const worker = read('public/sw.js');
   assert.match(worker, /request\.method !== 'GET'/);
   assert.match(worker, /new URL\(path, self\.registration\.scope\)/);
-  assert.match(worker, /const CACHE = 'redquill-static-v31'/);
+  assert.match(worker, /const CACHE = 'redquill-static-v32'/);
+  // v4.5.4: Explore 3D rooms strip scrapped entirely (component, render, CSS)
+  assert.doesNotMatch(read('src/App.jsx') + read('src/components/Sections.jsx') + read('src/index.css'), /ExploreStrip|explore-card|explore-strip/);
   // v4.5.1: header page-nav pill and ⌘K button removed (pages remain
   // reachable via hash routes and the Ctrl+K keyboard palette)
   assert.doesNotMatch(read('src/components/Sections.jsx'), /page-nav|cmd-trigger/);

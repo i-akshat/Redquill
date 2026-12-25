@@ -592,30 +592,6 @@ export function Credit() {
   );
 }
 
-export function ExploreStrip({ onNavigate }) {
-  const rooms = [
-    ['atlas', '01', '3D Atlas', '13 languages in a 3D Fibonacci constellation with live rule filtering.'],
-    ['craft', '02', 'Craft & Shaders', 'GLSL contour terrain, refractive glass inkwell, and camera rack-focus.'],
-    ['lab', '03', 'Security Lab', '3D threat shield matrix with side-by-side risky vs. healed snippets.'],
-  ];
-  return (
-    <section className="explore-strip" aria-label="Explore 3D rooms">
-      <div className="explore-inner">
-        <span className="kicker">interactive 3d rooms</span>
-        <div className="explore-grid">
-          {rooms.map(([id, num, title, desc]) => (
-            <button key={id} type="button" className="explore-card" onClick={() => onNavigate && onNavigate(id)}>
-              <b>{num}</b>
-              <h3>{title} →</h3>
-              <p>{desc}</p>
-            </button>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
 export function Footer({ onTop, onShare }) {
   return (
     <footer>
