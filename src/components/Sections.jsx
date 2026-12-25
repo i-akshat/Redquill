@@ -53,9 +53,9 @@ function Hud() {
   );
 }
 
-export function Header({ page = 'desk', onNavigate = null }) {
+export function Header({ page = 'desk', onNavigate = null, onOpenCmd = null }) {
   const navRef = useRef(null);
-  const pages = ['desk', 'atlas', 'craft'];
+  const pages = ['desk', 'atlas', 'craft', 'lab'];
   const activeIdx = Math.max(0, pages.indexOf(page));
   const nav = (p) => (e) => {
     if (!onNavigate) return;
@@ -75,7 +75,13 @@ export function Header({ page = 'desk', onNavigate = null }) {
           <button type="button" className={page === 'desk' ? 'on' : ''} onClick={() => onNavigate && onNavigate('desk')}>Desk</button>
           <button type="button" className={page === 'atlas' ? 'on' : ''} onClick={() => onNavigate && onNavigate('atlas')}>3D Atlas</button>
           <button type="button" className={page === 'craft' ? 'on' : ''} onClick={() => onNavigate && onNavigate('craft')}>Craft</button>
+          <button type="button" className={page === 'lab' ? 'on' : ''} onClick={() => onNavigate && onNavigate('lab')}>Lab</button>
         </nav>
+        {onOpenCmd && (
+          <button type="button" className="cmd-trigger" onClick={onOpenCmd} title="Command Palette (Ctrl+K)" aria-label="Open command palette">
+            ⌘K
+          </button>
+        )}
         <Hud />
         <button id="install-app" type="button">Install</button>
         <a href="#review" onClick={(e) => { if (page !== 'desk' && onNavigate) { e.preventDefault(); onNavigate('desk', '#review'); } }}>review code</a>
@@ -326,7 +332,17 @@ export function Specimen() {
             </div>
             <span className="spec-meter">{100 - wipe}% healed</span>
           </div>
-          <div className="paper spec-compare" id="specimen" data-lenis-prevent style={{ '--wipe': `${wipe}%` }}>
+          <div
+            className="paper spec-compare"
+            id="specimen"
+            data-lenis-prevent
+            style={{ '--wipe': `${wipe}%` }}
+            onPointerMove={(e) => {
+              const r = e.currentTarget.getBoundingClientRect();
+              e.currentTarget.style.setProperty('--lx', `${((e.clientX - r.left) / Math.max(1, r.width)) * 100}%`);
+              e.currentTarget.style.setProperty('--ly', `${((e.clientY - r.top) / Math.max(1, r.height)) * 100}%`);
+            }}
+          >
             <div className="paper-layer paper-risky">
               {lines.map((l) => (
                 <div

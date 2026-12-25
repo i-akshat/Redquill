@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Environment, Float, Sparkles, useGLTF } from '@react-three/drei';
-import { EffectComposer, Bloom } from '@react-three/postprocessing';
+import { EffectComposer, Bloom, DepthOfField } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import { REDUCED } from '../store';
 
@@ -250,6 +250,7 @@ export default function CraftScene({ mode = 0, camIdx = 0, wireframe = false }) 
       <Sparkles count={REDUCED ? 15 : 65} scale={[9, 5, 5]} size={2.8} speed={REDUCED ? 0 : 0.35} color="#ffa03d" opacity={0.5} />
       {!REDUCED && (
         <EffectComposer multisampling={0}>
+          <DepthOfField focusDistance={0.012 + camIdx * 0.008} focalLength={0.035} bokehScale={1.8} />
           <Bloom intensity={0.32} luminanceThreshold={0.68} luminanceSmoothing={0.35} mipmapBlur />
         </EffectComposer>
       )}

@@ -446,6 +446,9 @@ test('the v3.8 cinematic layer ships: dispersion shells, drag orbit, context cur
   assert.ok(existsSync(path.join(root, 'src/pages/CraftPage.jsx')), 'CraftPage present');
   assert.ok(existsSync(path.join(root, 'src/three/AtlasScene.jsx')), 'AtlasScene present');
   assert.ok(existsSync(path.join(root, 'src/three/CraftScene.jsx')), 'CraftScene present');
+  assert.ok(existsSync(path.join(root, 'src/pages/LabPage.jsx')), 'LabPage present');
+  assert.ok(existsSync(path.join(root, 'src/three/LabScene.jsx')), 'LabScene present');
+  assert.ok(existsSync(path.join(root, 'src/components/CommandPalette.jsx')), 'CommandPalette present');
 });
 
 test('version tags create a tested GitHub release and publish the static package', () => {

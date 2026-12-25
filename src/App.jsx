@@ -8,6 +8,8 @@ import InkField from './components/InkField';
 import ReviewDesk from './review/ReviewDesk';
 import AtlasPage from './pages/AtlasPage';
 import CraftPage from './pages/CraftPage';
+import LabPage from './pages/LabPage';
+import CommandPalette from './components/CommandPalette';
 import { Header, Hero, Cards, Specimen, Manifesto, HGal, LanguageIndex, Story, WordmarkStrip, Marquee, Credit, Footer, ChapterRail } from './components/Sections';
 import useMotion from './hooks/useMotion';
 import { motion, REDUCED, scrollToEl } from './store';
@@ -45,8 +47,18 @@ function GlowFollower() {
   return <div ref={ref} className="glow-follow" aria-hidden="true" />;
 }
 
+const PAGE_HASHES = new Set(['desk', 'atlas', 'craft', 'lab']);
+
+function initialPage() {
+  if (typeof window === 'undefined') return 'desk';
+  const h = window.location.hash.replace('#', '').toLowerCase();
+  return PAGE_HASHES.has(h) ? h : 'desk';
+}
+
 export default function App() {
-  const [page, setPage] = useState('desk');
+  const [page, setPage] = useState(initialPage);
+  const [cmdOpen, setCmdOpen] = useState(false);
+  const [presetPayload, setPresetPayload] = useState(null);
   const [lang, setLang] = useState('Auto-detect');
   const [toastMsg, setToastMsg] = useState('');
   const [degraded, setDegraded] = useState(false);
@@ -138,6 +150,12 @@ export default function App() {
 
   const navigatePage = useCallback((nextPage, targetSel = null) => {
     setPage(nextPage);
+    if (typeof window !== 'undefined' && PAGE_HASHES.has(nextPage) && !targetSel) {
+      const nextHash = `#${nextPage}`;
+      if (window.location.hash !== nextHash) {
+        window.history.pushState(null, '', nextHash);
+      }
+    }
     if (nextPage !== 'desk') {
       document.body.classList.remove('act-light');
     }
@@ -151,11 +169,47 @@ export default function App() {
     });
   }, []);
 
+  useEffect(() => {
+    const onHash = () => {
+      const h = window.location.hash.replace('#', '').toLowerCase();
+      if (PAGE_HASHES.has(h)) setPage(h);
+    };
+    const onKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCmdOpen((v) => !v);
+      }
+    };
+    window.addEventListener('hashchange', onHash);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('hashchange', onHash);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, []);
+
   const launchFromAtlas = useCallback((picked) => {
     setLang(picked);
     showToast(`${picked} selected`);
     navigatePage('desk', '#review');
   }, [navigatePage, showToast]);
+
+  const tryThreatInDesk = useCallback((pickedLang, snippet) => {
+    setPresetPayload({ lang: pickedLang, code: snippet, nonce: Date.now() });
+    showToast(`${pickedLang} threat loaded`);
+    navigatePage('desk', '#review');
+  }, [navigatePage, showToast]);
+
+  const loadSampleCmd = useCallback((pickedLang) => {
+    const samples = {
+      Python: 'def login(user, pw):\n  q = "SELECT * FROM u WHERE n=\'" + user\n  return db.execute(q).fetchone()\n',
+      JavaScript: 'function run(req) {\n  return eval(req.query.expr);\n}\n',
+      'C++': 'void f(const char* s) {\n  char b[16];\n  strcpy(b, s);\n}\n',
+      SQL: 'DELETE FROM sessions;\n',
+    };
+    setPresetPayload({ lang: pickedLang, code: samples[pickedLang] || '', nonce: Date.now() });
+    navigatePage('desk', '#review');
+  }, [navigatePage]);
 
   // PWA install flow (native prompt where supported, guided fallback otherwise)
   useEffect(() => {
@@ -240,7 +294,7 @@ export default function App() {
       <div className="vignette" aria-hidden="true" />
       <div className="grain" aria-hidden="true" />
 
-      <Header page={page} onNavigate={navigatePage} />
+      <Header page={page} onNavigate={navigatePage} onOpenCmd={() => setCmdOpen(true)} />
       <dialog id="install-help" className="install-help" aria-labelledby="install-title">
         <h2 id="install-title">Keep Redquill close.</h2>
         <p id="install-instructions">Open your browser’s menu and choose “Install app” or “Add to Home Screen”.</p>
@@ -257,7 +311,7 @@ export default function App() {
           <LanguageIndex onPick={pickLanguage} activeLang={lang} />
           <Story />
           <WordmarkStrip />
-          <ReviewDesk lang={lang} setLang={setLang} onToast={showToast} demoNonce={demoNonce} />
+          <ReviewDesk lang={lang} setLang={setLang} onToast={showToast} demoNonce={demoNonce} presetPayload={presetPayload} />
           <Marquee />
           <Credit />
         </main>
@@ -265,7 +319,9 @@ export default function App() {
       </div>
       {page === 'atlas' && <AtlasPage activeLang={lang} onLaunchReview={launchFromAtlas} />}
       {page === 'craft' && <CraftPage onGoDesk={() => navigatePage('desk', '#review')} />}
+      {page === 'lab' && <LabPage onTryThreat={tryThreatInDesk} />}
       <Footer onTop={toTop} onShare={copyLink} />
+      <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} onNavigate={navigatePage} onLoadSample={loadSampleCmd} />
 
       <Cursor />
       {tipWord && (

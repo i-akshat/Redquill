@@ -86,8 +86,14 @@ export default function AtlasScene({ languages, activeLang, onSelectLang, autoOr
   }), []);
 
   useEffect(() => {
-    return () => filamentGeo.dispose();
-  }, [filamentGeo]);
+    const nd = nodes.find((x) => x.lang === activeLang);
+    if (!nd) return;
+    const [x, y, z] = nd.pos;
+    dragRef.current.tyaw = -Math.atan2(x, z);
+    dragRef.current.tpitch = THREE.MathUtils.clamp(Math.atan2(y, Math.hypot(x, z)) * 0.65, -0.65, 0.65);
+  }, [activeLang, nodes]);
+
+  useEffect(() => () => filamentGeo.dispose(), [filamentGeo]);
 
   useEffect(() => {
     const el = gl.domElement;

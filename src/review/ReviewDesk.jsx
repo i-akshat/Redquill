@@ -126,7 +126,7 @@ function saveFile(name, text) {
   } catch (e) { /* download unavailable */ }
 }
 
-export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
+export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0, presetPayload = null }) {
   const [code, setCode] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
@@ -152,6 +152,12 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
   const [ruleTitle, setRuleTitle] = useState('');
   const [rulePattern, setRulePattern] = useState('');
   const [ruleSev, setRuleSev] = useState('medium');
+  const [liveScan, setLiveScan] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [history, setHistory] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('redquill.history') || '[]'); } catch { return []; }
+  });
+  const [issueCursor, setIssueCursor] = useState(-1);
 
   const stampTimer = useRef(0);
   const folderRef = useRef(null);
@@ -375,6 +381,18 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
     setFilter('all');
     setTab(0);
     setResult(r);
+    setIssueCursor(-1);
+    setHistory((prev) => {
+      const entry = {
+        ts: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        lang: r.language || lang,
+        count: r.issues.length,
+        code: code.slice(0, MAX_CHARS),
+      };
+      const next = [entry, ...prev.filter((x) => x.code !== entry.code)].slice(0, 8);
+      try { localStorage.setItem('redquill.history', JSON.stringify(next)); } catch {}
+      return next;
+    });
     const hasHigh = !!(r.severityCounts?.critical || r.severityCounts?.high);
     motion.deskMood = r.issues.length === 0 ? 1 : (hasHigh ? -1 : 0);
     if (r.issues.length === 0) motion.burstSeq = (motion.burstSeq || 0) + 1;
@@ -475,8 +493,35 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
 
   // external triggers (arc card click, horizontal gallery pick)
   useEffect(() => {
-    if (demoNonce > 0) demo();
-  }, [demoNonce, demo]);
+    if (!presetPayload || !presetPayload.nonce) return;
+    readIdRef.current++;
+    if (fileRef.current) fileRef.current.value = '';
+    setCode(presetPayload.code || '');
+    setLang(presetPayload.lang || 'Auto-detect');
+    extRef.current = EXT[presetPayload.lang] || 'txt';
+    setMsg(`${presetPayload.lang || 'Sample'} loaded locally. Press Annotate.`);
+  }, [presetPayload, setLang]);
+
+  useEffect(() => {
+    if (!liveScan || busy || !code.trim()) return undefined;
+    const lc = code.split(/\r\n|\r|\n/).length;
+    if (code.length > MAX_CHARS || lc > MAX_LINES) return undefined;
+    const timer = setTimeout(() => {
+      try {
+        const r = RedquillReview.review(code, lang);
+        setResult(r);
+        setMsg('Live scan · source stayed in your browser.');
+      } catch {}
+    }, 450);
+    return () => clearTimeout(timer);
+  }, [liveScan, code, lang, busy]);
+
+  const htmlReportText = (r) => `<!doctype html><html lang="en"><meta charset="utf-8"><title>Redquill Audit Report</title>` +
+    `<style>body{font-family:system-ui,sans-serif;max-width:860px;margin:40px auto;padding:0 20px;background:#f4f1ea;color:#141210}` +
+    `h1{font-size:28px}li{margin:10px 0;padding:10px 14px;background:#fff;border-left:4px solid #c22600;border-radius:6px}` +
+    `</style><body><h1>Redquill Local Audit</h1><p>${r.summary}</p><ul>` +
+    r.issues.map((i) => `<li><b>[${i.severity}]</b> ${i.line ? 'Line ' + i.line + ' · ' : ''}${i.title}: ${i.why} <em>Fix: ${i.fix}</em></li>`).join('') +
+    `</ul></body></html>`;
 
   const clear = () => {
     readIdRef.current++;
@@ -716,6 +761,32 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
               ? `${sorted.length} note${sorted.length > 1 ? 's' : ''} in the margin${result.omittedFindings ? ` · first ${sorted.length} shown` : ''}`
               : 'Nothing in the margin'}
           </h3>
+          {visible.length > 0 && (
+            <div className="issue-stepper" role="group" aria-label="Step between findings">
+              <button
+                type="button"
+                className="btn sm ghost"
+                onClick={() => {
+                  const next = issueCursor <= 0 ? visible.length - 1 : issueCursor - 1;
+                  setIssueCursor(next);
+                  jumpTo(visible[next]);
+                }}
+              >
+                ↑ Prev
+              </button>
+              <button
+                type="button"
+                className="btn sm ghost"
+                onClick={() => {
+                  const next = (issueCursor + 1) % visible.length;
+                  setIssueCursor(next);
+                  jumpTo(visible[next]);
+                }}
+              >
+                ↓ Next
+              </button>
+            </div>
+          )}
         </div>
         {!sorted.length && (
           <div className="clean">
@@ -821,6 +892,7 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
           <button type="button" className="btn sm ghost" onClick={(e) => copyText(reportText(result), e.currentTarget, 'Copied ✓')}>Copy report</button>
           <button type="button" className="btn sm ghost" onClick={() => dlfile('redquill-report.md', reportText(result))}>Report .md</button>
           <button type="button" className="btn sm ghost" onClick={() => dlfile('redquill-report.sarif', sarifText(result))}>SARIF</button>
+          <button type="button" className="btn sm ghost" onClick={() => dlfile('redquill-report.html', htmlReportText(result))}>HTML</button>
         </div>
         <div className="pages-view" role="tabpanel" id="desk-panel" aria-labelledby={`desk-tab-${tab}`}>
           {tab === 0 && annotated && (
@@ -1001,6 +1073,14 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
             <button className={'btn sm' + (rulesOpen ? ' on' : ' ghost')} type="button" onClick={() => setRulesOpen((v) => !v)}>
               Rules ({RedquillReview.ruleCount + customRules.length})
             </button>
+            <button className={'btn sm' + (liveScan ? ' on' : ' ghost')} type="button" onClick={() => setLiveScan((v) => !v)} aria-pressed={liveScan}>
+              {liveScan ? 'Live: ON' : 'Live scan'}
+            </button>
+            {history.length > 0 && (
+              <button className={'btn sm' + (historyOpen ? ' on' : ' ghost')} type="button" onClick={() => setHistoryOpen((v) => !v)}>
+                History ({history.length})
+              </button>
+            )}
             <span className="sp" />
             <button className="btn" id="go" type="button" disabled={busy} onClick={runReview}>
               {busy ? 'Annotating…' : 'Annotate this code'}
@@ -1077,6 +1157,26 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0 }) {
                   </button>
                 ))}
               </div>
+            </div>
+          )}
+          {historyOpen && history.length > 0 && (
+            <div className="folder-strip" role="group" aria-label="Local review history">
+              {history.map((h, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  className="folder-file"
+                  onClick={() => {
+                    readIdRef.current++;
+                    setCode(h.code);
+                    setLang(h.lang);
+                    setMsg(`Restored ${h.lang} session (${h.ts}).`);
+                  }}
+                >
+                  <span>{h.lang} · {h.ts}</span>
+                  <b>{h.count}</b>
+                </button>
+              ))}
             </div>
           )}
           <div className="ta">
