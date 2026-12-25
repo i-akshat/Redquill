@@ -870,6 +870,7 @@ body.act-light .alt-val{color:#6f6a61}
   .rq-splash{display:none}
   .mega-disc,.sticker,.hero-cue::after,.aurora,.contours{animation:none!important}
 }
+.page-back{position:fixed;top:calc(74px + env(safe-area-inset-top,0px));left:calc(var(--mx) + clamp(14px,2.5vw,34px));z-index:60}
 .drop-hint{position:fixed;inset:18px;z-index:120;display:grid;place-items:center;border:2px dashed var(--red);border-radius:24px;background:color-mix(in srgb,var(--paper) 88%,transparent);font:800 clamp(24px,4.5vw,46px) Inter,system-ui,sans-serif;letter-spacing:-.03em;color:var(--ink);pointer-events:none}
 section[id],footer{scroll-margin-top:84px}
 #review:target,#specimen:target,#hgal-sec:target,#story:target{animation:targetPulse 1.2s ease-out}

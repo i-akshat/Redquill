@@ -50,9 +50,10 @@ function GlowFollower() {
 const PAGE_HASHES = new Set(['desk', 'atlas', 'craft', 'lab']);
 
 function initialPage() {
-  if (typeof window === 'undefined') return 'desk';
-  const h = window.location.hash.replace('#', '').toLowerCase();
-  return PAGE_HASHES.has(h) ? h : 'desk';
+  // The main site always opens on the Desk. A stale page hash in the URL
+  // (#lab from an earlier visit) must never strand a fresh load on a
+  // subpage; page hashes only take effect on in-session hashchange.
+  return 'desk';
 }
 
 export default function App() {
@@ -170,8 +171,17 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    // Ignore the initial-load hashchange (browsers fire it when opening a
+    // URL that already carries #lab/#atlas): a fresh load always lands on
+    // Desk; only later, deliberate hash changes switch pages.
+    const initialHash = window.location.hash.replace('#', '').toLowerCase();
+    let firstHash = true;
     const onHash = () => {
       const h = window.location.hash.replace('#', '').toLowerCase();
+      if (firstHash) {
+        firstHash = false;
+        if (h === initialHash) return;
+      }
       if (PAGE_HASHES.has(h)) setPage(h);
     };
     const onKey = (e) => {
@@ -295,6 +305,9 @@ export default function App() {
       <div className="grain" aria-hidden="true" />
 
       <Header page={page} onNavigate={navigatePage} />
+      {page !== 'desk' && (
+        <button type="button" className="btn ghost sm page-back" onClick={() => navigatePage('desk')}>← Desk</button>
+      )}
       <dialog id="install-help" className="install-help" aria-labelledby="install-title">
         <h2 id="install-title">Keep Redquill close.</h2>
         <p id="install-instructions">Open your browser’s menu and choose “Install app” or “Add to Home Screen”.</p>
