@@ -294,7 +294,7 @@ export default function App() {
       <div className="vignette" aria-hidden="true" />
       <div className="grain" aria-hidden="true" />
 
-      <Header page={page} onNavigate={navigatePage} onOpenCmd={() => setCmdOpen(true)} />
+      <Header page={page} onNavigate={navigatePage} />
       <dialog id="install-help" className="install-help" aria-labelledby="install-title">
         <h2 id="install-title">Keep Redquill close.</h2>
         <p id="install-instructions">Open your browser’s menu and choose “Install app” or “Add to Home Screen”.</p>

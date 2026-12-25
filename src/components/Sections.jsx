@@ -3,7 +3,6 @@ import RedquillReview from '../review/engine.js';
 import QuillStage from '../three/QuillScene';
 import { scrollToEl } from '../store';
 import { highlightLine } from '../review/highlight.jsx';
-import Glide from './Glide';
 
 export const LANGS = [
   'JavaScript', 'TypeScript', 'Python', 'Java', 'C', 'C++', 'Go',
@@ -53,10 +52,7 @@ function Hud() {
   );
 }
 
-export function Header({ page = 'desk', onNavigate = null, onOpenCmd = null }) {
-  const navRef = useRef(null);
-  const pages = ['desk', 'atlas', 'craft', 'lab'];
-  const activeIdx = Math.max(0, pages.indexOf(page));
+export function Header({ page = 'desk', onNavigate = null }) {
   const nav = (p) => (e) => {
     if (!onNavigate) return;
     e.preventDefault();
@@ -70,18 +66,6 @@ export function Header({ page = 'desk', onNavigate = null, onOpenCmd = null }) {
         <strong className="creator-name">Akshat Verma</strong>
       </div>
       <div className="hr">
-        <nav className="page-nav" ref={navRef} aria-label="Primary pages">
-          <Glide containerRef={navRef} active={activeIdx} variant="pill" />
-          <button type="button" className={page === 'desk' ? 'on' : ''} onClick={() => onNavigate && onNavigate('desk')}>Desk</button>
-          <button type="button" className={page === 'atlas' ? 'on' : ''} onClick={() => onNavigate && onNavigate('atlas')}>3D Atlas</button>
-          <button type="button" className={page === 'craft' ? 'on' : ''} onClick={() => onNavigate && onNavigate('craft')}>Craft</button>
-          <button type="button" className={page === 'lab' ? 'on' : ''} onClick={() => onNavigate && onNavigate('lab')}>Lab</button>
-        </nav>
-        {onOpenCmd && (
-          <button type="button" className="cmd-trigger" onClick={onOpenCmd} title="Command Palette (Ctrl+K)" aria-label="Open command palette">
-            ⌘K
-          </button>
-        )}
         <Hud />
         <button id="install-app" type="button">Install</button>
         <a href="#review" onClick={(e) => { if (page !== 'desk' && onNavigate) { e.preventDefault(); onNavigate('desk', '#review'); } }}>review code</a>

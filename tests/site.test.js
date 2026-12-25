@@ -51,7 +51,10 @@ test('offline cache contains only local app assets and excludes source entries',
   const worker = read('public/sw.js');
   assert.match(worker, /request\.method !== 'GET'/);
   assert.match(worker, /new URL\(path, self\.registration\.scope\)/);
-  assert.match(worker, /const CACHE = 'redquill-static-v28'/);
+  assert.match(worker, /const CACHE = 'redquill-static-v29'/);
+  // v4.5.1: header page-nav pill and ⌘K button removed (pages remain
+  // reachable via hash routes and the Ctrl+K keyboard palette)
+  assert.doesNotMatch(read('src/components/Sections.jsx'), /page-nav|cmd-trigger/);
   // desk world pauses and fades out on Atlas/Craft/Lab pages instead of
   // rendering (and bleeding through) behind them
   assert.match(read('src/App.jsx'), /page !== 'desk' \? 'never'/);
