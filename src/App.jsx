@@ -6,9 +6,6 @@ import Gate from './components/Gate';
 import Cursor from './components/Cursor';
 import InkField from './components/InkField';
 import ReviewDesk from './review/ReviewDesk';
-import AtlasPage from './pages/AtlasPage';
-import CraftPage from './pages/CraftPage';
-import LabPage from './pages/LabPage';
 import CommandPalette from './components/CommandPalette';
 import { Header, Hero, Cards, Specimen, Manifesto, HGal, LanguageIndex, Story, WordmarkStrip, Marquee, Credit, Footer, ChapterRail } from './components/Sections';
 import useMotion from './hooks/useMotion';
@@ -47,17 +44,7 @@ function GlowFollower() {
   return <div ref={ref} className="glow-follow" aria-hidden="true" />;
 }
 
-const PAGE_HASHES = new Set(['desk', 'atlas', 'craft', 'lab']);
-
-function initialPage() {
-  // The main site always opens on the Desk. A stale page hash in the URL
-  // (#lab from an earlier visit) must never strand a fresh load on a
-  // subpage; page hashes only take effect on in-session hashchange.
-  return 'desk';
-}
-
 export default function App() {
-  const [page, setPage] = useState(initialPage);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [presetPayload, setPresetPayload] = useState(null);
   const [lang, setLang] = useState('Auto-detect');
@@ -149,66 +136,16 @@ export default function App() {
     }
   }, [showToast]);
 
-  const navigatePage = useCallback((nextPage, targetSel = null) => {
-    setPage(nextPage);
-    if (typeof window !== 'undefined' && PAGE_HASHES.has(nextPage) && !targetSel) {
-      const nextHash = `#${nextPage}`;
-      if (window.location.hash !== nextHash) {
-        window.history.pushState(null, '', nextHash);
-      }
-    }
-    if (nextPage !== 'desk') {
-      document.body.classList.remove('act-light');
-    }
-    requestAnimationFrame(() => {
-      if (targetSel) {
-        const el = document.querySelector(targetSel);
-        if (el) { scrollToEl(el, -70); return; }
-      }
-      window.scrollTo({ top: 0, behavior: 'auto' });
-      if (motion.lenis) motion.lenis.scrollTo(0, { immediate: true });
-    });
-  }, []);
-
   useEffect(() => {
-    // Ignore the initial-load hashchange (browsers fire it when opening a
-    // URL that already carries #lab/#atlas): a fresh load always lands on
-    // Desk; only later, deliberate hash changes switch pages.
-    const initialHash = window.location.hash.replace('#', '').toLowerCase();
-    let firstHash = true;
-    const onHash = () => {
-      const h = window.location.hash.replace('#', '').toLowerCase();
-      if (firstHash) {
-        firstHash = false;
-        if (h === initialHash) return;
-      }
-      if (PAGE_HASHES.has(h)) setPage(h);
-    };
     const onKey = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setCmdOpen((v) => !v);
       }
     };
-    window.addEventListener('hashchange', onHash);
     window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('hashchange', onHash);
-      window.removeEventListener('keydown', onKey);
-    };
+    return () => window.removeEventListener('keydown', onKey);
   }, []);
-
-  const launchFromAtlas = useCallback((picked) => {
-    setLang(picked);
-    showToast(`${picked} selected`);
-    navigatePage('desk', '#review');
-  }, [navigatePage, showToast]);
-
-  const tryThreatInDesk = useCallback((pickedLang, snippet) => {
-    setPresetPayload({ lang: pickedLang, code: snippet, nonce: Date.now() });
-    showToast(`${pickedLang} threat loaded`);
-    navigatePage('desk', '#review');
-  }, [navigatePage, showToast]);
 
   const loadSampleCmd = useCallback((pickedLang) => {
     const samples = {
@@ -218,8 +155,8 @@ export default function App() {
       SQL: 'DELETE FROM sessions;\n',
     };
     setPresetPayload({ lang: pickedLang, code: samples[pickedLang] || '', nonce: Date.now() });
-    navigatePage('desk', '#review');
-  }, [navigatePage]);
+    scrollToEl(document.querySelector('#review'), -70);
+  }, []);
 
   // PWA install flow (native prompt where supported, guided fallback otherwise)
   useEffect(() => {
@@ -276,10 +213,10 @@ export default function App() {
       <a className="skip" href="#review">Skip to code review</a>
       <div id="toast" role="status" aria-live="polite" className={toastMsg ? 'on' : ''}>{toastMsg}</div>
       <div id="pg" aria-hidden="true" />
-      <div className="glwrap" aria-hidden="true" style={{ opacity: page === 'desk' ? 1 : 0 }}>
+      <div className="glwrap" aria-hidden="true">
         <ErrorBoundary>
         <Canvas
-          frameloop={page !== 'desk' ? 'never' : REDUCED ? 'demand' : 'always'}
+          frameloop={REDUCED ? 'demand' : 'always'}
           dpr={degraded ? 1 : [1, small ? 1.25 : 1.5]}
           camera={{ fov: 40, near: 0.1, far: 60, position: [0, 0.35, 9.2] }}
           gl={{ alpha: true, antialias: true, powerPreference: 'high-performance', stencil: false }}
@@ -304,17 +241,14 @@ export default function App() {
       <div className="vignette" aria-hidden="true" />
       <div className="grain" aria-hidden="true" />
 
-      <Header page={page} onNavigate={navigatePage} />
-      {page !== 'desk' && (
-        <button type="button" className="btn ghost sm page-back" onClick={() => navigatePage('desk')}>← Desk</button>
-      )}
+      <Header />
       <dialog id="install-help" className="install-help" aria-labelledby="install-title">
         <h2 id="install-title">Keep Redquill close.</h2>
         <p id="install-instructions">Open your browser’s menu and choose “Install app” or “Add to Home Screen”.</p>
         <button id="install-close" className="btn sm ghost" type="button">Continue browsing</button>
       </dialog>
 
-      <div hidden={page !== 'desk'}>
+      <div>
         <main id="top">
           <Hero />
           <Cards />
@@ -330,11 +264,8 @@ export default function App() {
         </main>
         <ChapterRail />
       </div>
-      {page === 'atlas' && <AtlasPage activeLang={lang} onLaunchReview={launchFromAtlas} />}
-      {page === 'craft' && <CraftPage onGoDesk={() => navigatePage('desk', '#review')} />}
-      {page === 'lab' && <LabPage onTryThreat={tryThreatInDesk} />}
       <Footer onTop={toTop} onShare={copyLink} />
-      <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} onNavigate={navigatePage} onLoadSample={loadSampleCmd} />
+      <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} onLoadSample={loadSampleCmd} />
 
       <Cursor />
       {tipWord && (

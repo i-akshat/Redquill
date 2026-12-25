@@ -52,15 +52,10 @@ function Hud() {
   );
 }
 
-export function Header({ page = 'desk', onNavigate = null }) {
-  const nav = (p) => (e) => {
-    if (!onNavigate) return;
-    e.preventDefault();
-    onNavigate(p);
-  };
+export function Header() {
   return (
     <header id="site-header">
-      <a className="logo" href="#top" aria-label="Redquill home" onClick={nav('desk')}>Red<i>quill</i></a>
+      <a className="logo" href="#top" aria-label="Redquill home">Red<i>quill</i></a>
       <div className="creator-lockup" aria-label="Independent project by Akshat Verma">
         <span className="creator-note">An independent project by</span>
         <strong className="creator-name">Akshat Verma</strong>
@@ -68,7 +63,7 @@ export function Header({ page = 'desk', onNavigate = null }) {
       <div className="hr">
         <Hud />
         <button id="install-app" type="button">Install</button>
-        <a href="#review" onClick={(e) => { if (page !== 'desk' && onNavigate) { e.preventDefault(); onNavigate('desk', '#review'); } }}>review code</a>
+        <a href="#review">review code</a>
       </div>
     </header>
   );

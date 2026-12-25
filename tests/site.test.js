@@ -51,7 +51,7 @@ test('offline cache contains only local app assets and excludes source entries',
   const worker = read('public/sw.js');
   assert.match(worker, /request\.method !== 'GET'/);
   assert.match(worker, /new URL\(path, self\.registration\.scope\)/);
-  assert.match(worker, /const CACHE = 'redquill-static-v32'/);
+  assert.match(worker, /const CACHE = 'redquill-static-v33'/);
   // v4.5.4: Explore 3D rooms strip scrapped entirely (component, render, CSS)
   assert.doesNotMatch(read('src/App.jsx') + read('src/components/Sections.jsx') + read('src/index.css'), /ExploreStrip|explore-card|explore-strip/);
   // v4.5.1: header page-nav pill and ⌘K button removed (pages remain
@@ -59,13 +59,11 @@ test('offline cache contains only local app assets and excludes source entries',
   assert.doesNotMatch(read('src/components/Sections.jsx'), /page-nav|cmd-trigger/);
   // v4.5.2: fresh loads always land on Desk (stale #lab hashes can't strand
   // the main site); subpages get a visible way back
-  assert.match(read('src/App.jsx'), /function initialPage\(\) \{[\s\S]{0,300}return 'desk';/);
-  assert.match(read('src/App.jsx'), /page-back/);
-  assert.match(read('src/App.jsx'), /initialHash/);
-  // desk world pauses and fades out on Atlas/Craft/Lab pages instead of
-  // rendering (and bleeding through) behind them
-  assert.match(read('src/App.jsx'), /page !== 'desk' \? 'never'/);
-  assert.match(read('src/App.jsx'), /opacity: page === 'desk' \? 1 : 0/);
+  assert.doesNotMatch(read('src/App.jsx'), /function initialPage/);
+  assert.doesNotMatch(read('src/App.jsx'), /page-back|initialHash|PAGE_HASHES/);
+  // v4.5.5: Atlas/Craft/Lab pages removed entirely; single-page desk app
+  assert.doesNotMatch(read('src/App.jsx'), /page !== 'desk' \? 'never'/);
+  assert.doesNotMatch(read('src/App.jsx'), /opacity: page === 'desk'/);
   assert.match(worker, /cache\.put\(page, response\.clone\(\)\)/);
   assert.match(worker, /caches\.match\(request\)/);
   assert.doesNotMatch(worker, /https?:\/\//);
@@ -129,7 +127,7 @@ test('the production build emits a complete, self-contained static site', () => 
 
 test('reduced motion keeps the story readable and stills the 3D', () => {
   assert.match(read('src/store.js'), /prefers-reduced-motion: reduce/);
-  assert.match(read('src/App.jsx'), /frameloop=\{page !== 'desk' \? 'never' : REDUCED \? 'demand' : 'always'\}/);
+  assert.match(read('src/App.jsx'), /frameloop=\{REDUCED \? 'demand' : 'always'\}/);
   assert.match(read('src/index.css'), /prefers-reduced-motion:reduce\)\{[\s\S]*?\.story\.is-pinned \.story-step\{position:relative[\s\S]*?visibility:visible!important/);
   assert.match(read('src/components/Cursor.jsx'), /if \(REDUCED\) return null/);
 });
@@ -459,12 +457,12 @@ test('the v3.8 cinematic layer ships: dispersion shells, drag orbit, context cur
   assert.match(css, /\.glwrap\{[^}]*100lvh/);
   assert.match(css, /body\.act-light \.glwrap\{background:#f4f1ea\}/);
   assert.match(world, /w\.belt\.mat\.opacity = 0\.5 \* env/);
-  assert.ok(existsSync(path.join(root, 'src/pages/AtlasPage.jsx')), 'AtlasPage present');
-  assert.ok(existsSync(path.join(root, 'src/pages/CraftPage.jsx')), 'CraftPage present');
-  assert.ok(existsSync(path.join(root, 'src/three/AtlasScene.jsx')), 'AtlasScene present');
-  assert.ok(existsSync(path.join(root, 'src/three/CraftScene.jsx')), 'CraftScene present');
-  assert.ok(existsSync(path.join(root, 'src/pages/LabPage.jsx')), 'LabPage present');
-  assert.ok(existsSync(path.join(root, 'src/three/LabScene.jsx')), 'LabScene present');
+  assert.ok(!existsSync(path.join(root, 'src/pages/AtlasPage.jsx')), 'AtlasPage removed');
+  assert.ok(!existsSync(path.join(root, 'src/pages/CraftPage.jsx')), 'CraftPage removed');
+  assert.ok(!existsSync(path.join(root, 'src/three/AtlasScene.jsx')), 'AtlasScene removed');
+  assert.ok(!existsSync(path.join(root, 'src/three/CraftScene.jsx')), 'CraftScene removed');
+  assert.ok(!existsSync(path.join(root, 'src/pages/LabPage.jsx')), 'LabPage removed');
+  assert.ok(!existsSync(path.join(root, 'src/three/LabScene.jsx')), 'LabScene removed');
   assert.ok(existsSync(path.join(root, 'src/components/CommandPalette.jsx')), 'CommandPalette present');
 });
 
