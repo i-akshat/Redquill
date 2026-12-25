@@ -653,6 +653,7 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0, pres
     const original = btn.textContent;
     try {
       await navigator.clipboard.writeText(text);
+      motion.pulseSeq = (motion.pulseSeq || 0) + 1;
       btn.textContent = doneLabel;
       onToast(doneLabel === 'Copied ✓' ? 'Copied to clipboard' : doneLabel);
     } catch (e) {

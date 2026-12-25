@@ -431,7 +431,6 @@ export function ChapterRail() {
     if (!nav) return undefined;
     const btns = [...nav.querySelectorAll('button[data-act]')];
     const altVal = nav.querySelector('#alt-val');
-    const altNeedle = nav.querySelector('#alt-needle');
     let raf = 0;
     const update = () => {
       raf = 0;
@@ -457,7 +456,7 @@ export function ChapterRail() {
       const maxY = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
       const pct = Math.max(0, Math.min(1, sy / maxY));
       if (altVal) altVal.textContent = String(Math.round(pct * 100)).padStart(2, '0');
-      if (altNeedle) altNeedle.style.setProperty('--alt', pct.toFixed(3));
+      nav.style.setProperty('--alt', pct.toFixed(3));
     };
     const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
     update();

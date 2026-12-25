@@ -51,7 +51,7 @@ test('offline cache contains only local app assets and excludes source entries',
   const worker = read('public/sw.js');
   assert.match(worker, /request\.method !== 'GET'/);
   assert.match(worker, /new URL\(path, self\.registration\.scope\)/);
-  assert.match(worker, /const CACHE = 'redquill-static-v34'/);
+  assert.match(worker, /const CACHE = 'redquill-static-v35'/);
   // v4.5.4: Explore 3D rooms strip scrapped entirely (component, render, CSS)
   assert.doesNotMatch(read('src/App.jsx') + read('src/components/Sections.jsx') + read('src/index.css'), /ExploreStrip|explore-card|explore-strip/);
   // v4.5.1: header page-nav pill and ⌘K button removed (pages remain
@@ -471,6 +471,14 @@ test('the v3.8 cinematic layer ships: dispersion shells, drag orbit, context cur
   assert.match(motionSrc, /'\.index-note'/);
   assert.match(css, /@keyframes splashBreath/);
   assert.match(css, /@keyframes deskBusyGlow/);
+  // v4.5.7 scroll-animation guards: rail progress fill, specimen parallax,
+  // pulse feedback on picks/copies, credit badge + quill drift, hue progress
+  assert.match(css, /\.alt-ticks::before/);
+  assert.match(read('src/components/Sections.jsx'), /nav\.style\.setProperty\('--alt'/);
+  assert.match(motionSrc, /'\.spt'/);
+  assert.match(motionSrc, /'\.badge-credit'/);
+  assert.match(motionSrc, /hue-rotate\(50deg\)/);
+  assert.match(read('src/App.jsx'), /motion\.pulseSeq/);
   assert.ok(existsSync(path.join(root, 'src/components/CommandPalette.jsx')), 'CommandPalette present');
 });
 

@@ -236,6 +236,7 @@ export default function useMotion() {
 
       // reading progress + whole-page tunnel progress
       gsap.to('#pg', { scaleX: 1, ease: 'none', scrollTrigger: { scrub: 0.3, start: 0, end: 'max' } });
+      gsap.to('#pg', { filter: 'hue-rotate(50deg)', ease: 'none', scrollTrigger: { trigger: document.body, start: 'top top', end: 'bottom bottom', scrub: 1 } });
       gsap.to(motion, {
         progress: 1, ease: 'none',
         scrollTrigger: { trigger: document.body, start: 'top top', end: 'bottom bottom', scrub: 1.1 },
@@ -346,6 +347,11 @@ export default function useMotion() {
         y: 24, opacity: 0, duration: 0.8, stagger: 0.08, ease: 'power3.out', clearProps: 'transform,opacity',
         scrollTrigger: { trigger: 'footer', start: 'top 88%' },
       });
+      gsap.to('.badge-credit', { rotate: 180, ease: 'none', scrollTrigger: { trigger: '.credit-section', start: 'top bottom', end: 'bottom top', scrub: true } });
+      gsap.fromTo('.quill-stage', { y: 46 }, {
+        y: -46, ease: 'none',
+        scrollTrigger: { trigger: '.credit-section', start: 'top bottom', end: 'bottom top', scrub: true },
+      });
       // signature writes itself in as the credit scrolls into view
       gsap.from('.signature .sig-text', {
         opacity: 0, x: -14, duration: 1.2, ease: 'power3.out',
@@ -358,7 +364,7 @@ export default function useMotion() {
       // velocity skew: non-pinned sections lean into fast scrolls without breaking
       // ScrollTrigger position:fixed pins inside <main>
       {
-        const skewEls = root.querySelectorAll('.hero, .cards, .specwrap, .manifesto p, .index-inner, .wordmark-strip');
+        const skewEls = root.querySelectorAll('.hero, .cards, .specwrap, .manifesto p, .index-inner, .wordmark-strip, .hh');
         let sv = 0;
         let skew = 0;
         const onSkew = (e) => { sv = e.velocity || 0; };
@@ -444,6 +450,11 @@ export default function useMotion() {
       gsap.from('.spec-callout', {
         y: 22, opacity: 0, duration: 0.8, ease: 'power3.out', clearProps: 'transform,opacity',
         scrollTrigger: { trigger: '#specimen', start: 'top 72%' },
+      });
+      // specimen text column drifts against the scroll at its own depth
+      gsap.fromTo('.spt', { y: 30 }, {
+        y: -30, ease: 'none',
+        scrollTrigger: { trigger: '#specimen', start: 'top bottom', end: 'bottom top', scrub: true },
       });
       // display headings drift against the scroll at their own depth
       gsap.utils.toArray('.spec h2, .index-title').forEach((el) => {

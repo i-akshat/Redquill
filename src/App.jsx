@@ -111,11 +111,13 @@ export default function App() {
   const pickLanguage = useCallback((l) => {
     setLang(l);
     showToast(l + ' selected');
+    motion.pulseSeq = (motion.pulseSeq || 0) + 1;
     scrollToEl(document.querySelector('#review'), -70);
   }, [showToast]);
 
   const flyToDemo = useCallback((word) => {
     setDemoNonce((n) => n + 1);
+    motion.pulseSeq = (motion.pulseSeq || 0) + 1;
     scrollToEl(document.querySelector('#review'), -70);
     showToast(word ? `${word} · sample loaded locally` : 'Sample loaded locally');
   }, [showToast]);
