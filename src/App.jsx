@@ -10,7 +10,7 @@ import AtlasPage from './pages/AtlasPage';
 import CraftPage from './pages/CraftPage';
 import LabPage from './pages/LabPage';
 import CommandPalette from './components/CommandPalette';
-import { Header, Hero, Cards, Specimen, Manifesto, HGal, LanguageIndex, Story, WordmarkStrip, Marquee, Credit, Footer, ChapterRail } from './components/Sections';
+import { Header, Hero, Cards, Specimen, Manifesto, HGal, LanguageIndex, Story, WordmarkStrip, Marquee, Credit, ExploreStrip, Footer, ChapterRail } from './components/Sections';
 import useMotion from './hooks/useMotion';
 import { motion, REDUCED, scrollToEl } from './store';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -314,6 +314,7 @@ export default function App() {
           <ReviewDesk lang={lang} setLang={setLang} onToast={showToast} demoNonce={demoNonce} presetPayload={presetPayload} />
           <Marquee />
           <Credit />
+          <ExploreStrip onNavigate={navigatePage} />
         </main>
         <ChapterRail />
       </div>

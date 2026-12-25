@@ -52,7 +52,7 @@ test('offline cache contains only local app assets and excludes source entries',
   assert.match(worker, /request\.method !== 'GET'/);
   assert.match(worker, /new URL\(path, self\.registration\.scope\)/);
   assert.match(worker, /const CACHE = 'redquill-static-v28'/);
-  // v4.3.1: desk world pauses and fades out on Atlas/Craft pages instead of
+  // desk world pauses and fades out on Atlas/Craft/Lab pages instead of
   // rendering (and bleeding through) behind them
   assert.match(read('src/App.jsx'), /page !== 'desk' \? 'never'/);
   assert.match(read('src/App.jsx'), /opacity: page === 'desk' \? 1 : 0/);

@@ -112,7 +112,7 @@ export default function Cursor() {
       if (t.closest(READ)) { setMode('read', 'read'); tgt = null; return; }
       if (t.closest(TXT)) { setMode('text', ''); tgt = null; return; }
       if (t.closest(INSPECT)) { setMode('inspect', 'inspect'); tgt = null; return; }
-      const next = t.closest(SEL);
+      const next = t.closest('.page-nav,.cmd-trigger') ? null : t.closest(SEL);
       if (next) {
         if (next !== tgt) snapTo(next);
         setMode('snap', '');

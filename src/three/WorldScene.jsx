@@ -662,7 +662,117 @@ function buildWorld(gl, small) {
   const horizonGlow = buildHorizonGlow(shared);
   group.add(horizonGlow.mesh);
 
-  return { group, disc, discMat, reliefTex, atmo, atmoMat, beam, beamMat, ring, ringMat, goldRing, silverRing, silverRingMat, cards, hitMeshes, cardGeo, dust, dustMat, glow, globe, globeMat, shared, arcs, arcMat, hotspots, hotMat, glyphGroup, glyphMats, moteMat, nebula, stars, galaxy, satellites, backdrop, belt, pulseRing, relics, comets, horizonGlow, topBeacon, botBeacon, beaconMat, shell, shell2, shellMat };
+  // GLSL topographic contour wave floor (dark-act depth, velocity & heal reactive)
+  const contourFloor = buildContourFloor(shared);
+  group.add(contourFloor.mesh);
+
+  // GPGPU-style curl-flow particle ribbon weaving around the disc
+  const curlFlow = buildCurlFlow(shared, small);
+  group.add(curlFlow.points);
+
+  return { group, disc, discMat, reliefTex, atmo, atmoMat, beam, beamMat, ring, ringMat, goldRing, silverRing, silverRingMat, cards, hitMeshes, cardGeo, dust, dustMat, glow, globe, globeMat, shared, arcs, arcMat, hotspots, hotMat, glyphGroup, glyphMats, moteMat, nebula, stars, galaxy, satellites, backdrop, belt, pulseRing, relics, comets, horizonGlow, contourFloor, curlFlow, topBeacon, botBeacon, beaconMat, shell, shell2, shellMat };
+}
+
+function buildContourFloor(shared) {
+  const geo = new THREE.PlaneGeometry(24, 16, 48, 36);
+  const mat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: shared.uTime,
+      uVel: shared.uV,
+      uOpacity: { value: 0.32 },
+      uColorA: { value: new THREE.Color('#240d09') },
+      uColorB: { value: new THREE.Color('#ff3d00') },
+    },
+    vertexShader: /* glsl */ `
+      uniform float uTime, uVel;
+      varying float vElev;
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        vec3 p = position;
+        float speed = 0.75 + min(uVel, 1.0) * 0.6;
+        float w1 = sin(p.x * 0.7 + uTime * speed) * cos(p.y * 0.65 - uTime * 0.55);
+        float w2 = sin((p.x + p.y) * 1.3 - uTime * 0.9) * 0.32;
+        float elev = (w1 + w2) * 0.42;
+        p.z += elev;
+        vElev = elev;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform float uOpacity;
+      uniform vec3 uColorA, uColorB;
+      varying float vElev;
+      varying vec2 vUv;
+      void main() {
+        float contour = smoothstep(0.055, 0.0, abs(fract(vElev * 5.0) - 0.5));
+        float edge = smoothstep(0.0, 0.2, vUv.x) * smoothstep(1.0, 0.8, vUv.x)
+                   * smoothstep(0.0, 0.2, vUv.y) * smoothstep(1.0, 0.8, vUv.y);
+        vec3 col = mix(uColorA, uColorB, clamp(vElev * 0.8 + 0.5, 0.0, 1.0)) + uColorB * contour * 0.75;
+        float a = (0.16 + contour * 0.52) * edge * uOpacity;
+        gl_FragColor = vec4(col, a);
+      }`,
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.rotation.x = -Math.PI * 0.42;
+  mesh.position.set(0, -2.35, -2.5);
+  mesh.frustumCulled = false;
+  return { mesh, geo, mat };
+}
+
+function buildCurlFlow(shared, small) {
+  const N = small ? 160 : 340;
+  const pos = new Float32Array(N * 3);
+  const seed = new Float32Array(N);
+  const rnd = makeRnd(911);
+  for (let i = 0; i < N; i++) {
+    const a = (i / N) * Math.PI * 6;
+    const r = 1.65 + rnd() * 1.9;
+    pos[i * 3] = Math.cos(a) * r;
+    pos[i * 3 + 1] = (rnd() - 0.5) * 2.4;
+    pos[i * 3 + 2] = Math.sin(a) * r * 0.85;
+    seed[i] = rnd();
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
+  const mat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: shared.uTime,
+      uOpacity: { value: 0.55 },
+      uColor: { value: new THREE.Color('#ff8a3d') },
+      uPR: shared.uPR,
+    },
+    vertexShader: /* glsl */ `
+      attribute float aSeed;
+      uniform float uTime, uPR;
+      varying float vA;
+      void main() {
+        vec3 p = position;
+        float t = uTime * 0.42 + aSeed * 6.2831;
+        p.x += sin(p.y * 1.4 + t) * 0.36;
+        p.y += cos(p.z * 1.3 - t * 0.8) * 0.28;
+        p.z += sin(p.x * 1.2 + t * 0.6) * 0.32;
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        gl_Position = projectionMatrix * mv;
+        gl_PointSize = (2.0 + aSeed * 2.0) * uPR * (6.5 / -mv.z);
+        vA = 0.4 + 0.45 * sin(t * 1.5);
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform float uOpacity;
+      uniform vec3 uColor;
+      varying float vA;
+      void main() {
+        float d = length(gl_PointCoord - 0.5);
+        if (d > 0.5) discard;
+        float a = smoothstep(0.5, 0.0, d) * vA * uOpacity;
+        gl_FragColor = vec4(uColor * 1.35, a);
+      }`,
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+  });
+  const points = new THREE.Points(geo, mat);
+  points.frustumCulled = false;
+  return { points, geo, mat };
 }
 
 function buildHorizonGlow(shared) {
@@ -1318,6 +1428,10 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
       world.comets?.mat?.dispose();
       world.horizonGlow?.geo?.dispose();
       world.horizonGlow?.mat?.dispose();
+      world.contourFloor?.geo?.dispose();
+      world.contourFloor?.mat?.dispose();
+      world.curlFlow?.geo?.dispose();
+      world.curlFlow?.mat?.dispose();
       world.reliefTex?.dispose();
     };
   }, [world, burst]);
@@ -1534,6 +1648,15 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
     if (w.horizonGlow) {
       w.horizonGlow.mat.uniforms.uOpacity.value = 0.26 * env * (1 - lightK * 0.72);
       w.horizonGlow.mat.uniforms.uColor.value.lerpColors(_glowHot, DISC_GREEN, heal);
+    }
+    if (w.contourFloor) {
+      w.contourFloor.mat.uniforms.uOpacity.value = 0.34 * env * (1 - lightK * 0.85);
+      w.contourFloor.mat.uniforms.uColorB.value.lerpColors(B_DARK, A_GREEN, heal);
+    }
+    if (w.curlFlow) {
+      w.curlFlow.mat.uniforms.uOpacity.value = 0.52 * env * (1 - lightK * 0.65);
+      w.curlFlow.mat.uniforms.uColor.value.lerpColors(A_DARK, A_GREEN, heal);
+      w.curlFlow.points.rotation.y = t * 0.05;
     }
     // nebula shells drift slowly at depth with pointer parallax and tint emerald when healed
     w.nebula.shells.forEach((sh, idx) => {
