@@ -51,7 +51,7 @@ test('offline cache contains only local app assets and excludes source entries',
   const worker = read('public/sw.js');
   assert.match(worker, /request\.method !== 'GET'/);
   assert.match(worker, /new URL\(path, self\.registration\.scope\)/);
-  assert.match(worker, /const CACHE = 'redquill-static-v30'/);
+  assert.match(worker, /const CACHE = 'redquill-static-v31'/);
   // v4.5.1: header page-nav pill and ⌘K button removed (pages remain
   // reachable via hash routes and the Ctrl+K keyboard palette)
   assert.doesNotMatch(read('src/components/Sections.jsx'), /page-nav|cmd-trigger/);
@@ -369,6 +369,9 @@ test('the v3.8 cinematic layer ships: dispersion shells, drag orbit, context cur
   assert.match(world, /w\.disc\.rotation\.y = t \* 0\.045/);
   assert.match(world, /1 - lightK \* 0\.55/);
   assert.match(css, /@keyframes gradSlide/);
+  // v4.5.3: no background-clip:text on the transformed-letter wordmark flex
+  // container (Chromium misaligns the clip from glyphs → faded/ghosted type)
+  assert.doesNotMatch(css, /\.mega-word\{[^}]*background-clip:text/);
   assert.match(css, /\.hcard:active/);
   // v3.13 micro-enhancement guards (11 safe additions, no behavior removed)
   assert.match(cursorSrc, /pressTimer/);
