@@ -266,10 +266,10 @@ export default function App() {
       <a className="skip" href="#review">Skip to code review</a>
       <div id="toast" role="status" aria-live="polite" className={toastMsg ? 'on' : ''}>{toastMsg}</div>
       <div id="pg" aria-hidden="true" />
-      <div className="glwrap" aria-hidden="true">
+      <div className="glwrap" aria-hidden="true" style={{ opacity: page === 'desk' ? 1 : 0 }}>
         <ErrorBoundary>
         <Canvas
-          frameloop={REDUCED ? 'demand' : 'always'}
+          frameloop={page !== 'desk' ? 'never' : REDUCED ? 'demand' : 'always'}
           dpr={degraded ? 1 : [1, small ? 1.25 : 1.5]}
           camera={{ fov: 40, near: 0.1, far: 60, position: [0, 0.35, 9.2] }}
           gl={{ alpha: true, antialias: true, powerPreference: 'high-performance', stencil: false }}

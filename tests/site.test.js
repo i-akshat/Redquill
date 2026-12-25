@@ -51,7 +51,11 @@ test('offline cache contains only local app assets and excludes source entries',
   const worker = read('public/sw.js');
   assert.match(worker, /request\.method !== 'GET'/);
   assert.match(worker, /new URL\(path, self\.registration\.scope\)/);
-  assert.match(worker, /const CACHE = 'redquill-static-v27'/);
+  assert.match(worker, /const CACHE = 'redquill-static-v28'/);
+  // v4.3.1: desk world pauses and fades out on Atlas/Craft pages instead of
+  // rendering (and bleeding through) behind them
+  assert.match(read('src/App.jsx'), /page !== 'desk' \? 'never'/);
+  assert.match(read('src/App.jsx'), /opacity: page === 'desk' \? 1 : 0/);
   assert.match(worker, /cache\.put\(page, response\.clone\(\)\)/);
   assert.match(worker, /caches\.match\(request\)/);
   assert.doesNotMatch(worker, /https?:\/\//);
@@ -115,7 +119,7 @@ test('the production build emits a complete, self-contained static site', () => 
 
 test('reduced motion keeps the story readable and stills the 3D', () => {
   assert.match(read('src/store.js'), /prefers-reduced-motion: reduce/);
-  assert.match(read('src/App.jsx'), /frameloop=\{REDUCED \? 'demand' : 'always'\}/);
+  assert.match(read('src/App.jsx'), /frameloop=\{page !== 'desk' \? 'never' : REDUCED \? 'demand' : 'always'\}/);
   assert.match(read('src/index.css'), /prefers-reduced-motion:reduce\)\{[\s\S]*?\.story\.is-pinned \.story-step\{position:relative[\s\S]*?visibility:visible!important/);
   assert.match(read('src/components/Cursor.jsx'), /if \(REDUCED\) return null/);
 });
