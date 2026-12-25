@@ -165,6 +165,7 @@ export default function useMotion() {
       const hp = { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true };
       gsap.to('.hero-stage', { opacity: 0.06, scale: 1.14, ease: 'none', scrollTrigger: hp });
       gsap.to('.mega-word', { letterSpacing: '0.13em', ease: 'none', scrollTrigger: hp });
+      gsap.to('.mega-word', { yPercent: -12, ease: 'none', scrollTrigger: hp });
       gsap.utils.toArray('.mega-ch').forEach((ch, idx) => {
         gsap.to(ch, { y: idx % 2 ? -22 : 18, ease: 'none', scrollTrigger: hp });
       });
@@ -346,6 +347,10 @@ export default function useMotion() {
       gsap.from('.credit-banner', {
         y: 70, opacity: 0, duration: 1, ease: 'power3.out', clearProps: 'transform,opacity',
         scrollTrigger: { trigger: '.credit-banner', start: 'top 85%' },
+      });
+      gsap.fromTo('.credit-heading', { y: 20 }, {
+        y: -20, ease: 'none',
+        scrollTrigger: { trigger: '.credit-section', start: 'top bottom', end: 'bottom top', scrub: true },
       });
       gsap.from('.ft > *', {
         y: 24, opacity: 0, duration: 0.8, stagger: 0.08, ease: 'power3.out', clearProps: 'transform,opacity',

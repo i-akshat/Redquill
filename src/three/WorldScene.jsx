@@ -1484,6 +1484,7 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
     const morph = heal * 2;
     w.shared.uTime.value = t;
     w.shared.uM.value = morph;
+    w.globeMat.uniforms.uSize.value = 3.2 + heal * 0.9;
     w.shared.uV.value = Math.min(Math.abs(s.vel) / 40, 1);
     w.shared.uFade.value = env;
     // palette uniforms: ink/vermilion on paper, ember/vermilion on black, greens when healed
@@ -1591,7 +1592,7 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
     _camGoal.set(
       _pos.x + s.mxCur * 0.55 + hx,
       _pos.y - s.myCur * 0.38 + hy,
-      _pos.z + introPull + (small ? 1.4 : 0)
+      _pos.z + introPull + (small ? 1.4 : 0) - (1 - deskFade) * 0.55
     );
     const ox = _camGoal.x - _look.x;
     const oz = _camGoal.z - _look.z;
@@ -1752,6 +1753,7 @@ export default function WorldScene({ effects = false, onCardHover = null, onCard
     _tmpC.lerp(_ringHot, lightK * 0.55);
     w.ringMat.color.copy(_tmpC);
     w.ringMat.opacity = 0.9 * env;
+    w.ringMat.emissiveIntensity = 0.1 + heal * 0.35;
     w.wire.rotation.y = -t * 0.03;
     w.wireMat.opacity = env * 0.09 * (1 - lightK * 0.25);
 

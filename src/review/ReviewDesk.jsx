@@ -482,6 +482,30 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0, pres
     setTimeout(() => scrollToLine(issue.line), 350);
   };
 
+  // highlight the minimap tick nearest the line at the viewport's center;
+  // the editor grows with content, so this follows page scroll (and any
+  // internal textarea scroll on very large inputs)
+  const syncNearTick = useCallback(() => {
+    const el = taRef.current;
+    if (!el) return;
+    const ticks = el.parentElement?.querySelectorAll('.mm-tick');
+    if (!ticks?.length) return;
+    const r = el.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > window.innerHeight) {
+      ticks.forEach((t) => t.classList.remove('near'));
+      return;
+    }
+    const lh = parseFloat(getComputedStyle(el).lineHeight) || 24.5;
+    const midLine = Math.floor((el.scrollTop + (window.innerHeight / 2 - r.top)) / lh) + 1;
+    ticks.forEach((t) => t.classList.toggle('near', Math.abs(Number(t.dataset.line) - midLine) <= 2));
+  }, []);
+
+  useEffect(() => {
+    window.addEventListener('scroll', syncNearTick, { passive: true });
+    syncNearTick();
+    return () => window.removeEventListener('scroll', syncNearTick);
+  }, [syncNearTick]);
+
   const demo = useCallback(() => {
     readIdRef.current++;
     if (fileRef.current) fileRef.current.value = '';
@@ -1203,7 +1227,10 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0, pres
               placeholder="Paste code here or drop a file…"
               value={code}
               onChange={(e) => { readIdRef.current++; extRef.current = 'txt'; setCode(e.target.value); }}
-              onScroll={(e) => { if (gutRef.current) gutRef.current.scrollTop = e.currentTarget.scrollTop; }}
+              onScroll={(e) => {
+                if (gutRef.current) gutRef.current.scrollTop = e.currentTarget.scrollTop;
+                syncNearTick();
+              }}
               onKeyDown={(e) => {
                 if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); runReview(); }
               }}
@@ -1214,7 +1241,7 @@ export default function ReviewDesk({ lang, setLang, onToast, demoNonce = 0, pres
                   <button
                     key={idx}
                     type="button"
-                    className={`mm-tick sev-${iss.severity}`}
+                    className={`mm-tick sev-${iss.severity}`} data-line={iss.line}
                     style={{ top: `${Math.min(96, Math.max(2, ((iss.line - 1) / Math.max(1, linesCount - 1)) * 100))}%` }}
                     title={`Line ${iss.line} · ${iss.severity}: ${iss.title}`}
                     aria-label={`Jump to line ${iss.line}: ${iss.title}`}

@@ -51,7 +51,7 @@ test('offline cache contains only local app assets and excludes source entries',
   const worker = read('public/sw.js');
   assert.match(worker, /request\.method !== 'GET'/);
   assert.match(worker, /new URL\(path, self\.registration\.scope\)/);
-  assert.match(worker, /const CACHE = 'redquill-static-v36'/);
+  assert.match(worker, /const CACHE = 'redquill-static-v37'/);
   // v4.5.4: Explore 3D rooms strip scrapped entirely (component, render, CSS)
   assert.doesNotMatch(read('src/App.jsx') + read('src/components/Sections.jsx') + read('src/index.css'), /ExploreStrip|explore-card|explore-strip/);
   // v4.5.1: header page-nav pill and ⌘K button removed (pages remain
@@ -486,6 +486,16 @@ test('the v3.8 cinematic layer ships: dispersion shells, drag orbit, context cur
   assert.match(world, /float sparkle/);
   assert.match(motionSrc, /'\.story-meter'/);
   assert.match(css, /\.rq-splash-pct/);
+  // v4.6.0 guards: heal-swell globe, desk camera push, ring heal emissive,
+  // wordmark exit drift, credit heading parallax, minimap near-sync, knob pulse
+  assert.match(world, /uSize\.value = 3\.2 \+ heal \* 0\.9/);
+  assert.match(world, /1 - deskFade\) \* 0\.55/);
+  assert.match(world, /ringMat\.emissiveIntensity = 0\.1 \+ heal \* 0\.35/);
+  assert.match(motionSrc, /'\.mega-word', \{ yPercent: -12/);
+  assert.match(motionSrc, /'\.credit-heading'/);
+  assert.match(css, /\.mm-tick\.near/);
+  assert.match(css, /@keyframes knobPulse/);
+  assert.match(read('src/review/ReviewDesk.jsx'), /data-line=\{iss\.line\}/);
   assert.ok(existsSync(path.join(root, 'src/components/CommandPalette.jsx')), 'CommandPalette present');
 });
 
